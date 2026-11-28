@@ -1011,6 +1011,19 @@ async function get(p){return fetch('http://127.0.0.1:'+port+p)}
     assert.equal((guide.match(/class="locality-source-evidence"/g)||[]).length,1,'source evidence shown once');
    }
   }
+  // Human-reviewed search snippets must match HTML and schema without changing canonical URLs.
+  for(const [route,title,description] of [["/daeri/gyeonggi/ansan-si/sangrok-gu/bugok-dong/","안산 부곡동 골프장 대리운전 | 차량별 귀가·예약","안산 상록구 부곡동 골프장 대리운전. 라운드 종료 시각·차량별 귀가 목적지·기사 배정 및 대기 상담 1811-4294."],["/taksong/gyeonggi/ansan-si/sangrok-gu/bugok-dong/","안산 부곡동 화물차탁송 | 톤급·차고지·인계 상담","안산 상록구 부곡동 화물차탁송. 톤급·높이·면허·적재물·차고지 진입 조건과 인계 일정 상담 1811-4294."],["/daeri/gyeonggi/siheung-si/po-dong/","시흥 포동 주말 대리운전 | 모임 귀가·출발 예약","시흥 포동 주말 대리운전. 나눔제16호·15호 등 주차장 명칭과 실제 차량 위치·모임 종료 시각 확인. 상담 1811-4294."],["/taksong/gyeonggi/siheung-si/po-dong/","시흥 포동 차량탁송 | 인수 장소 변경·예약","시흥 포동 차량탁송. 인수 장소 변경 시 새 보관 주소·차키 전달자·목적지 수령 시각과 예상요금 상담 1811-4294."],["/daeri/gyeonggi/yeoju-si/sang-dong/","여주 상동 심야 대리운전 | 주차 위치·귀가 예약","여주 상동 심야 대리운전. 여흥동 공영주차장 등 주차 명칭과 실제 주소·경유지·기사 복귀 조건 확인. 상담 1811-4294."],["/taksong/gyeonggi/yeoju-si/sang-dong/","여주 상동 장거리탁송 | 차량 인수·인계·예상요금","여주 상동 장거리 자동차탁송. 주행 상태·차키 전달 권한·출차 승인·목적지 수령 시각과 요금 상담 1811-4294."],["/daeri/gyeonggi/hanam-si/hang-dong/","하남 항동 법인카드 대리운전 | 회식 귀가·정산","하남 항동 법인카드 대리운전. 업무 모임 귀가 시각·주차 위치·카드 사용 가능 여부와 영수증 상담 1811-4294."],["/taksong/gyeonggi/hanam-si/hang-dong/","하남 항동 렌터카탁송 | 반납 승인·검수 일정","하남 항동 렌터카탁송. 계약상 반납 지점·시한·업체 이동 승인·검수 담당자 수령 일정 상담 1811-4294."]]){
+   const response=await get(route);assert.equal(response.status,200,route);
+   const html=await response.text();
+   const siteName=html.match(/<meta property="og:site_name" content="([^"]+)"/)?.[1];
+   assert.ok(siteName&&html.includes('<title>'+title+' | '+siteName+'</title>'),route+' title including existing brand suffix');
+   assert.ok(html.includes('<meta property="og:title" content="'+title+'"'),route+' Open Graph title');
+   assert.ok(html.includes('<meta property="og:description" content="'+description+'"'),route+' Open Graph description');
+   assert.ok(html.includes('<meta name="description" content="'+description+'"'),route+' description');
+   assert.ok(html.includes('rel="canonical" href="https://example.com'+route+'"'),route+' canonical');
+   assert.ok(html.includes('"name":'+JSON.stringify(title))&&html.includes('"description":'+JSON.stringify(description)),route+' schema consistency');
+   assert.ok([...description].length<=80,route+' description length');
+  }
   const quoteHtml=await (await get('/fare/')).text();
   assert.ok(quoteHtml.includes('href="/reviews/history/?kind=taksong"'));
   assert.ok(quoteHtml.includes('href="/reviews/history/?kind=daeri"'));
