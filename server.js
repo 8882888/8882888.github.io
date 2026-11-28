@@ -1698,6 +1698,7 @@ function metroLongDistanceDirectory(kind,province=''){
 }
 // Give municipal canonical hubs a concise path to their own reviewed focus
 // localities, including deeper districts. Never borrow a same-named locality.
+const reviewedMunicipalFocus=naverFocus2900.filter(row=>row.localEvidenceReviewed===true);
 function municipalFocusDiscovery(r,kind){
  if(!r||!['시','군','구'].includes(r.level)||!['daeri','taksong'].includes(kind))return '';
  const parentPath=servicePath(r,kind);
@@ -1711,6 +1712,16 @@ function municipalFocusDiscovery(r,kind){
   if(url===parentPath||!sitemapOwnerByPath[url]||seen.has(url))continue;
   seen.add(url);
   items.push('<li><a href="'+esc(url)+'">'+esc(row[1]+' '+(kind==='daeri'?'대리운전':'자동차탁송'))+'</a> — '+esc(kind==='daeri'?row[3]:row[4])+'</li>');
+ }
+ // The reviewed source cohort is finite; use exact legal ancestry and existing sitemap ownership.
+ for(const row of reviewedMunicipalFocus){
+  if(row.kind!==kind||!row.region.startsWith(r.full_name+' '))continue;
+  const child=regionByFullName.get(row.region);
+  if(!child||!['읍','면','동','리'].includes(child.level))continue;
+  const url=servicePath(child,kind);
+  if(url===parentPath||!sitemapOwnerByPath[url]||seen.has(url))continue;
+  seen.add(url);
+  items.push('<li><a href="'+esc(url)+'">'+esc(row.topic)+'</a></li>');
  }
  if(!items.length)return '';
  const service=kind==='daeri'?'대리운전':'자동차탁송';
