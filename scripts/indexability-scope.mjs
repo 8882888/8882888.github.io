@@ -158,3 +158,63 @@ export function focusLinkCoverage(results){
   focusRidePairsWithReciprocalLink:reciprocal.length,
   focusRidePairsTargetNotAudited:pairs.length-matched.length};
 }
+
+
+// Check specific Yeti URL paths, not just a root-wide disallow.
+// Combine matching groups, preserve case and apply longest matching rule.
+export function naverRobotsPathDecision(content,route){
+ const groups=[];let current=null,hasRules=false;
+ for(const raw of String(content||'').split(/\r?\n/)){
+  const line=raw.replace(/#.*$/,'').trim(),colon=line.indexOf(':');
+  if(colon<0)continue;
+  const key=line.slice(0,colon).trim().toLowerCase(),value=line.slice(colon+1).trim();
+  if(key==='user-agent'){
+   if(!current||hasRules){current={agents:[],rules:[]};groups.push(current);hasRules=false;}
+   current.agents.push(value.toLowerCase());
+  }else if(current&&['allow','disallow'].includes(key)){
+   hasRules=true;
+   if(value.startsWith('/'))current.rules.push({key,path:value});
+  }
+ }
+ const specific=groups.filter(g=>g.agents.includes('yeti'));
+ const rules=(specific.length?specific:groups.filter(g=>g.agents.includes('*'))).flatMap(g=>g.rules);
+ const u=new URL(route,'https://jeongukdaeri.kr/');
+ const target=u.pathname+u.search;
+ const normalize=s=>s.replace(/%[0-9a-f]{2}/gi,m=>m.toUpperCase());
+ const matches=rules.map(rule=>{
+  const pattern=normalize(rule.path);
+  const terminal=pattern.endsWith('$');
+  const body=terminal?pattern.slice(0,-1):pattern;
+  const escaped=body.split('*').map(part=>part.replace(/[.*+?^$(){}|[\]\\]/g,'\\$&')).join('.*');
+  return {...rule,length:Buffer.byteLength(body.replace(/\*/g,'')),matches:new RegExp('^'+escaped+(terminal?'$':'')).test(normalize(target))};
+ }).filter(rule=>rule.matches).sort((a,b)=>b.length-a.length||Number(b.key==='allow')-Number(a.key==='allow'));
+ const winner=matches[0];
+ return {allowed:winner?.key!=='disallow',rule:winner?winner.key+': '+winner.path:null};
+}
+
+// Count each required canonical route once, not a raw total of anchors.
+export function missingCanonicalProvinceLinks(html,expected,origin='https://jeongukdaeri.kr'){
+ const base=new URL(origin),seen=new Set();
+ const visible=String(html||'').replace(/<(script|style|template)\b[^>]*>[\s\S]*?<\/\1>/gi,'').replace(/<!--[\s\S]*?-->/g,'');
+ for(const m of visible.matchAll(/<a\b[^>]*>/gi)){
+  const attr=name=>{const v=m[0].match(new RegExp('\\s'+name+'\\s*=\\s*(?:"([^"]*)"|\\x27([^\\x27]*)\\x27|([^\\s>]+))','i'));return v?.[1]??v?.[2]??v?.[3]??'';};
+  if(!attr('href')||attr('rel').toLowerCase().split(/\s+/).includes('nofollow'))continue;
+  try{
+   const u=new URL(attr('href').replace(/&amp;/g,'&'),base);
+   if(u.origin===base.origin&&!u.search&&!u.hash&&u.pathname.endsWith('/'))seen.add(u.pathname);
+  }catch{}
+ }
+ return expected.filter(p=>!seen.has(p));
+}
+
+// Exact duplicate metadata is an editorial signal, not automatic noindex.
+export function duplicateMetadataGroups(pages,field){
+ const groups=new Map();
+ for(const page of pages){
+  if(page.status!==200)continue;
+  const value=String(page[field]||'').normalize('NFC').replace(/\s+/g,' ').trim();
+  if(!value)continue;
+  const list=groups.get(value)||new Set();list.add(page.url);groups.set(value,list);
+ }
+ return [...groups.values()].filter(group=>group.size>1).map(group=>[...group]);
+}
