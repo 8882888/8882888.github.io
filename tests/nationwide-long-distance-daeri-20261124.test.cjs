@@ -198,6 +198,19 @@ test('Real HTTP responds with updated metadata, single WebPage, distinct route p
    assert.ok(source.includes('rel="canonical" href="https://jeongukdaeri.kr'+route+'"'),route+' canonical preserved');
    assert.ok(!/noindex/i.test(page.headers.get('x-robots-tag')||'')&&!/<meta[^>]+name="robots"[^>]+content="[^"]*noindex/i.test(source),route+' existing index eligibility preserved');
   }
+  // Reviewed municipal descendant links: real SSR for both services and 읍·면·동.
+  for(const slug of ["incheon/gyeyang-gu/gyulhyeon-dong","gyeonggi/goyang-si/ilsandong-gu/madu-dong","gyeonggi/yongin-si/giheung-gu/sanggal-dong","gyeonggi/uiwang-si/cheonggye-dong","gyeonggi/gunpo-si/bugok-dong","gyeonggi/namyangju-si/wabu-eup","gyeonggi/pocheon-si/sinbuk-myeon","daegu/dalseong-gun/habin-myeon","incheon/ganghwa-gun/seonwon-myeon","seoul/jungrang-gu/myeonmok-dong"])for(const kind of ['daeri','taksong']){
+   const target='/'+kind+'/'+slug+'/',parent='/'+kind+'/'+slug.split('/').slice(0,-1).join('/')+'/';
+   assert.ok(owners[parent]&&owners[target],target+' pre-existing sitemap ownership');
+   const response=await fetch(base+parent,{signal:AbortSignal.timeout(24000)});
+   assert.equal(response.status,200,parent);
+   const source=await response.text();
+   const section=source.match(/<section id="municipal-focus-discovery-20261128">([\s\S]*?)<\/section>/)?.[1]||'';
+   const links=[...section.matchAll(/href="([^"]+)"/g)].map(m=>m[1]);
+   assert.equal(links.filter(url=>url===target).length,1,target+' single direct parent link');
+   assert.equal(new Set(links).size,links.length,parent+' no duplicate links');
+   for(const url of links)assert.ok(url.startsWith(parent)&&owners[url],parent+' exact canonical descendant '+url);
+  }
  }finally{child.kill('SIGTERM');}
 });
 
