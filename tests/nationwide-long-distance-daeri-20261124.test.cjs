@@ -13,7 +13,7 @@ const title=html.match(/<title>([^<]+)<\/title>/)?.[1];
 const desc=html.match(/<meta name="description" content="([^"]+)"/)?.[1];
 const schema=JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
 test('One national intercity driving canonical has exactly the same static/runtime and OG SEO metadata',()=>{
- assert.equal(title,'전국 장거리대리운전 | 새벽·심야 시외 예약·요금조회');
+ assert.equal(title,'전국 장거리대리운전 | 새벽·심야 편도예약·요금조회');
  assert.equal(seo.title,title);
  assert.equal(seo.description,desc);
  assert.ok([...desc].length>55&&[...desc].length<=80,'shared Naver SEO head guard');
@@ -157,6 +157,13 @@ test('Real HTTP responds with updated metadata, single WebPage, distinct route p
    const text=await page.text();const section=text.match(/<section id="overnight-service-discovery-20261129">([\s\S]*?)<\/section>/)?.[1]||'';
    for(const link of ['/daeri/','/special/24-hour-service/','/service/long-distance-daeri/'])assert.ok(section.includes('href="'+link+'"'),kind+'/'+code+' '+link);
   }
+  for(const [region,slug] of [["서울특별시","seoul"],["부산광역시","busan"],["대구광역시","daegu"],["인천광역시","incheon"],["광주광역시","gwangju"],["대전광역시","daejeon"],["울산광역시","ulsan"],["세종특별자치시","sejong"],["경기도","gyeonggi"],["강원특별자치도","gangwon"],["충청북도","chungbuk"],["충청남도","chungnam"],["전북특별자치도","jeonbuk"],["전라남도","jeonnam"],["경상북도","gyeongbuk"],["경상남도","gyeongnam"],["제주특별자치도","jeju"]]){
+   for(const [term,kind] of [['새벽장거리대리운전','daeri'],['24시간대리운전','daeri'],['24시간탁송','taksong']]){
+    const q=region+term;
+    const a=await fetch(base+'/keyword-search/?q='+encodeURIComponent(q),{redirect:'manual',signal:AbortSignal.timeout(18000)});
+    assert.equal(a.status,302,q);assert.equal(a.headers.get('location'),'/'+kind+'/'+slug+'/',q);await a.body?.cancel();
+   }
+  }
  }finally{child.kill('SIGTERM');}
 });
 
@@ -170,4 +177,22 @@ test('Overnight canonical search intent, nationwide reciprocal links and concise
  assert.ok(html.includes('id="overnight-long-distance-daeri-20261129"'));
  assert.ok(server.includes('overnightDiscovery('));
  assert.ok(read('lib/service-keyword-entry.js').includes('24시간대리운전 · 24시대리'));
+});
+
+test('Regional overnight aliases reuse authoritative region URLs and prefill regional quotes',()=>{
+ const {createNationwideLocalityExplorer}=require('../lib/nationwide-locality-explorer');
+ const regions=[["서울특별시","seoul"],["부산광역시","busan"],["대구광역시","daegu"],["인천광역시","incheon"],["광주광역시","gwangju"],["대전광역시","daejeon"],["울산광역시","ulsan"],["세종특별자치시","sejong"],["경기도","gyeonggi"],["강원특별자치도","gangwon"],["충청북도","chungbuk"],["충청남도","chungnam"],["전북특별자치도","jeonbuk"],["전라남도","jeonnam"],["경상북도","gyeongbuk"],["경상남도","gyeongnam"],["제주특별자치도","jeju"]].map(([name,slug])=>({name,full_name:name,slug,level:'시도'}));
+ regions.push({name:'강남구',full_name:'서울특별시 강남구',slug:'seoul/gangnam-gu',level:'구'},{name:'중구',full_name:'서울특별시 중구',slug:'seoul/jung-gu',level:'구'},{name:'중구',full_name:'부산광역시 중구',slug:'busan/jung-gu',level:'구'});
+ const x=createNationwideLocalityExplorer({regions,servicePath:(r,k)=>'/'+k+'/'+r.slug+'/'});
+ for(const r of regions){
+  for(const [term,kind] of [["새벽장거리대리운전","daeri"],["심야장거리대리운전","daeri"],["야간장거리대리운전","daeri"],["24시장거리대리운전","daeri"],["24시간장거리대리운전","daeri"],["새벽장거리대리","daeri"],["장거리새벽대리운전","daeri"],["24시간대리운전","daeri"],["24시대리운전","daeri"],["24시간대리","daeri"],["24시대리","daeri"],["24시긴대리","daeri"],["24시긴대리운전","daeri"],["새벽대리운전","daeri"],["새벽대리","daeri"],["심야대리운전","daeri"],["야간대리운전","daeri"],["24시탁송","taksong"],["24시간탁송","taksong"],["새벽탁송","taksong"],["심야탁송","taksong"],["야간탁송","taksong"],["24시자동차탁송","taksong"],["24시간자동차탁송","taksong"],["새벽자동차탁송","taksong"],["새벽장거리탁송","taksong"],["심야장거리탁송","taksong"],["야간장거리탁송","taksong"]]){
+   const hit=x.resolve(r.full_name+term);assert.equal(hit?.url,'/'+kind+'/'+r.slug+'/',r.full_name+term);
+   const quote=x.resolve(r.full_name+term+'요금');assert.equal(quote?.url,'/fare/?service='+kind+'&from='+encodeURIComponent(r.full_name));
+  }
+  for(const kind of ['daeri','taksong'])assert.ok(x.localServiceMenu(r,kind).includes('id="local-overnight-service-20261129"'));
+ }
+ assert.equal(x.resolve('중구새벽장거리대리운전'),null);
+ assert.equal(x.resolve('존재하지않는시24시간탁송'),null);
+ assert.equal(x.resolve('24시탁송'),null);
+ assert.equal(x.suggestions('서울강남구24시간대리운전')[0]?.service_url,'/daeri/seoul/gangnam-gu/');
 });
