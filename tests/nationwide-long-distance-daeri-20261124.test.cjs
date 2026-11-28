@@ -164,6 +164,16 @@ test('Real HTTP responds with updated metadata, single WebPage, distinct route p
     assert.equal(a.status,302,q);assert.equal(a.headers.get('location'),'/'+kind+'/'+slug+'/',q);await a.body?.cancel();
    }
   }
+  for(const [q,destination] of [["출퇴근대리운전","/service/daily-driver/"],["전국출퇴근대리운전","/service/daily-driver/"],["출근대리운전","/service/daily-driver/"],["전국출근대리운전","/service/daily-driver/"],["퇴근대리운전","/service/daily-driver/"],["전국퇴근대리운전","/service/daily-driver/"],["출퇴근대리","/service/daily-driver/"],["전국출퇴근대리","/service/daily-driver/"],["출근대리","/service/daily-driver/"],["전국출근대리","/service/daily-driver/"],["퇴근대리","/service/daily-driver/"],["전국퇴근대리","/service/daily-driver/"],["정기출퇴근대리운전","/service/daily-driver/"],["전국정기출퇴근대리운전","/service/daily-driver/"],["낮대리운전","/service/daily-driver/"],["전국낮대리운전","/service/daily-driver/"],["낮대리","/service/daily-driver/"],["전국낮대리","/service/daily-driver/"],["주간대리운전","/service/daily-driver/"],["전국주간대리운전","/service/daily-driver/"],["주간대리","/service/daily-driver/"],["전국주간대리","/service/daily-driver/"],["낮시간대리운전","/service/daily-driver/"],["전국낮시간대리운전","/service/daily-driver/"],["오전대리운전","/service/daily-driver/"],["전국오전대리운전","/service/daily-driver/"],["오후대리운전","/service/daily-driver/"],["전국오후대리운전","/service/daily-driver/"],["평일낮대리운전","/service/daily-driver/"],["전국평일낮대리운전","/service/daily-driver/"],["낮장거리대리운전","/service/long-distance-daeri/"],["전국낮장거리대리운전","/service/long-distance-daeri/"],["주간장거리대리운전","/service/long-distance-daeri/"],["전국주간장거리대리운전","/service/long-distance-daeri/"],["출퇴근일일기사","/service/daily-driver/"],["전국출퇴근일일기사","/service/daily-driver/"]]){
+   const a=await fetch(base+'/keyword-search/?q='+encodeURIComponent(q),{redirect:'manual',signal:AbortSignal.timeout(18000)});
+   assert.equal(a.status,302,q);assert.equal(a.headers.get('location'),destination,q);await a.body?.cancel();
+  }
+  for(const [region,slug] of [["서울특별시","seoul"],["부산광역시","busan"],["대구광역시","daegu"],["인천광역시","incheon"],["광주광역시","gwangju"],["대전광역시","daejeon"],["울산광역시","ulsan"],["세종특별자치시","sejong"],["경기도","gyeonggi"],["강원특별자치도","gangwon"],["충청북도","chungbuk"],["충청남도","chungnam"],["전북특별자치도","jeonbuk"],["전라남도","jeonnam"],["경상북도","gyeongbuk"],["경상남도","gyeongnam"],["제주특별자치도","jeju"]])for(const term of ['출퇴근대리운전','낮대리운전']){
+   const q=region+term;const a=await fetch(base+'/keyword-search/?q='+encodeURIComponent(q),{redirect:'manual',signal:AbortSignal.timeout(18000)});
+   assert.equal(a.status,302,q);assert.equal(a.headers.get('location'),'/daeri/'+slug+'/',q);await a.body?.cancel();
+  }
+  const day=await fetch(base+'/service/daily-driver/',{signal:AbortSignal.timeout(24000)});assert.equal(day.status,200);
+  const dayBody=await day.text();assert.ok(dayBody.includes('id="daytime-commute-guide-20261129"'));assert.ok(dayBody.includes('출퇴근대리운전·낮대리운전'));
  }finally{child.kill('SIGTERM');}
 });
 
@@ -195,4 +205,20 @@ test('Regional overnight aliases reuse authoritative region URLs and prefill reg
  assert.equal(x.resolve('존재하지않는시24시간탁송'),null);
  assert.equal(x.resolve('24시탁송'),null);
  assert.equal(x.suggestions('서울강남구24시간대리운전')[0]?.service_url,'/daeri/seoul/gangnam-gu/');
+});
+
+test('Daytime and commuting queries reuse legal locality pages, retain original evidence and separate single trips from daily hire',()=>{
+ const {createNationwideLocalityExplorer}=require('../lib/nationwide-locality-explorer');
+ const regions=[["서울특별시","seoul"],["부산광역시","busan"],["대구광역시","daegu"],["인천광역시","incheon"],["광주광역시","gwangju"],["대전광역시","daejeon"],["울산광역시","ulsan"],["세종특별자치시","sejong"],["경기도","gyeonggi"],["강원특별자치도","gangwon"],["충청북도","chungbuk"],["충청남도","chungnam"],["전북특별자치도","jeonbuk"],["전라남도","jeonnam"],["경상북도","gyeongbuk"],["경상남도","gyeongnam"],["제주특별자치도","jeju"]].map(([name,slug])=>({name,full_name:name,slug,level:'시도'}));
+ regions.push({name:'중구',full_name:'서울특별시 중구',slug:'seoul/jung-gu',level:'구'},{name:'중구',full_name:'부산광역시 중구',slug:'busan/jung-gu',level:'구'});
+ const x=createNationwideLocalityExplorer({regions,servicePath:(r,k)=>'/'+k+'/'+r.slug+'/'});
+ for(const r of regions){for(const term of ["출퇴근대리운전","출근대리운전","퇴근대리운전","출퇴근대리","출근대리","퇴근대리","정기출퇴근대리운전","낮대리운전","낮대리","주간대리운전","주간대리","낮시간대리운전","오전대리운전","오후대리운전","평일낮대리운전","낮장거리대리운전","주간장거리대리운전","출퇴근일일기사"]){
+  assert.equal(x.resolve(r.full_name+term)?.url,'/daeri/'+r.slug+'/');assert.equal(x.resolve(r.full_name+term+'요금')?.url,'/fare/?service=daeri&from='+encodeURIComponent(r.full_name));
+ }assert.ok(x.localServiceMenu(r,'daeri').includes('id="local-daytime-commute-20261129"'));assert.ok(!x.localServiceMenu(r,'taksong').includes('id="local-daytime-commute-20261129"'));}
+ assert.equal(x.resolve('중구출퇴근대리운전'),null);assert.equal(x.resolve('존재하지않는시낮대리운전'),null);
+ const daily=read('service/daily-driver/index.html');const block=daily.split('id="daytime-commute-guide-20261129"')[1].split('</section>')[0];
+ for(const c of ["seoul","busan","daegu","incheon","gwangju","daejeon","ulsan","sejong","gyeonggi","gangwon","chungbuk","chungnam","jeonbuk","jeonnam","gyeongbuk","gyeongnam","jeju"])assert.ok(block.includes('href="/daeri/'+c+'/"'));
+ for(const marker of ['224451280349','25만원','id="nationwide-executive-driver-booking-20261124"','id="daily-driver-keyword-focus"'])assert.ok(daily.includes(marker));
+ const meta=daily.match(/<meta name="description" content="([^"]+)"/)?.[1];assert.ok(meta&&[...meta].length<=80);
+ assert.ok(block.includes('편도')&&block.includes('일일기사')&&block.includes('별도 상담'));
 });
