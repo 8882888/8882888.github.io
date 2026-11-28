@@ -14,6 +14,7 @@ on:
       - 'tests/production-audit-sequencing-20261127.test.cjs'
       - 'data/seo-pages.json'
       - 'service/long-distance-daeri/index.html'
+      - 'service/daily-driver/index.html'
       - 'special/24-hour-service/index.html'
       - 'lib/nationwide-locality-explorer.js'
       - 'tests/review-first-search-titles-20261106.test.js'
