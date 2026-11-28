@@ -13,7 +13,7 @@ const title=html.match(/<title>([^<]+)<\/title>/)?.[1];
 const desc=html.match(/<meta name="description" content="([^"]+)"/)?.[1];
 const schema=JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
 test('One national intercity driving canonical has exactly the same static/runtime and OG SEO metadata',()=>{
- assert.equal(title,'전국 장거리대리운전 | 시외·심야 편도예약·요금조회');
+ assert.equal(title,'전국 장거리대리운전 | 새벽·심야 시외 예약·요금조회');
  assert.equal(seo.title,title);
  assert.equal(seo.description,desc);
  assert.ok([...desc].length>55&&[...desc].length<=80,'shared Naver SEO head guard');
@@ -146,11 +146,28 @@ test('Real HTTP responds with updated metadata, single WebPage, distinct route p
    assert.equal(a.headers.get('location'),'/service/long-distance-daeri/',q);
    await a.body?.cancel();
   }
-  for(const [q,destination] of [['장거리탁송','/service/long-distance-taksong/'],['법인대리운전','/service/corporate/']]){
+  for(const [q,destination] of [["24시대리","/daeri/"],["24시간대리","/daeri/"],["24시긴대리","/daeri/"],["24시긴대리운전","/daeri/"],["24시대리운전","/daeri/"],["24시간대리운전","/daeri/"],["전국24시대리","/daeri/"],["전국24시간대리운전","/daeri/"],["새벽대리운전","/daeri/"],["새벽대리","/daeri/"],["심야대리운전","/daeri/"],["야간대리운전","/daeri/"],["24시탁송","/special/24-hour-service/"],["24시간탁송","/special/24-hour-service/"],["전국24시탁송","/special/24-hour-service/"],["전국24시간탁송","/special/24-hour-service/"],["새벽탁송","/special/24-hour-service/"],["심야탁송","/special/24-hour-service/"],["야간탁송","/special/24-hour-service/"],["24시자동차탁송","/special/24-hour-service/"],["24시간자동차탁송","/special/24-hour-service/"],["새벽자동차탁송","/special/24-hour-service/"],["새벽장거리대리운전","/service/long-distance-daeri/"],["새벽장거리대리","/service/long-distance-daeri/"],["전국새벽장거리대리운전","/service/long-distance-daeri/"],["야간장거리대리운전","/service/long-distance-daeri/"],["심야장거리대리운전","/service/long-distance-daeri/"],["24시장거리대리운전","/service/long-distance-daeri/"],["24시간장거리대리운전","/service/long-distance-daeri/"],["장거리새벽대리운전","/service/long-distance-daeri/"],["장거리탁송","/service/long-distance-taksong/"],["법인대리운전","/service/corporate/"]]){
    const a=await fetch(base+'/keyword-search/?q='+encodeURIComponent(q),{redirect:'manual',signal:AbortSignal.timeout(18000)});
    assert.equal(a.status,302,q);
    assert.equal(a.headers.get('location'),destination,q);
    await a.body?.cancel();
   }
+  for(const code of ["seoul","busan","daegu","incheon","gwangju","daejeon","ulsan","sejong","gyeonggi","gangwon","chungbuk","chungnam","jeonbuk","jeonnam","gyeongbuk","gyeongnam","jeju"])for(const kind of ['daeri','taksong']){
+   const page=await fetch(base+'/'+kind+'/'+code+'/',{signal:AbortSignal.timeout(24000)});assert.equal(page.status,200);
+   const text=await page.text();const section=text.match(/<section id="overnight-service-discovery-20261129">([\\s\\S]*?)<\\/section>/)?.[1]||'';
+   for(const link of ['/daeri/','/special/24-hour-service/','/service/long-distance-daeri/'])assert.ok(section.includes('href="'+link+'"'),kind+'/'+code+' '+link);
+  }
  }finally{child.kill('SIGTERM');}
+});
+
+test('Overnight canonical search intent, nationwide reciprocal links and concise head',()=>{
+ const night=read('special/24-hour-service/index.html');
+ const regionBlock=night.match(/<section id="overnight-national-regions-20261129">([\\s\\S]*?)<\\/section>/)?.[1]||'';
+ for(const c of ["seoul","busan","daegu","incheon","gwangju","daejeon","ulsan","sejong","gyeonggi","gangwon","chungbuk","chungnam","jeonbuk","jeonnam","gyeongbuk","gyeongnam","jeju"])for(const kind of ['daeri','taksong'])assert.ok(regionBlock.includes('href="/'+kind+'/'+c+'/"'),kind+'/'+c);
+ const nightDesc=night.match(/<meta name="description" content="([^"]+)"/)?.[1];
+ assert.ok(nightDesc&&[...nightDesc].length<=80);
+ assert.ok(night.includes('<meta property="og:description" content="'+nightDesc+'">'));
+ assert.ok(html.includes('id="overnight-long-distance-daeri-20261129"'));
+ assert.ok(server.includes('overnightDiscovery('));
+ assert.ok(read('lib/service-keyword-entry.js').includes('24시간대리운전 · 24시대리'));
 });
