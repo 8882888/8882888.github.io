@@ -181,6 +181,23 @@ test('Real HTTP responds with updated metadata, single WebPage, distinct route p
    assert.equal([...source.matchAll(/id="reviewed-daytime-local-context-20261129"/g)].length,1);
    assert.ok(dayBody.includes('href="/daeri/'+slug+'/"'),region+' direct crawl link');
   }
+  // Batch 26: only source-reviewed existing sitemap owners; test real SSR and preserve canonical/indexability.
+  const dualLocalityRows=[["taksong","인천광역시 계양구 귤현동","incheon/gyeyang-gu/gyulhyeon-dong","인천 귤현동 자동차탁송 | 화물차·차고지 예약","인천 계양구 귤현동 화물차탁송. 톤급·차체 높이·면허·적재물과 차고지 진입 조건 및 인계 일정 상담 1811-4294."],["daeri","인천광역시 계양구 귤현동","incheon/gyeyang-gu/gyulhyeon-dong","인천 귤현동대리운전 | 골프장 귀가·예약","인천 계양구 귤현동 골프대리운전. 차량별 실제 주차 위치·라운드 종료 시간·하차지 및 왕복 대기 상담 1811-4294."],["taksong","경기도 고양시 일산동구 마두동","gyeonggi/goyang-si/ilsandong-gu/madu-dong","일산 마두동 자동차탁송 | 중고차 인수·인계","고양 일산동구 마두동 중고차탁송. 매도인 차량 보관 주소·차키 전달 승인·매수인 수령 시간 상담 1811-4294."],["daeri","경기도 고양시 일산동구 마두동","gyeonggi/goyang-si/ilsandong-gu/madu-dong","일산 마두동대리운전 | 법인 회식·요금 상담","고양 일산동구 마두동 법인대리운전. 회식 종료 시각·직원별 주차 위치·순차 배차와 결제 증빙 상담 1811-4294."],["taksong","경기도 용인시 기흥구 상갈동","gyeonggi/yongin-si/giheung-gu/sanggal-dong","용인 상갈동 자동차탁송 | 서비스센터 입출고","용인 기흥구 상갈동 서비스센터탁송. 실제 정비소 주소·입고 예약·주행 가능 상태·수리 후 출고 시간 상담 1811-4294."],["daeri","경기도 용인시 기흥구 상갈동","gyeonggi/yongin-si/giheung-gu/sanggal-dong","용인 상갈동대리운전 | 일일기사·왕복 예약","용인 기흥구 상갈동 일일기사 대리운전. 방문지별 체류·왕복 일정·기사 대기와 식대·통행료 조건 상담 1811-4294."],["taksong","경기도 의왕시 청계동","gyeonggi/uiwang-si/cheonggye-dong","의왕 청계동 자동차탁송 | 야간·새벽 예약","의왕 청계동 야간탁송. 차량 보관 주소·차단기 출입 승인·차키 인계 담당자와 새벽 수령 시간 상담 1811-4294."],["daeri","경기도 의왕시 청계동","gyeonggi/uiwang-si/cheonggye-dong","의왕 청계동대리운전 | 24시·심야 예약 상담","의왕 청계동 24시대리운전 상담. 실제 주차 위치·출차 가능 시간·목적지 및 심야 기사 접근·복귀 조건 확인 1811-4294."],["taksong","경기도 군포시 부곡동","gyeonggi/gunpo-si/bugok-dong","군포 부곡동 자동차탁송 | 공항·터미널 예약","군포 부곡동 공항탁송. 실제 차량 위치·이용 공항과 터미널·항공편 일정 및 수령 담당자 상담 1811-4294."],["daeri","경기도 군포시 부곡동","gyeonggi/gunpo-si/bugok-dong","군포 부곡동대리운전 | 출발 위치·요금 예약","군포 부곡동 대리운전. 동명 지역 혼동 방지를 위한 상세 주소·합류 위치·목적지·대기 및 예상요금 상담 1811-4294."]];
+  const owners=JSON.parse(read('data/sitemap-url-owners.json'));
+  const titles=new Set(),descriptions=new Set();
+  for(const [kind,region,slug,title,description] of dualLocalityRows){
+   const route='/'+kind+'/'+slug+'/';
+   assert.ok(owners[route],region+' existing canonical sitemap owner');
+   assert.ok(!titles.has(title)&&!descriptions.has(description)&&description.length<=80);
+   titles.add(title);descriptions.add(description);
+   const page=await fetch(base+route,{signal:AbortSignal.timeout(24000)});
+   assert.equal(page.status,200,route);
+   const source=await page.text();
+   assert.equal(source.match(/<title>([^<]+)<\/title>/)?.[1],title+' | 전국대리운전',route+' reviewed title');
+   assert.ok(source.includes('content="'+description+'"'),route+' reviewed description');
+   assert.ok(source.includes('rel="canonical" href="https://jeongukdaeri.kr'+route+'"'),route+' canonical preserved');
+   assert.ok(!/noindex/i.test(page.headers.get('x-robots-tag')||'')&&!/<meta[^>]+name="robots"[^>]+content="[^"]*noindex/i.test(source),route+' existing index eligibility preserved');
+  }
  }finally{child.kill('SIGTERM');}
 });
 
