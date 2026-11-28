@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {focusLinkObservation,focusLinkCoverage,isRegionalServiceUrl,isRegionalIntentGuideUrl,hasDirectRideRecordLink,regionalGuideCoverage,reviewLinkCoverage,blockedMetaIndexAgents,blockedXRobotsIndexAgents,naverRobotsDisallowAll} from '../scripts/indexability-scope.mjs';
+import {focusLinkObservation,focusLinkCoverage,isRegionalServiceUrl,isRegionalIntentGuideUrl,hasDirectRideRecordLink,regionalGuideCoverage,reviewLinkCoverage,blockedMetaIndexAgents,blockedXRobotsIndexAgents,naverRobotsDisallowAll,naverRobotsPathDecision,missingCanonicalProvinceLinks,duplicateMetadataGroups} from '../scripts/indexability-scope.mjs';
 test('actual nationwide region/service canonical pages count as locality landings',()=>{
  for(const route of ['/taksong/busan/','/daeri/sejong/','/taksong/busan/gijang-gun/',
  '/daeri/gangwon/wonju-si/','/taksong/sejong/jikhal/naseong-dong/'])
@@ -116,4 +116,34 @@ test('focus evidence and reciprocal link metrics count only rendered in-scope li
   {url:'/taksong/',status:200,...focusLinkObservation('/taksong/',focusHtml)}
  ]);
  assert.deepEqual(summary,{focusServicePagesObserved:2,focusPagesWithPanelRideLink:1,focusPagesWithoutPanelRideLink:1,focusQuoteLinksObserved:2,focusRideLinkPairs:2,focusRidePairsWithAuditedTarget:1,focusRidePairsWithReciprocalLink:1,focusRidePairsTargetNotAudited:1});
+});
+
+
+test('specific robots paths detect a blocked province while honoring more specific allows',()=>{
+ const robots='User-agent: *\nDisallow: /\nUser-agent: Yeti\nDisallow: /daeri/gyeonggi/\nAllow: /daeri/gyeonggi/anyang-si/\nDisallow: /taksong/*/fare/$\nDisallow: /Case/\nDisallow:\n';
+ assert.deepEqual(naverRobotsPathDecision(robots,'/daeri/gyeonggi/'),{allowed:false,rule:'disallow: /daeri/gyeonggi/'});
+ assert.equal(naverRobotsPathDecision(robots,'/daeri/gyeonggi/anyang-si/').allowed,true);
+ assert.equal(naverRobotsPathDecision(robots,'/taksong/busan/fare/').allowed,false);
+ assert.equal(naverRobotsPathDecision(robots,'/taksong/busan/fare/?q=1').allowed,true);
+ assert.equal(naverRobotsPathDecision(robots,'/case/').allowed,true);
+ assert.equal(naverRobotsPathDecision(robots,'/Case/').allowed,false);
+ assert.equal(naverRobotsPathDecision('User-agent: Yeti\nDisallow: /x/\nUser-agent: Yeti\nAllow: /x/','/x/').allowed,true);
+ assert.equal(naverRobotsPathDecision('User-agent: Googlebot\nDisallow: /\nUser-agent: *\nAllow: /','/').allowed,true);
+});
+test('province coverage requires each exact crawlable canonical link, not a raw count',()=>{
+ const expected=['/daeri/seoul/','/taksong/seoul/','/taksong/busan/'];
+ const html='<a href="/daeri/seoul/">one</a>'.repeat(34)+
+ '<a href="https://jeongukdaeri.kr/taksong/seoul/">two</a>'+
+ '<a rel="nofollow" href="/taksong/busan/">blocked</a>'+
+ '<a href="/taksong/busan/?x=1">query</a>'+
+ '<a href="https://elsewhere.example/taksong/busan/">external</a>'+
+ '<script>const x=\'<a href="/taksong/busan/">fake</a>\';</script>';
+ assert.deepEqual(missingCanonicalProvinceLinks(html,expected),['/taksong/busan/']);
+ assert.deepEqual(missingCanonicalProvinceLinks(html+'<a href="/taksong/busan/">three</a>',expected),[]);
+});
+test('duplicate metadata report ignores failed pages, blank tags and repeated same URL',()=>{
+ const rows=[{url:'/a/',status:200,description:'지역  안내'},{url:'/b/',status:200,description:'지역 안내'},
+ {url:'/b/',status:200,description:'지역 안내'},{url:'/c/',status:404,description:'지역 안내'},
+ {url:'/d/',status:200,description:''},{url:'/e/',status:200,description:'별도 안내'}];
+ assert.deepEqual(duplicateMetadataGroups(rows,'description'),[['/a/','/b/']]);
 });
