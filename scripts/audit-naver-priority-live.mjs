@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import {blockedXRobotsIndexAgents,blockedMetaIndexAgents,naverRobotsDisallowAll} from './indexability-scope.mjs';
+import {blockedXRobotsIndexAgents,blockedMetaIndexAgents,naverRobotsDisallowAll,naverRobotsPathDecision,missingCanonicalProvinceLinks,duplicateMetadataGroups} from './indexability-scope.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const origin=(process.env.LIVE_SITE_URL||'https://jeongukdaeri.kr').replace(/\/$/,'');
 const userAgent='Mozilla/5.0 (compatible; Yeti/1.1; +https://naver.me/spd)';
@@ -70,10 +70,12 @@ function safeUrl(value){
  try{const u=new URL(value,origin);return u.origin===origin && !u.search && !u.hash && u.pathname.endsWith('/');}
  catch{return false}
 }
+let liveRobotsText=null;
 async function checkRobots(){
  try{
   const r=await read('/robots.txt');
   result.robotsStatus=r.status;
+  if(r.status===200)liveRobotsText=r.body;
   result.robotsContentType=r.contentType;
   result.robotsXRobotsTag=r.xRobots;
   if(!/^text\/plain(?:\s*;|$)/i.test(r.contentType))
@@ -127,6 +129,10 @@ async function checkPage(p){
   const r=await read(p);item.status=r.status;item.durationMs=r.durationMs;item.attempts=r.attempts;
   item.contentType=r.contentType;
   item.xRobotsTag=r.xRobots;
+  if(liveRobotsText!==null){
+   item.robotsPathDecision=naverRobotsPathDecision(liveRobotsText,p);
+   if(!item.robotsPathDecision.allowed)item.problems.push('collection_limited_robots_path_'+item.robotsPathDecision.rule);
+  }
   // Persist the response headers used to classify a collection limitation.
   // A synthetic Yeti header check is not a Cloudtype request log from Naver.
   if(r.status!==200){item.problems.push(r.status>=300&&r.status<400?'collection_limited_redirect':'collection_limited_http_'+r.status);item.location=r.location;}
@@ -180,7 +186,8 @@ async function checkPage(p){
    item.coverageServiceLinks=localHrefs.length;
    if(/<a\b[^>]*>\s*\(직할\)(?:탁송|대리운전)?\s*<\/a>/i.test(html))
     item.problems.push('quality_internal_placeholder_region_link');
-   if(localHrefs.length<34)item.problems.push('quality_missing_province_service_links');
+   item.missingProvinceServicePaths=missingCanonicalProvinceLinks(html,provincePages,origin);
+   if(item.missingProvinceServicePaths.length)item.problems.push('quality_missing_province_service_links_'+item.missingProvinceServicePaths.join(','));
    if(!html.includes('nationwide-seventeen-province-coverage'))
     item.problems.push('quality_missing_nationwide_coverage_section');
    // This directory was deliberately changed in main to distinct province copy.
@@ -212,6 +219,8 @@ for(let i=0;i<paths.length;i+=2){
 const titles=new Map();
 for(const p of result.pageChecks){if(!p.title)continue;const a=titles.get(p.title)||[];a.push(p);titles.set(p.title,a);}
 for(const p of result.pageChecks)if(p.title&&titles.get(p.title).length>1)p.problems.push('quality_duplicate_title_in_sample');
+result.duplicateDescriptionGroups=duplicateMetadataGroups(result.pageChecks,'description');
+for(const p of result.pageChecks)if(result.duplicateDescriptionGroups.some(g=>g.includes(p.url)))p.problems.push('quality_duplicate_description_in_sample');
 const editorialDuplicates=new Map();
 for(const p of result.pageChecks){
  if(!p.editorialFingerprint)continue;
@@ -224,6 +233,9 @@ result.summary={
  expectedSitemaps:8,sourceSitemaps:srcSitemaps.length,liveSitemaps:result.liveSitemaps.length,
  checkedPages:result.pageChecks.length,provinceHubPages:provincePages.length,cleanPages:result.pageChecks.filter(p=>p.problems.length===0).length,
  identicalEditorialGroups:result.duplicateEditorialGroups.length,
+ duplicateDescriptionGroups:result.duplicateDescriptionGroups.length,
+ missingProvinceServicePaths:result.pageChecks.find(p=>p.url===origin+'/coverage/')?.missingProvinceServicePaths?.length??null,
+ robotsPathBlockedPages:result.pageChecks.filter(p=>p.robotsPathDecision?.allowed===false).length,
  slowPagesOver8s:result.pageChecks.filter(p=>(p.durationMs||0)>8000).length,
  retriedPages:result.pageChecks.filter(p=>(p.attempts||0)>1).length,
  collectionLimitations:result.pageChecks.filter(p=>p.problems.some(x=>x.startsWith('collection_limited'))).length,
@@ -236,8 +248,8 @@ result.summary={
 const csv=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
 fs.writeFileSync('seo-priority-live-report.json',JSON.stringify(result,null,2));
 fs.writeFileSync('seo-priority-live-report.csv',[
- 'url,status,content_type,x_robots_tag,title,h1,canonical,visible_chars,editorial_chars,duration_ms,attempts,problems',
- ...result.pageChecks.map(p=>[p.url,p.status,p.contentType??'',p.xRobotsTag??'',p.title,p.h1,p.canonical,p.visibleChars,p.editorialChars??'',p.durationMs??'',p.attempts??'',p.problems.join(';')].map(csv).join(','))
+ 'url,status,content_type,x_robots_tag,title,description,h1,canonical,robots_path_rule,visible_chars,editorial_chars,duration_ms,attempts,problems',
+ ...result.pageChecks.map(p=>[p.url,p.status,p.contentType??'',p.xRobotsTag??'',p.title,p.description??'',p.h1,p.canonical,p.robotsPathDecision?.rule??'',p.visibleChars,p.editorialChars??'',p.durationMs??'',p.attempts??'',p.problems.join(';')].map(csv).join(','))
 ].join('\n'));
 const problems=[
  ...result.crawlerFindings.map(v=>'- robots / sitemap declaration: '+v),
@@ -265,4 +277,4 @@ const slowest=result.pageChecks
 if(slowest.length)console.log('Slowest sampled HTML routes (ms, attempts):\n'+
  slowest.map(p=>p.durationMs+'ms / '+p.attempts+' attempt(s) / '+p.url).join('\n'));
 if(problems.length){console.log('Findings:',problems.slice(0,30).join('\n'));}
-if(result.crawlerFindings.length||result.siteMapChecks.some(x=>x.problems.length)||result.pageChecks.some(x=>x.problems.some(y=>/^(collection_limited|index_excluded|deployment_drift)/.test(y))))process.exitCode=1;
+if(result.crawlerFindings.length||result.siteMapChecks.some(x=>x.problems.length)||result.pageChecks.some(x=>x.problems.some(y=>/^(collection_limited|index_excluded|deployment_drift|quality_missing_province_service_links)/.test(y))))process.exitCode=1;
