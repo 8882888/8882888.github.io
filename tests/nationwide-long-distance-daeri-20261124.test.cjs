@@ -174,6 +174,13 @@ test('Real HTTP responds with updated metadata, single WebPage, distinct route p
   }
   const day=await fetch(base+'/service/daily-driver/',{signal:AbortSignal.timeout(24000)});assert.equal(day.status,200);
   const dayBody=await day.text();assert.ok(dayBody.includes('id="daytime-commute-guide-20261129"'));assert.ok(dayBody.includes('출퇴근대리운전·낮대리운전'));
+  for(const [region,slug,title,description,daytimeContext] of [["서울특별시 강북구 우이동","seoul/gangbuk-gu/ui-dong","강북 우이동대리운전 | 출퇴근·업무차량 예약","서울 강북구 우이동 출퇴근대리운전. 업무차량 주차 위치·사용 승인·희망 도착 시각과 편도 예상요금 상담 1811-4294.","회사 차량은 운전 권한과 이용 승인부터 확인하고, 교통광장 주차시설 또는 사내 주차장 등 실제 차량 소재지에서 출발할 시간을 정하세요."],["경기도 군포시 금정동","gyeonggi/gunpo-si/geumjeong-dong","군포 금정동대리운전 | 낮 출장·퇴근 예약","군포 금정동 낮대리운전·퇴근대리운전. 출장지와 차량 보관 위치·합류 시간·회사 정산 조건 상담 1811-4294.","출장을 마친 업무 장소와 차량 보관 장소가 다르면 합류 지점을 먼저 정하세요. 편도 귀가와 출장 중 대기 일정은 각각 견적을 받는 편이 좋습니다."],["서울특별시 중랑구 면목동","seoul/jungrang-gu/myeonmok-dong","중랑 면목동대리운전 | 업무 귀가·출퇴근 예약","서울 중랑구 면목동 출퇴근대리운전. 주차 위치·업무 종료 시각·법인카드 승인 및 현재 예상요금 상담 1811-4294.","업무 귀가용 법인카드 이용 시 결제 승인을 먼저 확인하고, 고객 대기 장소와 차량 주차 장소가 다르면 기사 합류 위치를 따로 알려주세요."],["대구광역시 달성군 하빈면","daegu/dalseong-gun/habin-myeon","달성 하빈면대리운전 | 낮 장거리·출장 귀가","대구 달성군 하빈면 낮 장거리대리운전. 실제 리·도로명주소, 출장 종료 시각과 기사 접근·복귀 조건 상담 1811-4294.","현내리와 하산리 등 면 안의 서로 다른 출발지를 구분하여 도로명주소를 전달하세요. 낮 출장 후 시외 귀가는 희망 출발 시각과 기사 복귀 조건을 함께 확인합니다."],["인천광역시 남동구 남촌동","incheon/namdong-gu/namchon-dong","인천 남촌동대리운전 | 출퇴근·낮 업무 예약","인천 남동구 남촌동 출퇴근대리운전·낮대리운전. 업무시설 출입구와 차량 주차 구역·합류 시각 상담 1811-4294.","회사 출입구와 차량 보관 구역이 다른 경우 실제 주차 구역에서 기사와 만날 방법을 정하세요. 반복 출퇴근 요청은 요일별 희망 시간부터 협의합니다."],["광주광역시 서구 광천동","gwangju/seo-gu/gwangcheon-dong","광주 광천동대리운전 | 임직원 출퇴근·낮 예약","광주 서구 광천동 출퇴근대리운전. 임직원별 출발 시각·차량 위치·정산 및 현재 예상요금 상담 1811-4294.","여러 임직원 차량을 요청하는 경우 담당자가 차량별 실제 주차 위치와 출발 희망 시각 및 도착지를 따로 정리하세요. 일괄 요청도 배차 확정을 뜻하지 않습니다."]]){
+   const page=await fetch(base+'/daeri/'+slug+'/',{signal:AbortSignal.timeout(24000)});assert.equal(page.status,200,region);
+   const source=await page.text();assert.equal(source.match(/<title>([^<]+)<\/title>/)?.[1],title+' | 전국대리운전',region+' exact reviewed title with shared site suffix');assert.ok(source.includes('content="'+description+'"'),region+' exact reviewed description');
+   assert.ok(source.includes(daytimeContext)&&source.includes('id="reviewed-daytime-local-context-20261129"'),region+' original local guidance');
+   assert.equal([...source.matchAll(/id="reviewed-daytime-local-context-20261129"/g)].length,1);
+   assert.ok(dayBody.includes('href="/daeri/'+slug+'/"'),region+' direct crawl link');
+  }
  }finally{child.kill('SIGTERM');}
 });
 
@@ -221,4 +228,15 @@ test('Daytime and commuting queries reuse legal locality pages, retain original 
  for(const marker of ['224451280349','25만원','id="nationwide-executive-driver-booking-20261124"','id="daily-driver-keyword-focus"'])assert.ok(daily.includes(marker));
  const meta=daily.match(/<meta name="description" content="([^"]+)"/)?.[1];assert.ok(meta&&[...meta].length<=80);
  assert.ok(block.includes('편도')&&block.includes('일일기사')&&block.includes('별도 상담'));
+});
+
+test('Reviewed daytime locality titles are unique and existing source-backed sitemap owners remain unchanged',()=>{
+ const owners=JSON.parse(read('data/sitemap-url-owners.json'));
+ const entries=[["서울특별시 강북구 우이동","seoul/gangbuk-gu/ui-dong","강북 우이동대리운전 | 출퇴근·업무차량 예약","서울 강북구 우이동 출퇴근대리운전. 업무차량 주차 위치·사용 승인·희망 도착 시각과 편도 예상요금 상담 1811-4294.","회사 차량은 운전 권한과 이용 승인부터 확인하고, 교통광장 주차시설 또는 사내 주차장 등 실제 차량 소재지에서 출발할 시간을 정하세요."],["경기도 군포시 금정동","gyeonggi/gunpo-si/geumjeong-dong","군포 금정동대리운전 | 낮 출장·퇴근 예약","군포 금정동 낮대리운전·퇴근대리운전. 출장지와 차량 보관 위치·합류 시간·회사 정산 조건 상담 1811-4294.","출장을 마친 업무 장소와 차량 보관 장소가 다르면 합류 지점을 먼저 정하세요. 편도 귀가와 출장 중 대기 일정은 각각 견적을 받는 편이 좋습니다."],["서울특별시 중랑구 면목동","seoul/jungrang-gu/myeonmok-dong","중랑 면목동대리운전 | 업무 귀가·출퇴근 예약","서울 중랑구 면목동 출퇴근대리운전. 주차 위치·업무 종료 시각·법인카드 승인 및 현재 예상요금 상담 1811-4294.","업무 귀가용 법인카드 이용 시 결제 승인을 먼저 확인하고, 고객 대기 장소와 차량 주차 장소가 다르면 기사 합류 위치를 따로 알려주세요."],["대구광역시 달성군 하빈면","daegu/dalseong-gun/habin-myeon","달성 하빈면대리운전 | 낮 장거리·출장 귀가","대구 달성군 하빈면 낮 장거리대리운전. 실제 리·도로명주소, 출장 종료 시각과 기사 접근·복귀 조건 상담 1811-4294.","현내리와 하산리 등 면 안의 서로 다른 출발지를 구분하여 도로명주소를 전달하세요. 낮 출장 후 시외 귀가는 희망 출발 시각과 기사 복귀 조건을 함께 확인합니다."],["인천광역시 남동구 남촌동","incheon/namdong-gu/namchon-dong","인천 남촌동대리운전 | 출퇴근·낮 업무 예약","인천 남동구 남촌동 출퇴근대리운전·낮대리운전. 업무시설 출입구와 차량 주차 구역·합류 시각 상담 1811-4294.","회사 출입구와 차량 보관 구역이 다른 경우 실제 주차 구역에서 기사와 만날 방법을 정하세요. 반복 출퇴근 요청은 요일별 희망 시간부터 협의합니다."],["광주광역시 서구 광천동","gwangju/seo-gu/gwangcheon-dong","광주 광천동대리운전 | 임직원 출퇴근·낮 예약","광주 서구 광천동 출퇴근대리운전. 임직원별 출발 시각·차량 위치·정산 및 현재 예상요금 상담 1811-4294.","여러 임직원 차량을 요청하는 경우 담당자가 차량별 실제 주차 위치와 출발 희망 시각 및 도착지를 따로 정리하세요. 일괄 요청도 배차 확정을 뜻하지 않습니다."]];
+ const seenTitles=new Set(),seenDescriptions=new Set();
+ for(const [region,slug,title,description,context] of entries){
+  assert.ok(owners['/daeri/'+slug+'/'],region+' existing sitemap owner');assert.ok(title.length<65&&description.length<=80);assert.ok(!seenTitles.has(title)&&!seenDescriptions.has(description));seenTitles.add(title);seenDescriptions.add(description);assert.ok(context.length>55);
+  assert.ok(server.includes(JSON.stringify('daeri|'+region)));
+ }
+ assert.ok(server.includes('focus50Info?.localEvidenceReviewed?reviewedLocalSearchMeta.get'));
 });
