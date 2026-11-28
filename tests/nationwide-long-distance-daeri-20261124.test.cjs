@@ -154,7 +154,7 @@ test('Real HTTP responds with updated metadata, single WebPage, distinct route p
   }
   for(const code of ["seoul","busan","daegu","incheon","gwangju","daejeon","ulsan","sejong","gyeonggi","gangwon","chungbuk","chungnam","jeonbuk","jeonnam","gyeongbuk","gyeongnam","jeju"])for(const kind of ['daeri','taksong']){
    const page=await fetch(base+'/'+kind+'/'+code+'/',{signal:AbortSignal.timeout(24000)});assert.equal(page.status,200);
-   const text=await page.text();const section=text.match(/<section id="overnight-service-discovery-20261129">([\\s\\S]*?)<\\/section>/)?.[1]||'';
+   const text=await page.text();const section=text.match(/<section id="overnight-service-discovery-20261129">([\s\S]*?)<\/section>/)?.[1]||'';
    for(const link of ['/daeri/','/special/24-hour-service/','/service/long-distance-daeri/'])assert.ok(section.includes('href="'+link+'"'),kind+'/'+code+' '+link);
   }
  }finally{child.kill('SIGTERM');}
@@ -162,7 +162,7 @@ test('Real HTTP responds with updated metadata, single WebPage, distinct route p
 
 test('Overnight canonical search intent, nationwide reciprocal links and concise head',()=>{
  const night=read('special/24-hour-service/index.html');
- const regionBlock=night.match(/<section id="overnight-national-regions-20261129">([\\s\\S]*?)<\\/section>/)?.[1]||'';
+ const regionBlock=night.match(/<section id="overnight-national-regions-20261129">([\s\S]*?)<\/section>/)?.[1]||'';
  for(const c of ["seoul","busan","daegu","incheon","gwangju","daejeon","ulsan","sejong","gyeonggi","gangwon","chungbuk","chungnam","jeonbuk","jeonnam","gyeongbuk","gyeongnam","jeju"])for(const kind of ['daeri','taksong'])assert.ok(regionBlock.includes('href="/'+kind+'/'+c+'/"'),kind+'/'+c);
  const nightDesc=night.match(/<meta name="description" content="([^"]+)"/)?.[1];
  assert.ok(nightDesc&&[...nightDesc].length<=80);
