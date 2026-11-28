@@ -3069,6 +3069,17 @@ function applySeo(html,route){
  return html;
 }
 
+// One existing canonical per overnight search intent. Links are ordinary server HTML, not new indexable keyword pages.
+const overnightProvinceNames={"seoul":"서울","busan":"부산","daegu":"대구","incheon":"인천","gwangju":"광주","daejeon":"대전","ulsan":"울산","sejong":"세종","gyeonggi":"경기","gangwon":"강원","chungbuk":"충북","chungnam":"충남","jeonbuk":"전북","jeonnam":"전남","gyeongbuk":"경북","gyeongnam":"경남","jeju":"제주"};
+function overnightDiscovery(html,route){
+ const m=String(route).match(/^\\/(daeri|taksong)\\/([^/]+)\\/$/);
+ if(route!=='/'&&(!m||!overnightProvinceNames[m[2]]))return html;
+ if(html.includes('id="overnight-service-discovery-20261129"'))return html;
+ const region=m?overnightProvinceNames[m[2]]:'전국';
+ const lead=m&&m[1]==='taksong'?'새벽 차량 인수·인계는 주차장 출입과 차키 전달 권한, 도착지 수령 시간을 확인합니다.':'새벽 장거리 이동은 실제 탑승 위치와 목적지, 기사 접근 및 복귀 교통편을 확인합니다.';
+ const section='<section id="overnight-service-discovery-20261129"><h2>'+esc(region)+' 새벽·심야 장거리 이동 예약</h2><p>'+lead+' 상담 접수와 기사 배정은 다르며 즉시 배차를 보장하지 않습니다.</p><p><a href="/daeri/">24시간대리운전·24시대리 안내</a> · <a href="/service/long-distance-daeri/">새벽 장거리대리운전</a> · <a href="/special/24-hour-service/">24시탁송·새벽 차량탁송</a></p></section>';
+ return html.includes('</main>')?html.replace('</main>',section+'</main>'):html.replace('</body>',section+'</body>');
+}
 function respond(res,status,body,type='text/html; charset=utf-8'){
  // Public conversion tracking works on every Cloudtype HTML route, not just
  // the homepage. Force HTML revalidation when the production version changes.
@@ -3162,7 +3173,7 @@ function respond(res,status,body,type='text/html; charset=utf-8'){
   if(html.includes('</body>')&&!/src=["']\/assets\/traffic-analytics\.js(?:\?[^"']*)?["']/.test(html)){
    html=html.replace('</body>','<script src="/assets/traffic-analytics.js?v=20261109-overnight-visit" defer></script></body>');
   }
-  html=serviceKeywordEntry.enhance(html,res._smartPath||'');
+  html=overnightDiscovery(serviceKeywordEntry.enhance(html,res._smartPath||''),res._smartPath||'');
   // Apply only to the final HTML head; never change canonical, robots or visible content.
   // Keep all human-reviewed priority topic and first-source-sentence context.
   // The 59 entries fit within 80 Unicode code points when boilerplate is omitted.
@@ -3941,7 +3952,8 @@ if(searchIntent){
  const named=keywordExpansion.resolve(searchIntent);
  const specificCycle=named&&['eastcoast','yeongsan','seomjin','geumgang','ocheon','nakdong','cycling','cycling-route','baekdudaegan-cycling'].includes(named.slug);
  // Distinct trekking routes always win over a generic locality match.
- let target=cyclingBidirectionalTarget||exactCycle||mountain||touristPlaceTarget||usedCarBuyerTarget||serviceCenterTaksong.find(normalized)||coastalLocalityService(normalized,full=>regionByFullName.get(full),servicePath)||placeTarget||workVehicleTarget||truckTarget||truckLocalityTarget||truckOtherTarget||busVehicleTarget||(specificCycle?named.url:cycle?'/special/cycling-trail-transport/':null)||
+ const overnightExactTarget=({"24시대리":"/daeri/","24시간대리":"/daeri/","24시긴대리":"/daeri/","24시긴대리운전":"/daeri/","24시대리운전":"/daeri/","24시간대리운전":"/daeri/","전국24시대리":"/daeri/","전국24시간대리운전":"/daeri/","새벽대리운전":"/daeri/","새벽대리":"/daeri/","심야대리운전":"/daeri/","야간대리운전":"/daeri/","24시탁송":"/special/24-hour-service/","24시간탁송":"/special/24-hour-service/","전국24시탁송":"/special/24-hour-service/","전국24시간탁송":"/special/24-hour-service/","새벽탁송":"/special/24-hour-service/","심야탁송":"/special/24-hour-service/","야간탁송":"/special/24-hour-service/","24시자동차탁송":"/special/24-hour-service/","24시간자동차탁송":"/special/24-hour-service/","새벽자동차탁송":"/special/24-hour-service/","새벽장거리대리운전":"/service/long-distance-daeri/","새벽장거리대리":"/service/long-distance-daeri/","전국새벽장거리대리운전":"/service/long-distance-daeri/","야간장거리대리운전":"/service/long-distance-daeri/","심야장거리대리운전":"/service/long-distance-daeri/","24시장거리대리운전":"/service/long-distance-daeri/","24시간장거리대리운전":"/service/long-distance-daeri/","장거리새벽대리운전":"/service/long-distance-daeri/"}[normalized])||null;
+ let target=cyclingBidirectionalTarget||exactCycle||mountain||touristPlaceTarget||usedCarBuyerTarget||serviceCenterTaksong.find(normalized)||coastalLocalityService(normalized,full=>regionByFullName.get(full),servicePath)||placeTarget||workVehicleTarget||truckTarget||truckLocalityTarget||truckOtherTarget||busVehicleTarget||(specificCycle?named.url:cycle?'/special/cycling-trail-transport/':null)||overnightExactTarget||
   nationwideRegionTarget(searchIntent)||regionalServiceTarget(searchIntent)||resolveRegionalKeywordVariant(searchIntent,nationwideExplorer.resolve)||
   ({
    '대리운전':'/daeri/','전국대리운전':'/daeri/','전국대리':'/daeri/',
