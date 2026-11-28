@@ -14,13 +14,19 @@ if(priorityPaths.length!==10||new Set(priorityPaths).size!==10)throw Error('Expe
 const dryRun=process.argv.includes('--dry-run');
 const base=new URL(dryRun?(process.argv[process.argv.indexOf('--dry-run')+1]||'http://localhost:3000/'):'https://jeongukdaeri.kr/');
 if(fs.readFileSync(path.join(root,key+'.txt'),'utf8').trim()!==key)throw Error('Invalid local IndexNow key file');
+// These service pages have a curated canonical and deliberate sitemap owner.
+const changedServiceHtml=Object.freeze({
+ 'service/daily-driver/index.html':'/service/daily-driver/',
+ 'service/long-distance-daeri/index.html':'/service/long-distance-daeri/',
+ 'special/24-hour-service/index.html':'/special/24-hour-service/'
+});
 const fixedPriorityPaths=[
  '/', '/daeri/', '/taksong/', '/route-taksong/', '/설악산탁송/', '/지리산탁송/',
  '/special/cycling-trail-transport/', '/service/long-distance-taksong/', '/fare/',
  '/reviews/history/', '/reviews/taksong/', '/reviews/ride-record-stories/',
  '/reviews/verified/', '/routes/reviewed/', '/region/daegu-daeri-taksong/',
  '/blog/', '/route-taksong/centers/', '/travel/food-map/', '/taksong/jeju/',
- '/recruit/daeri/', '/recruit/taksong/'
+ '/recruit/daeri/', '/recruit/taksong/', '/service/daily-driver/', '/service/long-distance-daeri/'
 ];
 // The priority sitemap is intentionally a *curated discovery list*, NOT a
 // dump of every 2,900 focus target. Deeper service URLs have separate sitemaps.
@@ -185,6 +191,7 @@ function changedPaths(files,manual='',options={}){
  }
  const changedBlogs=blogHashtagPaths.filter(url=>input.has(url.slice(1)+'index.html'));
  include(changedBlogs);
+ for(const [file,route] of Object.entries(changedServiceHtml))if(input.has(file))include([route]);
  if(input.has('index.html'))include(['/']);
  if(input.has('data/seo-pages.json')){
   const changedSeoPages=modifiedRows('data/seo-pages.json',row=>row.path);
@@ -251,6 +258,17 @@ async function verify(){
   const canonical=new URL(route,'https://jeongukdaeri.kr').href;
   if(!normalizedUrls.includes(canonical))throw Error('Missing priority route: '+canonical);
  }
+ // 24-hour taksong is owned by sitemap.xml, not the priority feed.
+ // Confirm only that explicitly curated URL; do not turn the whole root
+ // sitemap into an unrestricted IndexNow target set.
+ const mainResponse=await get('/sitemap.xml');
+ if(mainResponse.status!==200)throw Error('Main sitemap HTTP '+mainResponse.status);
+ const mainXml=await mainResponse.text();
+ if(!/<urlset\b/i.test(mainXml))throw Error('Invalid main sitemap');
+ const mainUrls=[...mainXml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>new URL(m[1]).href);
+ const nightUrl=new URL('/special/24-hour-service/','https://jeongukdaeri.kr').href;
+ if(mainUrls.filter(url=>url===nightUrl).length!==1||normalizedUrls.includes(nightUrl))
+  throw Error('24-hour taksong sitemap owner missing or duplicated');
  const busan=await get('/taksong/busan/');
  if(busan.status!==200)throw Error('Busan taksong HTTP '+busan.status);
  const body=await busan.text();
@@ -264,7 +282,7 @@ async function verify(){
     new Set(publishedUrls).size!==publishedUrls.length)
   throw Error('Noncanonical or duplicated published case URLs');
  console.log('Verified '+urls.length+' priority URLs, '+publishedUrls.length+' saved case URLs and IndexNow key at '+base.origin);
- return new Set([...normalizedUrls,...publishedUrls]);
+ return new Set([...normalizedUrls,...publishedUrls,nightUrl]);
 }
 async function main(){
  // Dry-run is a read-only sitemap/key health test. It must not require HEAD^:
@@ -303,7 +321,7 @@ async function main(){
  if(dryRun){console.log('Dry run: target paths '+targets.join(', ')+'; no IndexNow submission');return}
  const urls=targets.map(route=>new URL(route,'https://jeongukdaeri.kr').href);
  for(const url of urls){
-  if(!accepted.has(url))throw Error('Changed URL not in published or priority sitemap: '+url);
+  if(!accepted.has(url))throw Error('Changed URL not in verified published or curated sitemap: '+url);
   const u=new URL(url);
   const page=await get(u.pathname);
   if(page.status!==200||!/^text\/html/i.test(page.headers.get('content-type')||'')){
