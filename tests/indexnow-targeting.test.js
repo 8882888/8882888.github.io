@@ -187,3 +187,22 @@ const sixtySeven=Object.fromEntries(Array.from({length:67},(_,i)=>['/daeri/seoul
 assert.deepEqual(batchUrls(changedPaths([ownerFile],'',ownerOptions({},sixtySeven))).map(x=>x.length),[10,10,10,10,10,10,7]);
 assert.throws(()=>changedPaths([ownerFile],'',ownerOptions({},Object.fromEntries(Array.from({length:101},(_,i)=>['/daeri/seoul/focus-'+i+'/', '/sitemap-priority.xml'])))),/More than 100/);
 console.log('PASS: newly registered priority locality URLs are selected exactly once per deployment delta');
+
+// Modified core service HTML pages must trigger exactly their own canonical URL.
+const daily='/service/daily-driver/',long='/service/long-distance-daeri/',night='/special/24-hour-service/';
+for(const route of [daily,long,night])assert.deepEqual(changedPaths([route.slice(1)+'index.html']),[route]);
+assert.deepEqual(changedPaths([daily.slice(1)+'index.html','server.js','lib/nationwide-locality-explorer.js']),[daily]);
+assert.deepEqual(changedPaths([long.slice(1)+'index.html',seoFile],'',{
+ previousDocuments:{[seoFile]:{pages:[{path:long,title:'old'}]}},
+ currentDocuments:{[seoFile]:{pages:[{path:long,title:'new'}]}}
+}),[long],'static and metadata changes for the same canonical deduplicate');
+assert.deepEqual(changedPaths([daily.slice(1)+'index.html',night.slice(1)+'index.html']),[daily,night]);
+assert.deepEqual(changedPaths(['special/unreviewed-keyword/index.html']),[]);
+const owners=JSON.parse(fs.readFileSync(path.join(__dirname,'..',ownerFile),'utf8'));
+assert.equal(owners[daily],'/sitemap-priority.xml');assert.equal(owners[long],'/sitemap-priority.xml');assert.equal(owners[night],'/sitemap.xml');
+assert(sitemapWindow.requiredPaths.includes(daily)&&sitemapWindow.requiredPaths.includes(long));
+const notifier=fs.readFileSync(path.join(__dirname,'../scripts/indexnow-notify.js'),'utf8');
+assert(notifier.includes("mainResponse=await get('/sitemap.xml')"));
+assert(notifier.includes('normalizedUrls.includes(nightUrl)'));
+assert(notifier.includes('return new Set([...normalizedUrls,...publishedUrls,nightUrl])'));
+console.log('PASS: exact changed daytime, long-distance and overnight service HTML URLs; existing sitemap and live canonical checks retained');
