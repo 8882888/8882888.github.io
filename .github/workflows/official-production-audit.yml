@@ -12,6 +12,11 @@ on:
       - 'tools/check_live_taksong_deploy.py'
       - '.github/workflows/official-production-audit.yml'
       - 'tests/production-audit-sequencing-20261127.test.cjs'
+      - 'data/seo-pages.json'
+      - 'service/long-distance-daeri/index.html'
+      - 'special/24-hour-service/index.html'
+      - 'lib/nationwide-locality-explorer.js'
+      - 'tests/review-first-search-titles-20261106.test.js'
 
 permissions:
   contents: read
