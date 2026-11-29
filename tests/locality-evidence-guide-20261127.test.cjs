@@ -163,7 +163,7 @@ test('bulk remediation covers every one of the 858 duplicate pages with real arc
  }
  assert.equal(counts.processed,858);
  console.log('BULK_858_NAVIGATION_AUDIT',JSON.stringify({processed:counts.processed,serviceHubLinked:counts.processed,invalidAncestorLinks:0}));
- assert.equal(counts.curatedParagraph,34+16+12+12+8+12+12+8+12,'original curated paragraphs plus individually verified batches 39 through 46');
+ assert.equal(counts.curatedParagraph,34+16+12+12+8+12+12+8+12+10,'original curated paragraphs plus individually verified batches 39 through 47');
  assert.equal(counts.neither,counts.processed-counts.archiveMatched-counts.curatedParagraph+counts.both);
  assert.match(source,/historyFor:\(r,kind\)=>cachedRegionalRideLookups\(r,kind\)\.regionalBatchMatches/);
  console.log('BULK_858_EVIDENCE_AUDIT',JSON.stringify(counts));
@@ -490,4 +490,30 @@ test('Batch 46: twelve distinct source-backed Busan and Ulsan locality paragraph
   }
  }
  assert.equal(paragraphs.size,12);
+});
+
+test('Batch 47: ten distinct source-backed Busan locality paragraphs preserve existing index and editorial policy',()=>{
+ const owners=require('../data/sitemap-url-owners.json');
+ const evidence=require('../data/locality-source-evidence-20261127.json');
+ const selected=[["부산광역시 동구 수정동","busan/dong-gu/sujeong-dong","수정2동 제3공영"],["부산광역시 북구 만덕동","busan/buk-gu/mandeok-dong","동원 공영주차장"],["부산광역시 서구 초장동","busan/seo-gu/chojang-dong","초장동제2공영"],["부산광역시 서구 남부민동","busan/seo-gu/nambumin-dong","남부민2동공영"],["부산광역시 사상구 모라동","busan/sasang-gu/mora-dong","모라중학교 지하(노외)"]];
+ const paragraphs=new Set();
+ for(const [region,slug,landmark] of selected){
+  const r=regions.find(x=>x.full_name===region);assert(r);
+  assert(evidence[region].parking.some(p=>p.name===landmark));
+  for(const kind of ['daeri','taksong']){
+   const k=kind+'|'+region;
+   assert.equal(owners['/'+kind+'/'+slug+'/'],'/sitemap-locality-evidence.xml');
+   assert(g.targets.has(k)&&g.evidenceKeys.has(k),k+' existing editorial and evidence cohort retained');
+   assert(!rows.find(x=>x.region===region&&x.kind===kind)?.localEvidenceReviewed,k+' no false editorial approval');
+   const html=g.render(r,kind);
+   const p=html.match(/지역별 차량 위치와 이용 조건<\/h4><p>(.*?)<\/p>/)?.[1];
+   assert(p&&p.includes(landmark),k+' distinct local advice');
+   assert(p.length>100);
+   assert(!/완료 운행후기|상주 기사|배차 보장/.test(p));
+   assert(html.includes('전국주차장정보표준데이터 보존본'));
+   assert(html.includes(evidence[region].parking[0].date),k+' archived source date retained');
+   paragraphs.add(p);
+  }
+ }
+ assert.equal(paragraphs.size,10);
 });
