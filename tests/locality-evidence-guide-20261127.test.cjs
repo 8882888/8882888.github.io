@@ -163,7 +163,7 @@ test('bulk remediation covers every one of the 858 duplicate pages with real arc
  }
  assert.equal(counts.processed,858);
  console.log('BULK_858_NAVIGATION_AUDIT',JSON.stringify({processed:counts.processed,serviceHubLinked:counts.processed,invalidAncestorLinks:0}));
- assert.equal(counts.curatedParagraph,34);
+ assert.equal(counts.curatedParagraph,34+16,'original curated paragraphs plus 16 individually verified batch 39 paragraphs');
  assert.equal(counts.neither,counts.processed-counts.archiveMatched-counts.curatedParagraph+counts.both);
  assert.match(source,/historyFor:\(r,kind\)=>cachedRegionalRideLookups\(r,kind\)\.regionalBatchMatches/);
  console.log('BULK_858_EVIDENCE_AUDIT',JSON.stringify(counts));
@@ -264,4 +264,38 @@ test('all 858 repeated guides show traceable local parking, transit, or address 
  }
  assert.deepEqual(coverage,{parking:502,bus:287,address:69,dispatch:6});
  console.log('BULK_858_PUBLIC_SOURCES',JSON.stringify(coverage));
+});
+
+test('Batch 39: sixteen distinct source-backed booking paragraphs preserve unresolved editorial status',()=>{
+ const owners=require('../data/sitemap-url-owners.json');
+ const evidence=require('../data/locality-source-evidence-20261127.json');
+ const selected=[
+ ['강원특별자치도 강릉시 강문동','gangwon/gangreung-si/gangmun-dong','강문해변 제1공영주차장'],
+ ['강원특별자치도 강릉시 옥계면','gangwon/gangreung-si/okgye-myeon','옥계성당 근처 주차장'],
+ ['강원특별자치도 강릉시 저동','gangwon/gangreung-si/jeo-dong','경포대광장 주차장(충혼탑)'],
+ ['충청북도 보은군 보은읍','chungbuk/boeun-gun/boeun-eup','남다리하상'],
+ ['충청남도 서천군 서천읍','chungnam/seocheon-gun/seocheon-eup','서천(1) 공영주차장'],
+ ['충청남도 금산군 금산읍','chungnam/geumsan-gun/geumsan-eup','엑스포주차장'],
+ ['전북특별자치도 임실군 임실읍','jeonbuk/imsil-gun/imsil-eup','임실시장제2주차장'],
+ ['전라남도 보성군 벌교읍','jeonnam/boseong-gun/beolgyo-eup','벌교생태공원주차장']
+ ];
+ const paragraphs=new Set();
+ for(const [region,slug,landmark] of selected){
+  const r=regions.find(x=>x.full_name===region);assert(r);
+  assert(evidence[region].parking.some(p=>p.name===landmark));
+  for(const kind of ['daeri','taksong']){
+   const k=kind+'|'+region;
+   assert(owners['/'+kind+'/'+slug+'/'],k+' existing sitemap owner');
+   assert(g.targets.has(k),k+' original editorial audit remains unchanged');
+   assert(!rows.find(x=>x.region===region&&x.kind===kind)?.localEvidenceReviewed,k+' no false editorial approval');
+   const html=g.render(r,kind);
+   const p=html.match(/지역별 차량 위치와 이용 조건<\/h4><p>(.*?)<\/p>/)?.[1];
+   assert(p&&p.includes(landmark),k+' distinct local advice');
+   assert(p.length>100);
+   assert(html.includes('전국주차장정보표준데이터 보존본'));
+   assert(html.includes(evidence[region].parking[0].date),k+' archived source date retained');
+   paragraphs.add(p);
+  }
+ }
+ assert.equal(paragraphs.size,16);
 });
