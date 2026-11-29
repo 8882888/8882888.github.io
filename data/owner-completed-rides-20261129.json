@@ -1,0 +1,17 @@
+{
+  "input": 703,
+  "sourceTaksong": 262,
+  "sourceDaeri": 441,
+  "existingQueueMatches": 607,
+  "newQueueRecords": 20,
+  "eligible": 627,
+  "eligibleTaksong": 215,
+  "eligibleDaeri": 412,
+  "duplicatePublicSummary": 17,
+  "unresolvedLocation": 17,
+  "possibleExistingOverlap": 42,
+  "invalidFare": 0,
+  "sourceStart": "2026-10-06",
+  "sourceEnd": "2026-11-20",
+  "method": "Source dates are recorded dispatch dates, not independently verified arrival timestamps. All eligible places matched exact official locality names; no raw addresses, names, telephone, ID, time or notes are retained. Existing queue identities preserved. Older archive same-date/same-fare collisions not claimed to be duplicates and held for reconciliation. Toll included only if source or prior verified condition explicitly indicates it; no statement of toll exclusion otherwise."
+}
