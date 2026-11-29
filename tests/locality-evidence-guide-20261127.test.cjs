@@ -163,7 +163,7 @@ test('bulk remediation covers every one of the 858 duplicate pages with real arc
  }
  assert.equal(counts.processed,858);
  console.log('BULK_858_NAVIGATION_AUDIT',JSON.stringify({processed:counts.processed,serviceHubLinked:counts.processed,invalidAncestorLinks:0}));
- assert.equal(counts.curatedParagraph,34+16,'original curated paragraphs plus 16 individually verified batch 39 paragraphs');
+ assert.equal(counts.curatedParagraph,34+16+12,'original curated paragraphs plus individually verified batches 39 and 40');
  assert.equal(counts.neither,counts.processed-counts.archiveMatched-counts.curatedParagraph+counts.both);
  assert.match(source,/historyFor:\(r,kind\)=>cachedRegionalRideLookups\(r,kind\)\.regionalBatchMatches/);
  console.log('BULK_858_EVIDENCE_AUDIT',JSON.stringify(counts));
@@ -298,4 +298,36 @@ test('Batch 39: sixteen distinct source-backed booking paragraphs preserve unres
   }
  }
  assert.equal(paragraphs.size,16);
+});
+
+test('Batch 40: twelve distinct source-backed booking paragraphs preserve editorial review and public route ownership',()=>{
+ const owners=require('../data/sitemap-url-owners.json');
+ const evidence=require('../data/locality-source-evidence-20261127.json');
+ const selected=[
+ ['충청북도 진천군 광혜원면','chungbuk/jincheon-gun/gwanghyewon-myeon','광혜원면 화랑교 하부 공영주차장(상)'],
+ ['충청북도 음성군 감곡면','chungbuk/eumseong-gun/gamgok-myeon','감곡면 공영주차장'],
+ ['충청남도 예산군 예산읍','chungnam/yesan-gun/yesan-eup','도시개발사업 구역 내 공영주차장'],
+ ['충청남도 공주시 유구읍','chungnam/gongju-si/yugu-eup','유구자카드 주차장'],
+ ['강원특별자치도 고성군 거진읍','gangwon/goseong-gun/geojin-eup','화진포 해변'],
+ ['강원특별자치도 양구군 양구읍','gangwon/yanggu-gun/yanggu-eup','한우마을']
+ ];
+ const paragraphs=new Set();
+ for(const [region,slug,landmark] of selected){
+  const r=regions.find(x=>x.full_name===region);assert(r);
+  assert(evidence[region].parking.some(p=>p.name===landmark));
+  for(const kind of ['daeri','taksong']){
+   const k=kind+'|'+region;
+   assert(owners['/'+kind+'/'+slug+'/'],k+' existing sitemap owner');
+   assert(g.targets.has(k)&&g.evidenceKeys.has(k),k+' existing editorial and evidence cohort retained');
+   assert(!rows.find(x=>x.region===region&&x.kind===kind)?.localEvidenceReviewed,k+' no false editorial approval');
+   const html=g.render(r,kind);
+   const p=html.match(/지역별 차량 위치와 이용 조건<\/h4><p>(.*?)<\/p>/)?.[1];
+   assert(p&&p.includes(landmark),k+' distinct local advice');
+   assert(p.length>100);
+   assert(html.includes('전국주차장정보표준데이터 보존본'));
+   assert(html.includes(evidence[region].parking[0].date),k+' archived source date retained');
+   paragraphs.add(p);
+  }
+ }
+ assert.equal(paragraphs.size,12);
 });
