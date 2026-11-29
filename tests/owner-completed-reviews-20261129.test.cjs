@@ -38,3 +38,18 @@ test('Unpublished detail does not infer arrival time or measured driving distanc
  assert.ok(server.includes('ownerReview.regional(r,kind)'));
  assert.ok(server.includes("res.setHeader('X-Robots-Tag','noindex, follow')"));
 });
+
+test('Published canonical records receive verified supplemental facts without changing saved case source',()=>{
+ const rows=queue.filter(x=>x.ownerExport20261129&&published.some(p=>p.id===identifier(x)));
+ assert.ok(rows.length>0);
+ for(const x of rows){
+  const id=identifier(x),html=model.publishedFacts(id);
+  assert.ok(html.includes('id="owner-published-facts-20261129"'));
+  assert.ok(html.includes(x.date)&&html.includes(x.fare)&&html.includes('접수 기록일'));
+  if(typeof x.recordedDistanceKm==='number')assert.ok(html.includes(String(x.recordedDistanceKm)+'km'));
+  assert.equal(model.detail(id).redirect,'/reviews/verified/'+id+'/');
+ }
+ assert.equal(model.publishedFacts('missing'),'');
+ const s=fs.readFileSync(path.join(root,'server.js'),'utf8');
+ assert.ok(s.includes('ownerReview.publishedFacts(publishedRide.id)'));
+});
