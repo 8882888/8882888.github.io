@@ -9,15 +9,15 @@ const source=fs.readFileSync(path.join(root,'server.js'),'utf8');
 const g=create({rows,regions,servicePath:(r,k)=>'/'+k+'/'+r.slug+'/',esc:s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')});
 test('complete exact existing backlog, not an arbitrary top-N or blanket index expansion',()=>{
  assert.equal(rows.length,2900);
- assert.equal(g.targets.size,1701,'verified current source backlog after 162 source-reviewed rewrites');
+ assert.equal(g.targets.size,1695,'verified current source backlog after 168 source-reviewed rewrites');
  const originalRows=require('../data/locality-remediation-originals-20261128.json');
- assert.equal(originalRows.length,162);
+ assert.equal(originalRows.length,168);
  for(const row of originalRows){const k=row.kind+'|'+row.region;assert(!g.targets.has(k));assert(g.evidenceKeys.has(k));assert(!g.suppressed.has(k));assert(rows.find(x=>x.kind+'|'+x.region===k)?.localEvidenceReviewed);}
- assert.ok(g.duplicates.size<=690,'ten additional source-reviewed rows must leave the duplicate cohort');
+ assert.ok(g.duplicates.size<=684,'six additional source-reviewed rows must leave the duplicate cohort');
  assert.equal(g.evidenceKeys.size,858);
  const parking=require('../data/locality-source-evidence-20261127.json');
  for(const row of originalRows){const region=regions.find(x=>x.full_name===row.region);const rendered=g.render(region,row.kind);const place=parking[row.region].parking[0];assert(rendered.includes(place.name)&&rendered.includes(place.date)&&rendered.includes('전국주차장정보표준데이터 보존본'),row.region+' '+row.kind+' source and date must remain visible');}
- assert.equal(g.suppressed.size,696);
+ assert.equal(g.suppressed.size,690);
  assert.deepEqual([...g.targets.keys()].sort(),[...reviewTargets(rows).keys()].sort());
  assert.deepEqual([...g.plans.keys()].sort(),[...new Set([...g.targets.keys(),...g.evidenceKeys])].sort());
  const allProvinces=new Set(rows.map(x=>x.region.split(' ')[0]));
@@ -529,8 +529,14 @@ test('Batch 48: twelve distinct source-backed locality paragraphs preserve exist
   for(const kind of ['daeri','taksong']){
    const k=kind+'|'+region;
    assert.equal(owners['/'+kind+'/'+slug+'/'],'/sitemap-locality-evidence.xml');
-   assert(g.targets.has(k)&&g.evidenceKeys.has(k),k+' existing editorial and evidence cohort retained');
-   assert(!rows.find(x=>x.region===region&&x.kind===kind)?.localEvidenceReviewed,k+' no false editorial approval');
+   assert(g.evidenceKeys.has(k),k+' historical evidence retained');
+   if(['부산광역시 사하구 당리동','부산광역시 중구 영주동','인천광역시 남동구 만수동'].includes(region)){
+    assert(!g.targets.has(k),k+' original rewrite passes existing editorial checks');
+    assert(rows.find(x=>x.region===region&&x.kind===kind)?.localEvidenceReviewed,k+' reviewed original');
+   }else{
+    assert(g.targets.has(k),k+' existing editorial status retained');
+    assert(!rows.find(x=>x.region===region&&x.kind===kind)?.localEvidenceReviewed,k+' no false editorial approval');
+   }
    const html=g.render(r,kind);
    const p=html.match(/지역별 차량 위치와 이용 조건<\/h4><p>(.*?)<\/p>/)?.[1];
    assert(p&&p.includes(landmark),k+' distinct local advice');
