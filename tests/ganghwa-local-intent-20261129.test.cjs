@@ -43,3 +43,29 @@ test('server uses existing canonical renderers and preserves archive evidence an
  assert.ok(s.includes("ganghwaLocalMeta?.title")&&s.includes("ganghwaLocalMeta?.description"));
  assert.equal(require('../data/ride-history.json').length,2591);
 });
+
+test('Exact Ganghwa query variants resolve to one existing canonical HTML page with local title and real records',{timeout:60000},async()=>{
+ const {spawn}=require('node:child_process');
+ const host='http://127.0.0.1:39874',child=spawn(process.execPath,['server.js'],{env:{...process.env,PORT:'39874',PUBLIC_HOST:'jeongukdaeri.kr'},stdio:['ignore','pipe','pipe']});
+ let output='';for(const stream of [child.stdout,child.stderr])stream.on('data',x=>{output=(output+String(x)).slice(-5000)});
+ try{
+  let ready=false;for(let i=0;i<120;i++){if(child.exitCode!==null)throw Error(output);try{if((await fetch(host+'/health',{signal:AbortSignal.timeout(1500)})).ok){ready=true;break}}catch{}await new Promise(r=>setTimeout(r,250));}
+  assert.ok(ready,output);
+  const p='/daeri/incheon/ganghwa-gun/';
+  for(const q of ['강화대리운전','강화군대리운전','강화도대리운전']){
+   const resp=await fetch(host+'/?q='+encodeURIComponent(q),{redirect:'manual',signal:AbortSignal.timeout(10000)});
+   assert.equal(resp.status,302,q);assert.equal(resp.headers.get('location'),p,q);
+  }
+  const resp=await fetch(host+p,{redirect:'manual',signal:AbortSignal.timeout(20000)});
+  assert.equal(resp.status,200);
+  assert.ok(!/noindex/i.test(resp.headers.get('x-robots-tag')||''));
+  const html=await resp.text(),head=html.split('</head>')[0];
+  assert.match(head,/<title>강화대리운전 \| 강화군·강화도 대리운전 요금·예약/);
+  assert.ok(head.includes('rel="canonical" href="https://jeongukdaeri.kr'+p+'"'));
+  assert.ok(!/<meta\b[^>]*name=["']robots["'][^>]*content=["'][^"']*noindex/i.test(head));
+  assert.ok(html.includes('ganghwa-daeri-verified-editorial-20261104'));
+  assert.ok(html.includes('45,000원')&&html.includes('20,000원'));
+  assert.ok(html.includes('href="tel:18114294"'));
+  console.log('GANGHWA_EXACT_QUERY_HTML '+JSON.stringify({queries:3,canonical:p,verified:true}));
+ }finally{child.kill();}
+});
