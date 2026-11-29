@@ -1807,7 +1807,7 @@ function regionalPrimaryQuoteForm(r,kind){
   '<label style="font-weight:800;color:#234567">출발지<input name="from" value="'+esc(r.full_name)+'" autocomplete="street-address" maxlength="130" required style="display:block;width:100%;box-sizing:border-box;min-height:48px;padding:9px;border:1px solid #9ab6d4;border-radius:8px"></label>'+
   '<label style="font-weight:800;color:#234567">도착지<input name="to" placeholder="도착지 주소 또는 지명 입력" autocomplete="off" maxlength="130" required style="display:block;width:100%;box-sizing:border-box;min-height:48px;padding:9px;border:1px solid #9ab6d4;border-radius:8px"></label>'+
   '<button type="submit" style="min-height:48px;background:#0754a0;color:#fff;border:0;border-radius:8px;font-weight:900;cursor:pointer">'+esc(label)+' 출발 '+(kind==='daeri'?'대리비견적':'탁송비견적')+'</button></form>'+
-  '<script>(function(){var el=document.getElementById("regional-direct-route-quote-20261107");if(!el)return;el.addEventListener("submit",function(){try{sessionStorage.setItem("smart24_explicit_quote_submit",String(Date.now()))}catch(_){}})})();</script>';
+  '<div id="regional-inline-quote-result-20261130" aria-label="지역 페이지 내 예상요금 조회 결과" hidden></div><p><a href="/fare/?service='+kind+'&amp;from='+encodeURIComponent(r.full_name)+'">기존 전체 요금 계산기 열기</a></p><script>(function(){var el=document.getElementById("regional-direct-route-quote-20261107"),out=document.getElementById("regional-inline-quote-result-20261130");if(!el||!out)return;var frame,observer;el.addEventListener("submit",function(){try{sessionStorage.setItem("smart24_explicit_quote_submit",String(Date.now()))}catch(_){return}try{if(!frame){frame=document.createElement("iframe");frame.name="regional-fare-result-20261130";frame.title="도로거리와 예상요금 계산 결과";frame.style.cssText="display:block;width:100%;height:680px;border:1px solid #bfd5eb;border-radius:10px;background:#fff";frame.addEventListener("load",function(){try{if(observer)observer.disconnect();var doc=frame.contentDocument;if(!doc||!doc.documentElement.classList.contains("regional-fare-embed"))return;var main=doc.querySelector("main");if(!main)return;var resize=function(){frame.style.height=Math.max(300,Math.ceil(main.getBoundingClientRect().height)+16)+"px"};resize();if(typeof ResizeObserver==="function"){observer=new ResizeObserver(resize);observer.observe(main)}}catch(_){}});out.appendChild(frame);var mode=document.createElement("input");mode.type="hidden";mode.name="embed";mode.value="regional";el.appendChild(mode)}out.hidden=false;el.target=frame.name}catch(_){el.removeAttribute("target");out.hidden=true}})})();</script>';
 }
 function regionalDecisionPanel(r,kind,evidence){
  const label=seoRegionLabel(r),service=kind==='daeri'?'대리운전':'자동차탁송';
@@ -1818,7 +1818,16 @@ function regionalDecisionPanel(r,kind,evidence){
  const related=[...new Map((local.length?local:siblings)
   .filter(x=>x&&x.name&&x.name!=='(직할)'&&x.name!=='직할'&&x.level!=='리')
   .map(x=>[x.full_name||x.name,x])).values()].slice(0,8);
- const distinct=evidence.slice(0,3);
+ // Summarize only the deduplicated, publicly eligible sample already selected for this region.
+ const distinct=[...evidence].sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).slice(0,6);
+ const priced=distinct.filter(x=>(x.origin||x.destinationMatch)&&/^\d{4}-\d{2}-\d{2}$/.test(String(x.date||''))).map(x=>{
+  const raw=String(x.fare??'').trim();
+  return /^(?:\d+|\d{1,3}(?:,\d{3})+)\s*(?:원)?$/.test(raw)?Number(raw.replace(/[,원\s]/g,'')):NaN;
+ }).filter(n=>Number.isSafeInteger(n)&&n>0);
+ const recentDate=distinct.find(x=>(x.origin||x.destinationMatch)&&/^\d{4}-\d{2}-\d{2}$/.test(String(x.date||'')))?.date;
+ const localCount=distinct.filter(x=>x.origin||x.destinationMatch).length;
+ const sampleStats=localCount?'<div id="regional-public-ride-sample-20261130" style="border:1px solid #cbdde8;background:#fff;border-radius:10px;padding:12px;margin:10px 0"><p><strong>아래 공개 사례 기준:</strong> 지역 출발·도착 확인 '+localCount+'건'+(recentDate?' · 표시 사례 중 최근 운행일 '+esc(recentDate):'')+'</p>'+(priced.length?'<p>금액 확인 '+priced.length+'건 평균 약 '+Math.round(priced.reduce((a,b)=>a+b,0)/priced.length).toLocaleString('ko-KR')+'원 · 당시 기록 최저 '+Math.min(...priced).toLocaleString('ko-KR')+'원 / 최고 '+Math.max(...priced).toLocaleString('ko-KR')+'원</p>':'')+'<p><small>표시된 사례의 요약이며 전체 지역 운행 통계 또는 현재 견적이 아닙니다. 거리 원자료가 확인되지 않으면 평균거리도 산출하지 않습니다.</small></p></div>':'';
+
  const tripItems=distinct.length?'<div style="overflow-x:auto"><table><caption>실제 운행 구간·운행일·당시 요금</caption><thead><tr><th scope="col">구간</th><th scope="col">운행일</th><th scope="col">당시 요금</th><th scope="col">이 지역과의 관계</th></tr></thead><tbody>'+distinct.map(x=>'<tr><td><a href="'+esc(x.url)+'">'+esc(x.departure+' → '+x.destination)+'</a></td><td><time datetime="'+esc(x.date)+'">'+esc(x.date)+'</time></td><td>'+esc(x.fare||'미기록')+'</td><td>'+esc(x.origin&&x.destinationMatch?'출발·도착':x.origin?'출발':x.destinationMatch?'도착':'지역 연결 기록')+(x.url.startsWith('/reviews/verified/')&&sitemapOwnerByPath[x.url]?'<br><a href="'+esc(rideFareUrl({...x,service:kind}))+'">현재 예상요금</a>':'')+'</td></tr>').join('')+'</tbody></table></div>':
   '<p>이 지역에 연결된 공개 운행기록을 찾지 못했습니다.</p>';
  const nationwideSubareaChoices=regionalNationwideSubareaChooser(r,kind);
@@ -1836,7 +1845,7 @@ function regionalDecisionPanel(r,kind,evidence){
   '<a href="/reviews/history/?kind='+kind+'&amp;region='+encodeURIComponent(r.slug)+'" style="display:flex;align-items:center;justify-content:center;min-height:48px;padding:9px;border-radius:9px;background:#e6f0fc;color:#123a6c;font-weight:800;text-decoration:none">'+(kind==='taksong'?'실제 탁송기록 보기':'완료 운행기록 참고')+'</a>'+
   '<a href="tel:18114294" style="display:flex;align-items:center;justify-content:center;min-height:48px;padding:9px;border-radius:9px;background:#ffe082;color:#182638;font-weight:800;text-decoration:none">전화 상담 1811-4294</a></nav>'+
   nationwideSubareaChoices+
-  '<h3>지역 대표 완료 운행</h3>'+tripItems+
+  '<h3>지역 대표 완료 운행</h3>'+sampleStats+tripItems+
   (distinct.length?'<p style="font-size:.93em">표시된 요금은 당시 운행금액이며 현재 확정 견적이나 상시 배차를 의미하지 않습니다.</p>':'')+
   childLinks+'</section>';
 }
