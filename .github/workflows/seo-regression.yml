@@ -189,6 +189,7 @@ jobs:
       - name: Verify nationwide SEO data revision and stale rollout rejection
         run: |
           node --test tests/national-seo-release-proof.test.cjs
+          node --test tests/nationwide-rural-discovery-20261129.test.cjs
           node scripts/verify-cloudtype-regional-release.js --self-test
       - name: Validate 38 Gyeongnam canonical pages and 18 original city county guides for both services
         run: node --test tests/gyeongnam-service-guides-18-20261122.test.cjs
