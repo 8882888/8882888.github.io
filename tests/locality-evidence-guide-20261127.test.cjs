@@ -163,7 +163,7 @@ test('bulk remediation covers every one of the 858 duplicate pages with real arc
  }
  assert.equal(counts.processed,858);
  console.log('BULK_858_NAVIGATION_AUDIT',JSON.stringify({processed:counts.processed,serviceHubLinked:counts.processed,invalidAncestorLinks:0}));
- assert.equal(counts.curatedParagraph,34+16+12+12+8+12+12+8+12+10+12+10,'original curated paragraphs plus individually verified batches 39 through 48 and 72');
+ assert.equal(counts.curatedParagraph,34+16+12+12+8+12+12+8+12+10+12+10+6,'original curated paragraphs plus individually verified batches 39 through 48, 72 and 73');
  assert.equal(counts.neither,counts.processed-counts.archiveMatched-counts.curatedParagraph+counts.both);
  assert.match(source,/historyFor:\(r,kind\)=>cachedRegionalRideLookups\(r,kind\)\.regionalBatchMatches/);
  console.log('BULK_858_EVIDENCE_AUDIT',JSON.stringify(counts));
@@ -565,4 +565,27 @@ test('Batch 72: ten source-backed Daegu guides keep canonical ownership and orig
   }
  }
  assert.equal(paragraphs.size,10);
+});
+
+test('Batch 73: six distinct southeast booking guides preserve current source and canonical policy',()=>{
+ const owners=require('../data/sitemap-url-owners.json');
+ const evidence=require('../data/locality-source-evidence-20261127.json');
+ const selected=[["경상남도 사천시 사천읍","gyeongnam/sacheon-si/sacheon-eup","제일의원노상주차장","사천읍시장노상주차장"],["경상남도 창원시 마산회원구 양덕동","gyeongnam/changwon-si/masanhoewon-gu/yangdeok-dong","산호천 노상","산호천 노상"],["울산광역시 동구 화정동","ulsan/dong-gu/hwajeong-dong","화정공영지하주차장","화정공영지하주차장"]];
+ const paragraphs=new Set();
+ for(const [region,slug,daeriLandmark,taksongLandmark] of selected){
+  const r=regions.find(x=>x.full_name===region);assert(r);
+  for(const kind of ['daeri','taksong']){
+   const k=kind+'|'+region,landmark=kind==='daeri'?daeriLandmark:taksongLandmark;
+   assert(evidence[region].parking.some(p=>p.name===landmark));
+   assert(owners['/'+kind+'/'+slug+'/'],k+' existing canonical sitemap owner');
+   assert(g.targets.has(k),k+' retain original editorial review status');
+   const html=g.render(r,kind);
+   const p=html.match(/지역별 차량 위치와 이용 조건<\/h4><p>(.*?)<\/p>/)?.[1];
+   assert(p&&p.includes(landmark)&&p.length>100,k+' distinct local advice');
+   assert(!/완료 운행후기|상주 기사|배차 보장/.test(p));
+   assert(html.includes('전국주차장정보표준데이터 보존본'));
+   paragraphs.add(p);
+  }
+ }
+ assert.equal(paragraphs.size,6);
 });
