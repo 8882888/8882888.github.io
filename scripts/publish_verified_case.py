@@ -108,6 +108,15 @@ def distinctive_case_title(x, records, published):
         return f'{date_title} · 당시 {x["fare"]}'
     return date_title
 
+def use_owner_receipt_facts(x, published):
+    # Preserve already-published source HTML exactly; use the newly supplied
+    # receipt-date and recorded-distance fields only for newly published cases.
+    if x.get("ownerExport20261129") is not True:
+        return False
+    key = identifier(x)
+    return not any(row.get("id") == key and str(row.get("published_at", "")) < "2026-11-29T03:00:00" for row in published)
+
+
 def render_case(x, records=None, published=None):
     if records is None:
         records = json.loads(SOURCE.read_text(encoding="utf-8"))
@@ -116,7 +125,7 @@ def render_case(x, records=None, published=None):
     label = "자동차탁송" if x["service"] == "taksong" else "대리운전"
     title = distinctive_case_title(x, records, published)
     slug = identifier(x)
-    owner_export = x.get("ownerExport20261129") is True
+    owner_export = use_owner_receipt_facts(x, published)
     date_label = "접수 기록일" if owner_export else "실제 운행일"
     facts = [("서비스 유형", label), ("출발지", x["departure"]),
              ("도착지", x["destination"]), (date_label, x["date"]),
@@ -207,7 +216,7 @@ def write_index(published, records):
         x=by_id[key]
         label="자동차탁송" if x["service"]=="taksong" else "대리운전"
         rows[x["service"]].append('<li><a href="/reviews/verified/'+key+'/">'+esc(x["departure"])+' → '
-                    +esc(x["destination"])+' '+label+'</a> · '+('접수 기록일' if x.get('ownerExport20261129') is True else '실제 운행일')+' '+esc(x["date"])
+                    +esc(x["destination"])+' '+label+'</a> · '+('접수 기록일' if use_owner_receipt_facts(x, published) else '실제 운행일')+' '+esc(x["date"])
                     +' · 당시 '+esc(x["fare"])+'</li>')
     summary = ('<p><strong>현재 공개된 개별 후기 ' + str(sum(map(len, rows.values()))) + '건</strong> · ' +
                '각 후기에는 실제 운행일과 당시 기록요금을 표시합니다.</p>')
