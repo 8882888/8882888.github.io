@@ -53,3 +53,31 @@ test('Published canonical records receive verified supplemental facts without ch
  const s=fs.readFileSync(path.join(root,'server.js'),'utf8');
  assert.ok(s.includes('ownerReview.publishedFacts(publishedRide.id)'));
 });
+
+test('Nationwide completed ride discovery links only exact same-service endpoints or their owned ancestors',()=>{
+ const rows=queue.filter(x=>x.ownerExport20261129===true);
+ const ownerSet=Object.fromEntries([...regions.values()].filter(r=>r.full_name.split(' ').length<=3).flatMap(r=>['daeri','taksong'].map(k=>[routeFor(r,k),true])));
+ const scoped=create({queue,summary,regions,routeFor,owners:ownerSet,published,esc});
+ const provinces=fullNames.filter(n=>!n.includes(' '));
+ const byPath=new Map([...regions.values()].flatMap(r=>['daeri','taksong'].map(k=>[routeFor(r,k),r.full_name])));
+ const within=(a,b)=>a===b||a.startsWith(b+' ');
+ let tested=0,links=0;
+ for(const p of provinces)for(const k of ['daeri','taksong']){
+  const region=regions.get(p),matched=rows.filter(x=>x.service===k&&(within(x.departure,p)||within(x.destination,p)));
+  const html=scoped.regional(region,k);
+  if(!matched.length){assert.equal(html,'');continue;}
+  tested++;
+  const nav=html.match(/<nav[^>]*class="owner-evidence-region-links"[^>]*>(.*?)<\/nav>/s)?.[1]||'';
+  const found=[...nav.matchAll(/href="([^"]+)"/g)].map(x=>x[1]);
+  assert.ok(found.length<=8);assert.equal(new Set(found).size,found.length);
+  for(const target of found){
+   assert.ok(ownerSet[target]);assert.ok(target.startsWith('/'+k+'/'));assert.notEqual(target,routeFor(region,k));
+   assert.ok(matched.some(x=>within(x.departure,byPath.get(target))||within(x.destination,byPath.get(target))));
+   links++;
+  }
+ }
+ assert.equal(provinces.length,17);assert.ok(tested>0);assert.ok(links>0);
+ const none=create({queue,summary,regions,routeFor,owners:{},published,esc});
+ assert.equal(none.regional(regions.get(rows[0].departure),rows[0].service),'');
+ console.log('NATIONWIDE_OWNER_EVIDENCE_DISCOVERY '+JSON.stringify({provinces:provinces.length,serviceScopes:34,scopesWithRecords:tested,canonicalLinks:links}));
+});
