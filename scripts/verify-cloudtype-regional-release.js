@@ -5,6 +5,9 @@ const crypto=require('node:crypto');
 // Cloudtype /health fingerprints server.js and the independent regional evidence module.
 // Use the exact same production contract, not an inferred GitHub commit id.
 const official='https://jeongukdaeri.kr';
+const {seoRelease,matches:seoReleaseMatches}=require('../lib/national-seo-release-proof.cjs');
+const expectedNationalSeo=seoRelease(require('node:path').join(__dirname,'..'));
+const nationalMatches=health=>seoReleaseMatches(expectedNationalSeo,health?.nationalSeoRelease);
 const expected='sha256-'+crypto.createHash('sha256').update(fs.readFileSync(require('node:path').join(__dirname,'..','server.js'))).digest('hex').slice(0,16);
 const regionalModule=require('node:path').join(__dirname,'..','lib','regional-evidence-journeys.cjs');
 const expectedRegional='sha256-'+crypto.createHash('sha256').update(fs.readFileSync(regionalModule)).digest('hex').slice(0,16);
@@ -25,6 +28,11 @@ if(process.argv.includes('--self-test')){
  assert.equal(localityMatches({localitySearch:{revision:expectedLocality,regionCount:expectedLocalities-1}}),false);
  assert.equal(localityMatches({localitySearch:{revision:'sha256-stale',regionCount:expectedLocalities}}),false);
  assert.equal(localityMatches({localitySearch:{revision:expectedLocality,regionCount:expectedLocalities}}),true);
+ assert.equal(nationalMatches({}),false);
+ assert.equal(nationalMatches({nationalSeoRelease:{...expectedNationalSeo,revision:'sha256-stale'}}),false);
+ assert.equal(nationalMatches({nationalSeoRelease:{...expectedNationalSeo,provinces:16}}),false);
+ assert.equal(nationalMatches({nationalSeoRelease:expectedNationalSeo}),true);
+ console.log('PASS nationwide SEO content release guard');
  console.log('PASS nationwide locality rollout guard');
  console.log('PASS regional rollout guard rejects missing, stale and incomplete content evidence');
  process.exit(0);
@@ -44,8 +52,8 @@ const meta=html=>html.match(/<meta\b[^>]*name=["']description["'][^>]*content=["
    if(!response.ok)throw Error('HTTP '+response.status);
    const health=await response.json();
    got=String(health.release||'');
-   console.log(JSON.stringify({attempt:n,expected,baselineMain:baseline,live:got,match:expected===got,baselineMainMatchesLive:baseline===got,expectedRegional,expectedRegionPages,liveRegional:health.regionalEvidence?.revision??null,liveRegionPages:health.regionalEvidence?.activeRegionServicePages??null,regionalMatch:regionalMatches(health),expectedLocality,expectedLocalities,liveLocality:health.localitySearch?.revision??null,liveLocalities:health.localitySearch?.regionCount??null,localityMatch:localityMatches(health)}));
-   if(got===expected&&regionalMatches(health)&&localityMatches(health)){
+   console.log(JSON.stringify({attempt:n,expected,baselineMain:baseline,live:got,match:expected===got,baselineMainMatchesLive:baseline===got,expectedRegional,expectedRegionPages,liveRegional:health.regionalEvidence?.revision??null,liveRegionPages:health.regionalEvidence?.activeRegionServicePages??null,regionalMatch:regionalMatches(health),expectedLocality,expectedLocalities,liveLocality:health.localitySearch?.revision??null,liveLocalities:health.localitySearch?.regionCount??null,localityMatch:localityMatches(health),expectedNationalSeo,liveNationalSeo:health.nationalSeoRelease??null,nationalSeoMatch:nationalMatches(health)}));
+   if(got===expected&&regionalMatches(health)&&localityMatches(health)&&nationalMatches(health)){
     for(const path of ['/daeri/gyeonggi/','/daeri/gangwon/','/taksong/gyeonggi/','/taksong/chungbuk/']){
      const res=await fetch(official+path+'?release-verification='+Date.now(),{signal:AbortSignal.timeout(16000),headers:{'Cache-Control':'no-cache'}});
      if(!res.ok)throw Error(path+' HTTP '+res.status);
@@ -67,10 +75,11 @@ const meta=html=>html.match(/<meta\b[^>]*name=["']description["'][^>]*content=["
      }
      console.log('PASS Cloudtype reciprocal published review links',require(regionalModule).plans.length);
     }
+    console.log('PASS Cloudtype nationwide SEO content revision',expectedNationalSeo.revision,'source files',expectedNationalSeo.files);
     console.log('PASS Cloudtype nationwide locality search',expectedLocality,'loaded regions',expectedLocalities);
     return;
    }
-   error=got!==expected?'live revision '+got+' differs from '+expected:!regionalMatches(health)?'regional evidence revision or active page count does not match expected content':'nationwide locality search revision or region count does not match expected source';
+   error=got!==expected?'live revision '+got+' differs from '+expected:!regionalMatches(health)?'regional evidence revision or active page count does not match expected content':!localityMatches(health)?'nationwide locality search revision or region count does not match expected source':'nationwide SEO content fingerprint does not match expected source';
   }catch(e){error=e.message;console.warn('Probe',n,'failed:',error)}
   if(n<maxAttempts)await pause(12000);
  }
