@@ -18,13 +18,13 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: smart24-busan-review-first-live
+  group: smart24-busan-review-first-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   live-review-first:
     name: Verify two published Busan landing pages
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -32,5 +32,28 @@ jobs:
           python-version: '3.11'
       - name: Check valid regional review-first title variants
         run: python -m unittest discover -s tests -p 'test_busan_review_titles.py'
+      - uses: actions/setup-node@v4
+        if: github.event_name == 'pull_request'
+        with:
+          node-version: '22'
+      - name: Install proposed server dependencies
+        if: github.event_name == 'pull_request'
+        run: npm install --no-audit --no-fund
+      - name: Verify proposed title, H1, first review, tags and original sources
+        if: github.event_name == 'pull_request'
+        env:
+          SMART24_AUDIT_BASE: http://127.0.0.1:3000
+          PORT: '3000'
+        run: |
+          node server.js > /tmp/busan-review-server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:3000/robots.txt > /dev/null; then break; fi
+            if ! kill -0 "$pid" 2>/dev/null; then cat /tmp/busan-review-server.log; exit 1; fi
+            sleep 1
+          done
+          python tools/audit_live_busan_reviews.py
       - name: Verify actual published title, H1, first review, tags and original sources
+        if: github.event_name != 'pull_request'
         run: python tools/audit_live_busan_reviews.py
