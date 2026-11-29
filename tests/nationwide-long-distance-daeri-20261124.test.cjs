@@ -254,6 +254,20 @@ test('Real HTTP responds with updated metadata, single WebPage, distinct route p
    assert.ok(source.includes('rel="canonical" href="https://jeongukdaeri.kr'+route+'"'),route+' canonical preserved');
    assert.ok(!/noindex/i.test(page.headers.get('x-robots-tag')||'')&&!/<meta[^>]+name="robots"[^>]+content="[^"]*noindex/i.test(source),route+' existing index eligibility preserved');
   }
+  // Batch 36: ten source-reviewed Gyeonggi locality snippets on existing URLs.
+  for(const [kind,region,slug,title,description] of [["daeri","경기도 오산시 수청동","gyeonggi/osan-si/sucheong-dong","오산 수청동대리운전 | 오산대역·외곽 귀가","오산 수청동 대리운전. 오산대역 환승주차장 등 실제 차량 위치·출차 준비 시각·외곽 목적지 및 기사 복귀 상담 1811-4294."],["taksong","경기도 오산시 수청동","gyeonggi/osan-si/sucheong-dong","오산 수청동 자동차탁송 | 주차 위치·예약 변경","오산 수청동 자동차탁송. 오산대역 등 변경된 주차 주소·차키 전달자·차량 인수 시각과 재견적 상담 1811-4294."],["daeri","경기도 구리시 교문동","gyeonggi/guri-si/gyomun-dong","구리 교문동대리운전 | 숙박·모임 후 귀가","구리 교문동 대리운전. 숙소 정문과 실제 주차 위치 구분·체크아웃·짐 적재 대기와 귀가 주소 상담 1811-4294."],["taksong","경기도 구리시 교문동","gyeonggi/guri-si/gyomun-dong","구리 교문동 자동차탁송 | 중고차 출고·인계","구리 교문동 중고차탁송. 실제 보관 장소·차량 인도 권한·출고 승인 및 구매자 인수 시간 상담 1811-4294."],["daeri","경기도 안성시 가사동","gyeonggi/anseong-si/gasa-dong","안성 가사동대리운전 | 종합터미널·귀가 예약","안성 가사동 대리운전. 안성종합터미널 등 실제 주차 구역·버스 도착과 탑승 가능 시각·목적지 상담 1811-4294."],["taksong","경기도 안성시 가사동","gyeonggi/anseong-si/gasa-dong","안성 가사동 자동차탁송 | 주말 차량 회수","안성 가사동 주말탁송. 터미널 등 실제 보관 주소·휴일 출차 가능 시각·차키 권한 및 수령 일정 상담 1811-4294."],["daeri","경기도 양주시 고암동","gyeonggi/yangju-si/goam-dong","양주 고암동대리운전 | 공영주차장·귀가 요금","양주 고암동 대리운전. 엄상마을 등 실제 주차시설·기사 합류 지점·경유 및 대기 조건과 예상요금 상담 1811-4294."],["taksong","경기도 양주시 고암동","gyeonggi/yangju-si/goam-dong","양주 고암동 자동차탁송 | 장거리 차량 인계","양주 고암동 장거리탁송. 실제 주차 주소·주행 가능 상태·차키 보관자·도착지 인계 일정과 통행료 상담 1811-4294."],["daeri","경기도 의왕시 고천동","gyeonggi/uiwang-si/gocheon-dong","의왕 고천동대리운전 | 법인 회식·차량별 정산","의왕 고천동 법인대리운전. 실제 주차시설·직원별 합류 시각·최종 하차지·회사 카드 승인 및 증빙 상담 1811-4294."],["taksong","경기도 의왕시 고천동","gyeonggi/uiwang-si/gocheon-dong","의왕 고천동 자동차탁송 | 렌터카 반납 예약","의왕 고천동 렌터카탁송. 실제 보관 장소·업체 회수 승인·계약상 반납 기한과 수령 담당자 일정 상담 1811-4294."]]){
+   const route='/'+kind+'/'+slug+'/';
+   assert.ok(owners[route],region+' existing sitemap owner');
+   assert.ok(!titles.has(title)&&!descriptions.has(description)&&description.length<=80);
+   titles.add(title);descriptions.add(description);
+   const page=await fetch(base+route,{signal:AbortSignal.timeout(24000)});
+   assert.equal(page.status,200,route);
+   const source=await page.text();
+   assert.equal(source.match(/<title>([^<]+)<\/title>/)?.[1],title+' | 전국대리운전',route+' exact reviewed title');
+   assert.ok(source.includes('content="'+description+'"'),route+' reviewed description');
+   assert.ok(source.includes('rel="canonical" href="https://jeongukdaeri.kr'+route+'"'),route+' canonical preserved');
+   assert.ok(!/noindex/i.test(page.headers.get('x-robots-tag')||'')&&!/<meta[^>]+name="robots"[^>]+content="[^"]*noindex/i.test(source),route+' existing index eligibility preserved');
+  }
   // Reviewed municipal descendant links: real SSR for both services and 읍·면·동.
   for(const slug of ["incheon/gyeyang-gu/gyulhyeon-dong","gyeonggi/goyang-si/ilsandong-gu/madu-dong","gyeonggi/yongin-si/giheung-gu/sanggal-dong","gyeonggi/uiwang-si/cheonggye-dong","gyeonggi/gunpo-si/bugok-dong","gyeonggi/namyangju-si/wabu-eup","gyeonggi/pocheon-si/sinbuk-myeon","daegu/dalseong-gun/habin-myeon","incheon/ganghwa-gun/seonwon-myeon","seoul/jungrang-gu/myeonmok-dong"])for(const kind of ['daeri','taksong']){
    const target='/'+kind+'/'+slug+'/',parent='/'+kind+'/'+slug.split('/').slice(0,-1).join('/')+'/';
