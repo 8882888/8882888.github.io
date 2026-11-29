@@ -32,7 +32,7 @@ for(const r of samples)for(const kind of ['daeri','taksong']){
   'One customer-facing quote form per locality: '+r.full_name);
  assert(html.includes('action="/fare/" method="get"'),'Only the real fare calculator may receive route input');
  assert(html.includes('name="service" value="'+kind+'"'),'Service must not silently switch');
- assert(html.includes('name="from" value="'+r.full_name+'"'),'Departure must be pre-filled with actual legal locality');
+ assert(html.includes('name="from" value="'+r.full_name.replace(/(?:^|\s)(?:\(직할\)|직할)(?=\s|$)/g,' ').replace(/\s+/g,' ').trim()+'"'),'Departure must be pre-filled with actual legal locality');
  assert(html.includes('name="to" placeholder="도착지 주소 또는 지명 입력"')&&html.includes('name="auto" value="1"'),
   'Destination must be required and customer quote must be explicit');
  assert(html.includes('실제 차량 주차장·도로명주소로 수정'),
@@ -92,5 +92,22 @@ assert.equal(JSON.parse(read('data/ride-history.json')).length,2591,
  assert(sample.includes('최저 20,000원 / 최고 40,000원'));
  assert(sample.indexOf('2026-10-01')<sample.indexOf('2025-01-01'));
  assert(!panel(samples[0],'daeri',[]).includes('regional-public-ride-sample-20261130'));
+
+
+ // Select newest records before the six-record cap, even if the source arrays
+ // are not ordered by date. The archive duplicate must not consume a slot.
+ const evidenceStart=server.indexOf('function regionalPublicEvidence(');
+ const evidenceEnd=server.indexOf('const metroLongDistanceFocus=',evidenceStart);
+ const evidenceFn=vm.runInNewContext(server.slice(evidenceStart,evidenceEnd)+'\nregionalPublicEvidence',{
+  publishedCaseEntries:[{service:'daeri',rideDate:'2023-01-01',departure:'A',destination:'Z',fare:'20000',path:'/reviews/verified/old/'}],
+  tripMatchesRegion:()=>true,matchingHistoryRegion:()=>true,regions:[],rideUrl:x=>'/reviews/'+x.id+'/'
+ });
+ const unsorted=Array.from({length:8},(_,i)=>({id:String(i),date:'2026-10-0'+(i+1),departure:'A',destination:'B'+i,fare:'30000'}));
+ const recent=evidenceFn(samples[0],'daeri',[],[...unsorted,unsorted[7]]);
+ assert.equal(recent.length,6);
+ assert.equal(recent[0].date,'2026-10-08');
+ assert.equal(recent[5].date,'2026-10-03');
+ assert(!primary(samples[2],'daeri').includes('value="세종특별자치시 (직할) 나성동"'));
+ assert(primary(samples[2],'daeri').includes('value="세종특별자치시 나성동"'));
 
 console.log('PASS nationwide regional one-step quote, real departure, phone call and explicit-submit gating');
