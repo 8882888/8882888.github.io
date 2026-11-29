@@ -37,9 +37,9 @@ test('Every owned regional service page describes its real administrative area, 
    let node=service.areaServed;for(const name of [...names].reverse()){assert.equal(node?.name,name,p);assert.equal(node?.['@type'],'AdministrativeArea',p);assert.ok(!node.address,p);node=node.containedInPlace;}
    assert.ok(!node,p);
    assert.ok(!service.provider?.address,p+' no invented provider address');
-   assert.equal(service.provider.identifier.value,'246-24-01480',p+' common business identifier');
+   assert.equal(service.provider.identifier.value,'246-25-01480',p+' common business identifier');
    const footer=html.match(/<footer>([\s\S]*?)<\/footer>/)?.[1]||'';
-   assert.ok(footer.includes('사업자등록번호: 246-24-01480'),p+' visible business identity');
+   assert.ok(footer.includes('사업자등록번호: 246-25-01480'),p+' visible business identity');
    assert.ok(footer.includes('서비스 대상 주소(행정구역): '+names.at(-1)),p+' local footer address');
    provinces.add(expected[0].name);checked++;
   }
