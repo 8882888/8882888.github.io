@@ -28,6 +28,11 @@ jobs:
           node-version: '22'
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Verify Ganghwa island booking intent and sixteen existing canonical routes
+        run: |
+          node --check lib/ganghwa-local-intent-20261129.cjs
+          node --test tests/ganghwa-local-intent-20261129.test.cjs
+          node tests/ganghwa-daeri-search-recovery.test.js
       - name: Verify bounded retries keep live JSON-LD audit transient-safe
         run: |
           node --check scripts/audit-live-structured-data.mjs
