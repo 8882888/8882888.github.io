@@ -1,0 +1,40 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const root=path.resolve(__dirname,'..'),read=p=>JSON.parse(fs.readFileSync(path.join(root,p),'utf8'));
+const {create}=require('../lib/owner-completed-reviews-20261129.cjs');
+const {identifier,loadPublishedCases}=require('../lib/published-case-feed');
+const queue=read('data/verified-ride-publication-queue.json'),summary=read('data/owner-completed-rides-20261129.json');
+const fullNames=Array.from({length:17},(_,i)=>read('data/legal-regions/'+String(i+1).padStart(2,'0')+'.json').full_names).flat();
+const regions=new Map(fullNames.map((name,i)=>[name,{full_name:name,slug:'area-'+i}]));
+const routeFor=(r,k)=>'/'+k+'/'+r.slug+'/';
+const owners=Object.fromEntries([...regions.values()].flatMap(r=>['daeri','taksong'].map(k=>[routeFor(r,k),true])));
+const published=loadPublishedCases(root),esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const model=create({queue,summary,regions,routeFor,owners,published,esc});
+test('Owner records reconcile to all 703 completed rows without duplicates or unverified private fields',()=>{
+ const rows=queue.filter(x=>x.ownerExport20261129===true);
+ assert.equal(summary.input,703);assert.equal(summary.sourceTaksong+summary.sourceDaeri,703);
+ assert.equal(summary.eligible+summary.duplicatePublicSummary+summary.unresolvedLocation+summary.possibleExistingOverlap,703);
+ assert.equal(summary.existingQueueMatches+summary.newQueueRecords,627);
+ assert.equal(rows.length,627);assert.equal(model.rows,627);
+ assert.equal(rows.filter(x=>x.service==='taksong').length,215);
+ assert.equal(rows.filter(x=>x.service==='daeri').length,412);
+ assert.equal(new Set(rows.map(identifier)).size,627);
+ for(const x of rows){assert.equal(x.status,'completed');assert.equal(x.verified,true);assert.ok(regions.has(x.departure)&&regions.has(x.destination));assert.ok(!Object.keys(x).some(k=>/phone|customer|driver|address|note|raw|time/i.test(k)));}
+});
+test('Every record is discoverable in paginated lists with exact matching service and region, using existing published routes when present',()=>{
+ const rows=queue.filter(x=>x.ownerExport20261129===true);
+ const seen=new Set();
+ for(let p=1;p<=16;p++){const x=model.list(new URLSearchParams({page:String(p)}));for(const hit of x.body.matchAll(/href="\/reviews\/(?:verified\/)?([a-f0-9]{16})\/"/g))seen.add(hit[1]);}
+ assert.equal(seen.size,627);
+ assert.equal(model.list(new URLSearchParams({region:'확인되지 않은 장소'})),null);
+ for(const k of ['daeri','taksong']){const x=rows.find(x=>x.service===k);const r=regions.get(x.departure);const html=model.regional(r,k);assert.ok(html.includes(x.departure));assert.ok(html.includes('접수 기록일'));const d=model.detail(identifier(x));if(d.redirect)assert.ok(published.some(p=>p.path===d.redirect));else{assert.ok(d.body.includes(x.fare));assert.ok(d.body.includes('접수 기록일'));}}
+});
+test('Unpublished detail does not infer arrival time or measured driving distance, and query pages are not newly submitted',()=>{
+ const x=queue.find(x=>x.ownerExport20261129&&!published.some(p=>p.id===identifier(x)));
+ const d=model.detail(identifier(x));assert.ok(d.body.includes('원본에 없는 배차 시각'));
+ assert.ok(d.body.includes('현재 확정 요금이나 실측 주행거리와 동일하다고 보장하지 않습니다'));
+ assert.equal(model.detail('unverified'),null);
+ const server=fs.readFileSync(path.join(root,'server.js'),'utf8');
+ assert.ok(server.includes('ownerReview.regional(r,kind)'));
+ assert.ok(server.includes("res.setHeader('X-Robots-Tag','noindex, follow')"));
+});
