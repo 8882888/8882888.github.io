@@ -47,7 +47,7 @@ test('Corporate national keyword intent: 80-char runtime override matches static
 });
 test('Service-center content CTR: title, OG and H1 consistently identify auto delivery',()=>{
  const doc=docs.taksong;
- assert.match(title(doc),/^서비스센터탁송 비용조회 \| 국산차·수입차 정비 입고·출고 예약$/);
+ assert.match(title(doc),/^서비스센터탁송 비용조회 \| 자동차탁송·정비 입고·출고$/);
  assert.equal(meta(doc,'og:title'),title(doc));
  assert.match(meta(doc,'description'),/^서비스센터탁송·정비센터탁송/);
  assert.equal(meta(doc,'description'),meta(doc,'og:description'));
