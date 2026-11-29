@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const read=x=>fs.readFileSync(path.join(__dirname,'..',x),'utf8');
 const server=read('server.js'),fare=read('fare/index.html');
-const begin=server.indexOf('function regionalDecisionPanel(r,kind,evidence){');
+const begin=server.indexOf('function regionalPrimaryQuoteForm(r,kind){');
 const end=server.indexOf('async function servicePage(r,kind){',begin);
 assert(begin>0&&end>begin,'Source of shared nationwide booking panel must be present');
 const ctx={
@@ -14,7 +14,8 @@ const ctx={
  rideUrl:x=>'/reviews/'+x.id+'/',
  servicePath:(r,kind)=>'/'+kind+'/region/'
 };
-const panel=vm.runInNewContext(server.slice(begin,end)+'\nregionalDecisionPanel',ctx);
+const {primary,panel}=vm.runInNewContext(server.slice(begin,end)+'\n({primary:regionalPrimaryQuoteForm,panel:regionalDecisionPanel})',ctx);
+assert(server.includes('regionalPrimaryQuoteForm(r,kind)+'), 'Primary form must be mounted in the regional answer-first section');
 const samples=[
  {name:'부산광역시',full_name:'부산광역시',slug:'busan'},
  {name:'강남구',full_name:'서울특별시 강남구',slug:'gangnam'},
@@ -23,7 +24,9 @@ const samples=[
  {name:'서귀포시',full_name:'제주특별자치도 서귀포시',slug:'seogwipo'}
 ];
 for(const r of samples)for(const kind of ['daeri','taksong']){
- const html=panel(r,kind,[]);
+ const booking=panel(r,kind,[]);
+ assert(!booking.includes('id="regional-direct-route-quote-20261107"'), 'No duplicate form in lower booking section');
+ const html=primary(r,kind)+booking;
  assert.equal(html.split('id="regional-direct-route-quote-20261107"').length-1,1,
   'One customer-facing quote form per locality: '+r.full_name);
  assert(html.includes('action="/fare/" method="get"'),'Only the real fare calculator may receive route input');
