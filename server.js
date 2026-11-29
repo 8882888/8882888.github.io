@@ -1325,11 +1325,31 @@ function regionalGuideReviewLinks(region,kind){
    esc(ride.departure+' → '+ride.destination)+'</a> · '+esc(ride.date)+
    ' · 당시 운행요금 '+esc(ride.fare)+'</li>').join('')+'</ul></section>';
 }
+// Describe the actual service territory, not a fabricated local business address.
+function regionalAreaHierarchy(r){
+ return regionAncestors(r).filter(a=>!['(직할)','직할'].includes(a.name));
+}
+function regionalAreaSchema(r){
+ let parent=null;
+ for(const a of regionalAreaHierarchy(r)){
+  const name=regionalAreaHierarchy(a).map(x=>x.name).join(' ');
+  parent={'@type':'AdministrativeArea',name,...(parent?{containedInPlace:parent}:{})};
+ }
+ return parent||{'@type':'AdministrativeArea',name:r.full_name||r.name};
+}
+function regionalAreaIdentity(r,kind){
+ if(!sitemapOwnerByPath[servicePath(r,kind)])return '';
+ const chain=regionalAreaHierarchy(r),name=chain.map(x=>x.name).join(' ');
+ if(!name||chain.at(-1)!==r)return '';
+ const parents=chain.slice(0,-1).filter(a=>sitemapOwnerByPath[servicePath(a,kind)]);
+ const links=parents.map(a=>'<a href="'+esc(servicePath(a,kind))+'">'+esc(a.name)+'</a>').join(' · ');
+ return '<section id="regional-service-area-20261129" aria-label="서비스 대상 행정구역"><h2>서비스 대상 지역: '+esc(name)+'</h2><p>이 행정구역은 '+(kind==='taksong'?'차량 인수·인계':'대리운전 출발·도착')+' 상담 대상 지역입니다. 사업장 소재지 또는 기사 상주 주소가 아닙니다.</p>'+(links?'<p>상위 지역 안내: '+links+'</p>':'')+'</section>';
+}
 function regionalServiceSchema(r,kind,host,telephone){
  const siteUrl='https://'+host+'/';
  return {
   '@type':'Service',serviceType:kind==='taksong'?'자동차탁송':'대리운전',
-  areaServed:{'@type':'AdministrativeArea',name:r.full_name||r.name},
+  areaServed:regionalAreaSchema(r),
   provider:{'@type':'LocalBusiness','@id':siteUrl+'#organization',name:SITE_NAME,
    url:siteUrl,telephone}
  };
@@ -2391,7 +2411,7 @@ async function servicePage(r,kind){
    (reviewedLocalMeta?.daytimeContext?'<p id="reviewed-daytime-local-context-20261129">'+esc(reviewedLocalMeta.daytimeContext)+' <a href="/service/daily-driver/#daytime-commute-guide-20261129">출퇴근·낮대리운전 예약 안내</a></p>':'')+
    (kind==='daeri'?regionalRideLead:'')+
    '<p><a href="/fare/?service='+kind+'&amp;from='+encodeURIComponent(name)+'">지역 예상요금 조회</a> · <a href="/reviews/history/?region='+encodeURIComponent(r.slug)+'&amp;kind='+kind+'">실제 운행기록 검색</a> · <a href="/'+kind+'/">전국 '+(kind==='taksong'?'자동차탁송':'대리운전')+' 안내</a> · <a href="tel:18114294">예약 상담 1811-4294</a></p></section>':'';
- const rendered=layout(searchTitle,searchDesc,regionalAnswerFirst+(busanReviewPage?'':ownerReview.regional(r,kind))+regionalEvidenceJourneys.render(r,kind)+gangwonLocalSeo.section(r,kind)+gijangDeepSeo.section(r,kind)+haeundaeLocalSeo.section(r,kind)+reviewFirstSummary+busanReviewLead+(busanReviewPage?ownerReview.regional(r,kind):'')+southeastLocalSeo.section(r,kind,{hasVerifiedRide:publicEvidence.length>0})+southeastFiveSeo.section(r,kind,{hasEvidence:southeastHasEvidence})+priorityOriginalSourceMarkup(r.full_name,kind)+prioritySearchQuestionMarkup(r.full_name,kind)+'<script type="application/ld+json">'+(jejuSearchPage?jejuPageSchema:imageData)+'</script>'+innovationCityPanel(r,kind)+innovationCity100Panel(r,kind)+metroLongDistancePanel(r,kind,publicEvidence)+(r.level==='시도'?metroLongDistanceDirectory(kind,r.full_name):municipalFocusDiscovery(r,kind))+routeRecoveryRegionalDiscovery(r,kind)+regionalDecisionPanel(r,kind,publicEvidence)+reviewedProvinceMunicipalDiscovery(r,kind)+nationwideExplorer.localServiceMenu(r,kind)+(ganghwaReviewPage?'':ganghwaLocalIntent.section(r,kind)) +ganghwaReviewLead+ganghwaArchiveTable+regionHistoryAllLink+(busanReviewPage||ganghwaReviewPage?'':nationwideVerifiedFirst)+(ganghwaReviewPage?ganghwaLocalIntent.section(r,kind):'')+visibleCard+(jejuSearchPage?jejuContact:'')+(compactLocalTemplate?'':(priorityOriginalsByKey.has(kind+'|'+r.full_name)&&r.full_name!=='부산광역시 기장군'?blogKeywordGuide:companySection+blogKeywordGuide))+priorityKeywordGuide+body.replace('</section>','</section>'+jejuLead+gangwonArchiveLead)+(kind==='taksong'&&!compactLocalTemplate?'<section><h2>'+esc(name)+' 자동차 정비·관리 업체 차량탁송</h2><p>공업사·모터스·정비소 입고와 출고, 자동차검사소 방문, 디테일링·손세차·광택·유리막코팅 업체 방문, 썬팅·블랙박스·내비게이션·PPF·랩핑 시공업체 방문을 위한 운행 가능한 차량의 이동을 상담합니다. 해당 정비·검사·시공을 직접 제공하거나 특정 업체와 제휴한다는 의미는 아닙니다.</p><p>차량 인수 장소, 업체 주소, 예약 시각, 차종, 차량 키 인계 방법을 알려주세요. 운행할 수 없는 차량은 별도 견인이 필요할 수 있습니다.</p><p><a href="/fare/?service=taksong">자동차탁송 예상요금 조회</a> · <a href="/taksong/">전국 자동차탁송 안내</a></p></section>':'')+verifiedScrapyardSection(r,kind)+verifiedRepairShopSection(r,kind)+(compactLocalTemplate?'':keywordEngine.regionSection(r,kind))+(kind==='taksong'&&r.name==='제주특별자치도'?'<section><h2>서울·대구 출발 제주탁송 예상요금</h2><p>아반떼급·월~토·목포항 경유·제주항 인수 기준 계산 예시: 서울역 출발 약 275,000원, 대구시청 출발 약 220,000~250,000원. 2026년 10월 25일 조회 기준 참고금액이며, 제주항 이후 이동과 주유·통행·대기 등 비용은 상담으로 확인합니다.</p><p><a class="cta" href="/fare/jeju/">육지 탁송료 + 차량 선적비 합산 계산 →</a></p></section>':''),pageUrl,imageUrl);
+ const rendered=layout(searchTitle,searchDesc,regionalAnswerFirst+regionalAreaIdentity(r,kind)+(busanReviewPage?'':ownerReview.regional(r,kind))+regionalEvidenceJourneys.render(r,kind)+gangwonLocalSeo.section(r,kind)+gijangDeepSeo.section(r,kind)+haeundaeLocalSeo.section(r,kind)+reviewFirstSummary+busanReviewLead+(busanReviewPage?ownerReview.regional(r,kind):'')+southeastLocalSeo.section(r,kind,{hasVerifiedRide:publicEvidence.length>0})+southeastFiveSeo.section(r,kind,{hasEvidence:southeastHasEvidence})+priorityOriginalSourceMarkup(r.full_name,kind)+prioritySearchQuestionMarkup(r.full_name,kind)+'<script type="application/ld+json">'+(jejuSearchPage?jejuPageSchema:imageData)+'</script>'+innovationCityPanel(r,kind)+innovationCity100Panel(r,kind)+metroLongDistancePanel(r,kind,publicEvidence)+(r.level==='시도'?metroLongDistanceDirectory(kind,r.full_name):municipalFocusDiscovery(r,kind))+routeRecoveryRegionalDiscovery(r,kind)+regionalDecisionPanel(r,kind,publicEvidence)+reviewedProvinceMunicipalDiscovery(r,kind)+nationwideExplorer.localServiceMenu(r,kind)+(ganghwaReviewPage?'':ganghwaLocalIntent.section(r,kind)) +ganghwaReviewLead+ganghwaArchiveTable+regionHistoryAllLink+(busanReviewPage||ganghwaReviewPage?'':nationwideVerifiedFirst)+(ganghwaReviewPage?ganghwaLocalIntent.section(r,kind):'')+visibleCard+(jejuSearchPage?jejuContact:'')+(compactLocalTemplate?'':(priorityOriginalsByKey.has(kind+'|'+r.full_name)&&r.full_name!=='부산광역시 기장군'?blogKeywordGuide:companySection+blogKeywordGuide))+priorityKeywordGuide+body.replace('</section>','</section>'+jejuLead+gangwonArchiveLead)+(kind==='taksong'&&!compactLocalTemplate?'<section><h2>'+esc(name)+' 자동차 정비·관리 업체 차량탁송</h2><p>공업사·모터스·정비소 입고와 출고, 자동차검사소 방문, 디테일링·손세차·광택·유리막코팅 업체 방문, 썬팅·블랙박스·내비게이션·PPF·랩핑 시공업체 방문을 위한 운행 가능한 차량의 이동을 상담합니다. 해당 정비·검사·시공을 직접 제공하거나 특정 업체와 제휴한다는 의미는 아닙니다.</p><p>차량 인수 장소, 업체 주소, 예약 시각, 차종, 차량 키 인계 방법을 알려주세요. 운행할 수 없는 차량은 별도 견인이 필요할 수 있습니다.</p><p><a href="/fare/?service=taksong">자동차탁송 예상요금 조회</a> · <a href="/taksong/">전국 자동차탁송 안내</a></p></section>':'')+verifiedScrapyardSection(r,kind)+verifiedRepairShopSection(r,kind)+(compactLocalTemplate?'':keywordEngine.regionSection(r,kind))+(kind==='taksong'&&r.name==='제주특별자치도'?'<section><h2>서울·대구 출발 제주탁송 예상요금</h2><p>아반떼급·월~토·목포항 경유·제주항 인수 기준 계산 예시: 서울역 출발 약 275,000원, 대구시청 출발 약 220,000~250,000원. 2026년 10월 25일 조회 기준 참고금액이며, 제주항 이후 이동과 주유·통행·대기 등 비용은 상담으로 확인합니다.</p><p><a class="cta" href="/fare/jeju/">육지 탁송료 + 차량 선적비 합산 계산 →</a></p></section>':''),pageUrl,imageUrl);
  // The shared site footer and regional template use the national phone. Change only the Jeju taksong response;
  // do not edit any saved trip records, other provinces, or original Naver post titles.
  // Show useful local service information and a phone CTA before a generic promotional card.
