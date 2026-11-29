@@ -163,7 +163,7 @@ test('bulk remediation covers every one of the 858 duplicate pages with real arc
  }
  assert.equal(counts.processed,858);
  console.log('BULK_858_NAVIGATION_AUDIT',JSON.stringify({processed:counts.processed,serviceHubLinked:counts.processed,invalidAncestorLinks:0}));
- assert.equal(counts.curatedParagraph,34);
+ assert.equal(counts.curatedParagraph,34+16,'original curated paragraphs plus 16 individually verified batch 39 paragraphs');
  assert.equal(counts.neither,counts.processed-counts.archiveMatched-counts.curatedParagraph+counts.both);
  assert.match(source,/historyFor:\(r,kind\)=>cachedRegionalRideLookups\(r,kind\)\.regionalBatchMatches/);
  console.log('BULK_858_EVIDENCE_AUDIT',JSON.stringify(counts));
