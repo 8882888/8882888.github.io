@@ -226,6 +226,26 @@ for(const ref of archiveRefs){
  entries.push({id:ref.id,url:ref.url,date:ref.date,scope:'classified-archive-location-not-completion'});
  exactArchiveByKey.set(key,entries);
 }
+
+// Public locality references are NOT evidence of a completed ride or a business address.
+// Keep exact/descendant parking scope, exact bus scope, and stored road/facility
+// references separate from archive/blog evidence. This supports targeted editorial work.
+const publicLocalities=JSON.parse(fs.readFileSync(path.join(dir,'locality-source-evidence-20261127.json'),'utf8'));
+const publicAddresses=JSON.parse(fs.readFileSync(path.join(dir,'locality-address-references-20261127.json'),'utf8'));
+const {hasCuratedLocalGuide}=(await import('../lib/locality-evidence-guide-20261127.cjs')).default;
+const parkingReference='https://bridge.inu.ac.kr/dataset/national_parking-lot-information-standard-data/resource/c30b9f63-f048-4b1c-a650-3c7fd5ccf0d9';
+function publicLocationCandidates(region){
+ const data=publicLocalities[region]||{},address=publicAddresses[region],refs=[];
+ for(const item of data.parking||[]){
+  if(item.name&&(item.area===region||item.area?.startsWith(region+' ')))
+   refs.push({type:'parking',name:item.name,area:item.area,date:item.date??null,source:parkingReference,scope:'archived-public-location-not-trip'});
+ }
+ if(data.bus?.name&&data.bus.area===region)
+  refs.push({type:'bus',name:data.bus.name,area:region,date:data.bus.date??null,source:'https://bus.harudiary.com/datasets/locations/',scope:'archived-public-location-not-trip'});
+ if(address?.name&&/^https:\/\//.test(address.source||''))
+  refs.push({type:'address',name:address.name,area:region,date:null,source:address.source,scope:'stored-location-reference-needs-source-review-not-trip'});
+ return refs;
+}
 const guideKey=new Map(judged.map(r=>[r.kind+'|'+r.region,r]));
 const sourceDossiers=nationalEntries.map(entry=>{
  const key=entry.kind+'|'+entry.region,region=officialByName.get(entry.region);
@@ -247,11 +267,23 @@ const sourceDossiers=nationalEntries.map(entry=>{
   existingReviewedSources:own.originalSources,
   companionGuide:paired?{id:paired.id,kind:paired.kind,source:paired.source,position:paired.position,topic:paired.topic,scope:'same locality other service; validate before reuse'}:null,
   ownTopic:own.topic,
+  publicLocationCandidates:publicLocationCandidates(entry.region),
+  curatedLocalGuide:hasCuratedLocalGuide(entry.region,entry.kind),
+  sourceGuideReviewed:rows.find(row=>row.id===entry.id&&row.kind===entry.kind&&row.region===entry.region)?.localEvidenceReviewed===true,
   hasSourceCandidate:Boolean(archiveCandidates.length||titleCandidates.length||own.originalSources.length),
   editorialStatus:entry.issues.length?'review-required':'passes-existing-heuristic-only'};
 });
 const dossierByKey=new Map(sourceDossiers.map(x=>[x.kind+'|'+x.region,x]));
 const pendingDossiers=nationwideQueue.map(x=>dossierByKey.get(x.kind+'|'+x.region));
+const readyLocalityQueue=pendingDossiers.filter(x=>x.publicLocationCandidates.length&&!x.curatedLocalGuide&&!x.sourceGuideReviewed);
+const publicLocationReview={
+ pending:pendingDossiers.length,
+ pendingWithLocalReference:pendingDossiers.filter(x=>x.publicLocationCandidates.length).length,
+ pendingWithCuratedGuide:pendingDossiers.filter(x=>x.curatedLocalGuide).length,
+ readyForSourceReview:readyLocalityQueue.length,
+ scope:'Stored public location references only; no editorial pass, ride completion, live location verification or index claim'
+};
+console.log('NATIONWIDE_PUBLIC_LOCATION_REVIEW '+JSON.stringify(publicLocationReview));
 const sourceCandidateSummary={
  total:sourceDossiers.length,pending:pendingDossiers.length,archiveReferences:archiveRefs.length,
  exactArchiveReferences:archiveRefs.length-rejectedArchiveRefs,archiveReferencesExcluded:rejectedArchiveRefs,
@@ -287,6 +319,8 @@ const nationalAudit={
  missingProvinceRecords:missingProvince.slice(0,20),
  nationalReviewQueueCount:nationwideQueue.length,
  originalEvidenceCrosswalk:sourceCandidateSummary,
+ publicLocationReview,
+ publicLocationReviewQueue:readyLocalityQueue,
  sharedNavigationCoverage,
  originalEvidenceQueue:pendingDossiers,
  balancedQueue:nationwideQueue,
@@ -304,6 +338,7 @@ fs.writeFileSync('ai-index-nationwide-queue.csv',
  nationalCsvHeaders.join(',')+'\n'+pendingDossiers.map(item=>
   nationalCsvHeaders.map(key=>csvSafeNational(key==='issues'?item.issues.join('; '):key==='archiveCandidateIds'?item.archiveCandidates.map(x=>x.id).join('; '):key==='publishedTitleCandidateIds'?item.titleCandidates.map(x=>x.id).join('; '):key==='companionSource'?item.companionGuide?.source:item[key])).join(',')
  ).join('\n')+'\n');
+fs.writeFileSync('ai-index-public-location-review.csv', ['province,kind,region,keyword,referenceNames,referenceSources',...readyLocalityQueue.map(x=>[x.province,x.kind,x.region,x.keyword,x.publicLocationCandidates.map(r=>r.name).join('; '),x.publicLocationCandidates.map(r=>r.source).join('; ')].map(csvSafeNational).join(','))].join('\n')+'\n');
 function csvSafeNational(value){return '"'+String(value??'').replace(/"/g,'""').replace(/[\r\n]/g,' ')+'"'}
 const nationalMd=[
  '# 17개 시·도 전국 SEO 고유 콘텐츠 전수 점검',
@@ -318,6 +353,8 @@ const nationalMd=[
  '|---|---:|---:|---:|---:|',
  ...provinceBreakdown.map(x=>'| '+x.province+' | '+x.services.daeri.total+' | '+
  x.services.taksong.total+' | '+x.passing+' | '+x.review+' |'),
+ '',
+ '- 공개 위치 자료 연결 가능 검토 대상 '+publicLocationReview.pendingWithLocalReference+'건 / 기존 고유 안내 작성 대상 '+publicLocationReview.pendingWithCuratedGuide+'건 / 위치 자료 우선 검토 대기 '+publicLocationReview.readyForSourceReview+'건 (품질 통과·실제 색인 아님)',
  '',
  '## 근거 중심 전국 개선 순서',
  '',
