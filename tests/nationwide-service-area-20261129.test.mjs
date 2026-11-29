@@ -33,7 +33,7 @@ test('Every owned regional service page describes its real administrative area, 
    const form=direct.match(/<form id="regional-direct-route-quote-20261107"[^>]*>([\s\S]*?)<\/form>/)?.[0]||'';
    assert.ok(form.includes('action="/fare/"')&&form.includes('method="get"'),p+' existing calculator endpoint');
    assert.ok(form.includes('name="service" value="'+k+'"'),p+' service selection');
-   assert.ok(form.includes('name="from" value="'+r.full_name+'"'),p+' correct local input');
+   assert.ok(form.includes('name="from" value="'+r.full_name.replace(/(?:^|\s)(?:\(직할\)|직할)(?=\s|$)/g,' ').replace(/\s+/g,' ').trim()+'"'),p+' correct local input');
    assert.ok(form.includes('name="to"')&&form.includes('type="submit"'),p+' customer input');
    assert.ok(direct.includes('smart24_explicit_quote_submit'),p+' explicit submit guard');
    assert.ok(section.includes('서비스 대상 지역: '+names.at(-1)),p);
