@@ -107,3 +107,9 @@ test('Nov 28 owner report preserves exact reported dates, independent index coun
  assert.deepEqual([queue[0].clicks,queue[0].impressions,queue[0].ctrPercent],[4,2228,0.2]);
  assert.deepEqual(prioritizeOwnerDocuments(null),[]);
 });
+
+test('Legacy Nov 23 search-only baseline cannot be treated as an official index diagnosis',()=>{
+ const legacy=JSON.parse(readFileSync(new URL('../data/naver-search-advisor-baseline-20261123.json',import.meta.url),'utf8'));
+ assert.equal(legacy.diagnosis,undefined);
+ assert.throws(()=>fromDatedOwnerReport(legacy),/Unrecognized dated owner report/);
+});
