@@ -7,7 +7,9 @@ import urllib.request
 import urllib.error
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import quote, unquote, urlsplit
+from urllib.parse import quote, unquote, urlsplit, urljoin
+from urllib.robotparser import RobotFileParser
+from xml.etree import ElementTree
 
 BASE = "https://jeongukdaeri.kr"
 PATHS = [
@@ -28,6 +30,7 @@ class Metadata(HTMLParser):
         self.descriptions = []
         self.h1_count = 0
         self.links = set()
+        self.followable_links = set()
         self.title = ""
         self.in_title = False
     def handle_starttag(self, tag, attrs):
@@ -36,6 +39,8 @@ class Metadata(HTMLParser):
             self.h1_count += 1
         if tag == "a" and a.get("href"):
             self.links.add(a["href"])
+            if "nofollow" not in (a.get("rel") or "").lower().split():
+                self.followable_links.add(a["href"])
         if tag == "title":
             self.in_title = True
         if tag == "link" and "canonical" in (a.get("rel") or "").lower().split():
@@ -107,6 +112,107 @@ def inspect(path):
     result["elapsed_s"] = round(time.monotonic() - started, 3)
     return result
 
+# Focus on the owner's Nov 28 high-exposure, low-CTR URLs.
+# These probes describe discoverability, not actual Naver collection or indexing.
+DISCOVERY_PARENTS = {
+    "/daeri/gangwon/gangreung-si/": ["/daeri/gangwon/", "/daeri/"],
+    "/daeri/": ["/"],
+    "/service/taksong/": ["/taksong/", "/"],
+    "/taksong/gangwon/gangreung-si/": ["/taksong/gangwon/", "/taksong/"],
+    "/service/corporate/": ["/daeri/", "/"],
+}
+
+def read_public(path, max_bytes=4_000_000):
+    request = urllib.request.Request(BASE + quote(path), headers={
+        "User-Agent": "Smart24-Public-URL-Diagnostic/1.0", "Cache-Control": "no-cache"})
+    with urllib.request.urlopen(request, timeout=15) as response:
+        if response.status != 200 or unquote(response.geturl()) != BASE + path:
+            raise ValueError("Unexpected HTTP status or final URL: " + path)
+        raw = response.read(max_bytes + 1)
+        if len(raw) > max_bytes:
+            raise ValueError("Response exceeds diagnostic size limit: " + path)
+        return raw.decode("utf-8")
+
+def normalized_followable_links(html, parent):
+    parser = Metadata()
+    parser.feed(html)
+    if any("nofollow" in value.lower().replace(",", " ").split() or
+           "none" in value.lower().replace(",", " ").split() for value in parser.robots):
+        return set()
+    result = set()
+    for link in parser.followable_links:
+        parts = urlsplit(urljoin(BASE + parent, link))
+        if parts.scheme == "https" and parts.netloc == urlsplit(BASE).netloc and not parts.query:
+            result.add(unquote(parts.path))
+    return result
+
+def sitemap_occurrences(xml, target):
+    root = ElementTree.fromstring(xml)
+    ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+    if root.tag != ns + "urlset":
+        raise ValueError("Expected a URL sitemap, not an index")
+    return sum(unquote(loc.text or "") == BASE + target
+               for loc in root.findall(ns + "url/" + ns + "loc"))
+
+def inspect_discovery(owners, fetch=read_public):
+    paths = {"/robots.txt"}
+    for target, parents in DISCOVERY_PARENTS.items():
+        paths.update(parents)
+        if owners.get(target):
+            paths.add(owners[target])
+    cache, errors = {}, {}
+    def load(path):
+        try:
+            return path, fetch(path), None
+        except Exception as error:
+            return path, None, str(error)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+        for path, body, error in pool.map(load, sorted(paths)):
+            if error is None:
+                cache[path] = body
+            else:
+                errors[path] = error
+    robots = None
+    if "/robots.txt" in cache:
+        robots = RobotFileParser()
+        robots.parse(cache["/robots.txt"].splitlines())
+    links = {}
+    for parent in {p for group in DISCOVERY_PARENTS.values() for p in group}:
+        if parent in cache:
+            try:
+                links[parent] = normalized_followable_links(cache[parent], parent)
+            except Exception as error:
+                errors[parent] = str(error)
+    rows = []
+    for target, parents in DISCOVERY_PARENTS.items():
+        owner = owners.get(target)
+        count = None
+        if owner in cache:
+            try:
+                count = sitemap_occurrences(cache[owner], target)
+            except Exception as error:
+                errors[owner] = str(error)
+        matching = [p for p in parents if target in links.get(p, set())]
+        unknown = [p for p in parents if p not in links]
+        allowed = robots.can_fetch("Yeti", BASE + quote(target)) if robots is not None else None
+        issues = []
+        if count is not None and count != 1:
+            issues.append("expected_sitemap_occurrence_not_one")
+        if not owner:
+            issues.append("missing_source_sitemap_owner")
+        if allowed is False:
+            issues.append("robots_rules_disallow_yeti")
+        if not matching and not unknown:
+            issues.append("no_followable_link_in_sampled_parents")
+        incomplete = count is None or allowed is None or (not matching and bool(unknown))
+        rows.append({"path": target, "expected_sitemap": owner,
+                     "sitemap_occurrences": count, "robots_rules_allow_yeti": allowed,
+                     "sampled_parent_links": matching, "unverified_parents": unknown,
+                     "technical_status": "REVIEW" if issues else "UNKNOWN" if incomplete else "PASS",
+                     "issues": issues, "naver_collection": None, "naver_index": None})
+    return {"scope": "sampled public discovery paths; robots rules are a simulation, not verified Yeti traffic",
+            "results": rows, "fetch_errors": errors}
+
 def main():
     with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
         rows = list(pool.map(inspect, PATHS))
@@ -124,6 +230,8 @@ def main():
               "commit": os.environ.get("GITHUB_SHA"),
               "naver_official_status": "NOT_INSPECTED",
               "results": rows}
+    owners = json.loads((Path(__file__).resolve().parent.parent / "data/sitemap-url-owners.json").read_text(encoding="utf-8"))
+    report["priority_discovery"] = inspect_discovery(owners)
     out = Path("priority-live-url-report.json")
     out.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
@@ -133,6 +241,9 @@ def main():
         lines.append("| {} | {} | {} | {} |".format(
             row["url"], row["http_status"] or "unknown", row["technical_status"],
             ", ".join(row.get("issues", [])) or ("request error" if row.get("error") else "—")))
+    lines.extend(["", "### Low-CTR public discovery sample", "| URL | Expected sitemap occurrences | Robots rule allows Yeti | Sampled parent links | Status |", "|---|---:|---|---|---|"])
+    for row in report["priority_discovery"]["results"]:
+        lines.append("| {} | {} | {} | {} | {} |".format(row["path"], row["sitemap_occurrences"], row["robots_rules_allow_yeti"], ", ".join(row["sampled_parent_links"]) or "—", row["technical_status"]))
     lines.append("Naver collection and index status are unknown until checked in Search Advisor.")
     if summary:
         with open(summary, "a", encoding="utf-8") as fp:
