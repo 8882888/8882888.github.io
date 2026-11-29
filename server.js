@@ -4026,6 +4026,11 @@ if(searchIntent){
   }[normalized])||null;
  // Bidirectional course search resolves only exact, human-reviewed rider intent to existing canonical guides.
  const cyclingBidirectionalTarget=({
+  '낙동강자전거길부분종주':'/route-taksong/courses/nakdonggang/',
+  '낙동강자전거길부분종주탁송':'/route-taksong/courses/nakdonggang/',
+  '낙동강자전거길분할종주탁송':'/route-taksong/courses/nakdonggang/',
+  '낙동강길자전거종주':'/route-taksong/courses/nakdonggang/',
+  '낙동강길자전거종주탁송':'/route-taksong/courses/nakdonggang/',
   '백두대간자전거길':'/special/cycling-trail-transport/#baekdu-cycling-priority-20261128',
   '백두대간자전거길종주':'/special/cycling-trail-transport/#baekdu-cycling-priority-20261128',
   '백두대간자전거종주':'/special/cycling-trail-transport/#baekdu-cycling-priority-20261128',
