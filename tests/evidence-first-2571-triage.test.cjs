@@ -46,3 +46,24 @@ test('2,900 regional pages are triaged without pretending to have Naver index da
  assert.ok(e.warning.includes('No automatic publication'));
  assert.ok(fs.readFileSync(path.join(root,'ai-index-evidence-priority.csv'),'utf8').startsWith('evidenceTier,'));
 });
+
+test('nationwide locality reference queue separates exact location evidence from trip records and editorial approval',()=>{
+ const report=JSON.parse(fs.readFileSync(path.join(root,'ai-index-nationwide-coverage.json'),'utf8'));
+ const summary=report.publicLocationReview,queue=report.publicLocationReviewQueue;
+ assert.equal(summary.pending,report.totals.needsReview);
+ assert.equal(summary.readyForSourceReview,queue.length);
+ assert(summary.pendingWithLocalReference>=queue.length&&queue.length>0);
+ assert.equal(new Set(queue.map(x=>x.kind+'|'+x.region)).size,queue.length);
+ for(const x of queue){
+  assert(x.issues.length>0&&!x.curatedLocalGuide&&!x.sourceGuideReviewed);
+  assert(x.publicLocationCandidates.length>0);
+  assert.equal(x.naverIndexed,null);
+  for(const ref of x.publicLocationCandidates){
+   assert(ref.name&&ref.source.startsWith('https://'));
+   assert(ref.scope.endsWith('not-trip'));
+   assert(ref.area===x.region||(ref.type==='parking'&&ref.area.startsWith(x.region+' ')));
+  }
+ }
+ assert.equal(report.naverRealIndexed,null);
+ assert(fs.readFileSync(path.join(root,'ai-index-public-location-review.csv'),'utf8').startsWith('province,kind,region,keyword,referenceNames,referenceSources'));
+});
