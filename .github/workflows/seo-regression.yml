@@ -40,6 +40,8 @@ jobs:
           python3 -m py_compile scripts/publish_verified_case.py
       - name: Verify Baekdu actual completed record and national cycling stages
         run: node --test tests/baekdu-national-cycling-20261129.test.cjs
+      - name: Verify Nakdong cycling stages, original fares and exact search
+        run: node --test tests/nakdong-cycling-20261129.test.cjs
       - name: Verify bounded retries keep live JSON-LD audit transient-safe
         run: |
           node --check scripts/audit-live-structured-data.mjs
