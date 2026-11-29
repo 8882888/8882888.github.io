@@ -1,6 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {spawn} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 import {regionsFromLegal} from '../scripts/dynamic-url-inventory.mjs';
 const read=p=>JSON.parse(fs.readFileSync(new URL('../'+p,import.meta.url),'utf8'));
 test('All 154 exact completed eup/myeon region-service pairs have one existing sitemap owner; 77 additions are evidence-backed',()=>{
@@ -23,4 +25,42 @@ test('All 154 exact completed eup/myeon region-service pairs have one existing s
  assert.equal(paths.filter(p=>p.startsWith('/daeri/')).length,36);
  assert.equal(paths.filter(p=>p.startsWith('/taksong/')).length,41);
  console.log('OWNER_RURAL_SITEMAP '+JSON.stringify({exact:exact.size,added:paths.length,daeri:36,taksong:41}));
+});
+
+test('All 77 additions are discoverable in the actual evidence sitemap and serve indexable canonical HTML with completed records',{timeout:240000},async()=>{
+ const {paths}=read('data/owner-rural-sitemap-20261129.json');
+ const port=39879,host='http://127.0.0.1:'+port;
+ const child=spawn(process.execPath,['server.js'],{cwd:fileURLToPath(new URL('../',import.meta.url)),env:{...process.env,PORT:String(port),PUBLIC_HOST:'jeongukdaeri.kr'},stdio:['ignore','pipe','pipe']});
+ let output='';
+ for(const stream of [child.stdout,child.stderr])stream.on('data',data=>{output=(output+String(data)).slice(-5000);});
+ try{
+  let ready=false;
+  for(let i=0;i<120;i++){
+   if(child.exitCode!==null)throw Error('Local audit server exited: '+child.exitCode+'\n'+output);
+   try{if((await fetch(host+'/health',{signal:AbortSignal.timeout(1500)})).ok){ready=true;break;}}catch{}
+   await new Promise(r=>setTimeout(r,250));
+  }
+  assert.ok(ready,'source server readiness: '+output);
+  const xmlResponse=await fetch(host+'/sitemap-locality-evidence.xml',{signal:AbortSignal.timeout(20000)});
+  assert.equal(xmlResponse.status,200);
+  const xml=await xmlResponse.text();
+  const locations=[...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(x=>x[1]);
+  assert.equal(locations.length,new Set(locations).size,'duplicate sitemap locations');
+  let checked=0;
+  for(const p of paths){
+   const url='https://jeongukdaeri.kr'+p;
+   assert.ok(locations.includes(url),p+' absent from rendered sitemap');
+   const response=await fetch(host+p,{redirect:'manual',signal:AbortSignal.timeout(20000)});
+   assert.equal(response.status,200,p+' status');
+   assert.ok(!/noindex/i.test(response.headers.get('x-robots-tag')||''),p+' robots header');
+   const html=await response.text();
+   const head=html.split('</head>')[0];
+   assert.ok(head.includes('rel="canonical" href="'+url+'"'),p+' canonical');
+   assert.ok(!/<meta\b[^>]*name=["']robots["'][^>]*content=["'][^"']*noindex/i.test(head),p+' noindex meta');
+   assert.ok(html.includes('id="owner-completed-reviews-20261129"'),p+' exact completed ride section');
+   assert.ok(html.includes('href="/fare/?'),p+' fare link');
+   checked++;
+  }
+  console.log('OWNER_RURAL_HTTP_AUDIT '+JSON.stringify({checked,expected:paths.length,missing:0,invalid:0}));
+ }finally{child.kill();}
 });
