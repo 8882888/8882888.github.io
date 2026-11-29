@@ -1313,7 +1313,7 @@ function regionalServiceEvidence(region,kind){
   const matches=indexableHistoricalRides.filter(ride=>
    ride.service===kind&&ride.departure&&ride.destination&&
    ride.departure!=='지역 비공개'&&ride.destination!=='지역 비공개'&&
-   matchingHistoryRegion(ride,region,regions)).slice(0,6);
+   matchingHistoryRegion(ride,region,regions)).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).filter((ride,i,all)=>all.findIndex(x=>x.date===ride.date&&x.departure===ride.departure&&x.destination===ride.destination&&x.fare===ride.fare)===i).slice(0,6);
   regionalEvidenceCache.set(key,matches);
  }
  return regionalEvidenceCache.get(key);
@@ -1678,7 +1678,7 @@ function regionalPublicEvidence(region,kind,verified,history){
  const otherVerified=verified.map(ride=>({ride,url:rideUrl(ride),archive:false}));
  const archive=history.map(ride=>({ride,url:'/reviews/history/'+ride.id+'/',archive:true}));
  const seen=new Set();
- return [...published,...otherVerified,...archive].filter(({ride})=>{
+ return [...published,...otherVerified,...archive].sort((a,b)=>String(b.ride.date||'').localeCompare(String(a.ride.date||''))).filter(({ride})=>{
   const {date,departure,destination,fare}=ride;
   if(!date||!departure||!destination||[departure,destination].includes('지역 비공개'))return false;
   const key=[date,departure,destination,String(fare||'').replace(/[^0-9]/g,'')].join('|');
@@ -1801,13 +1801,13 @@ function regionalDualFarePanel(r,kind,evidence){
 }
 // Reuse the existing explicit-submit form near the top of the regional service page.
 function regionalPrimaryQuoteForm(r,kind){
- const label=seoRegionLabel(r);
+ const label=seoRegionLabel(r),address=String(r.full_name||r.name).replace(/(?:^|\s)(?:\(직할\)|직할)(?=\s|$)/g,' ').replace(/\s+/g,' ').trim();
  return '<p style="font-size:14px;margin:10px 0 3px;color:#355370">정확한 도로거리 조회를 위해 출발지는 실제 차량 주차장·도로명주소로 수정하고, 도착지도 구체적으로 입력하세요. 행정구역명만으로는 계산이 부정확하거나 조회되지 않을 수 있습니다.</p><form id="regional-direct-route-quote-20261107" action="/fare/" method="get" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:9px;align-items:end;margin:12px 0;padding:12px;border-radius:11px;background:#fff;border:1px solid #bfd5eb">'+
   '<input type="hidden" name="service" value="'+kind+'"><input type="hidden" name="auto" value="1">'+
-  '<label style="font-weight:800;color:#234567">출발지<input name="from" value="'+esc(r.full_name)+'" autocomplete="street-address" maxlength="130" required style="display:block;width:100%;box-sizing:border-box;min-height:48px;padding:9px;border:1px solid #9ab6d4;border-radius:8px"></label>'+
+  '<label style="font-weight:800;color:#234567">출발지<input name="from" value="'+esc(address)+'" autocomplete="street-address" maxlength="130" required style="display:block;width:100%;box-sizing:border-box;min-height:48px;padding:9px;border:1px solid #9ab6d4;border-radius:8px"></label>'+
   '<label style="font-weight:800;color:#234567">도착지<input name="to" placeholder="도착지 주소 또는 지명 입력" autocomplete="off" maxlength="130" required style="display:block;width:100%;box-sizing:border-box;min-height:48px;padding:9px;border:1px solid #9ab6d4;border-radius:8px"></label>'+
   '<button type="submit" style="min-height:48px;background:#0754a0;color:#fff;border:0;border-radius:8px;font-weight:900;cursor:pointer">'+esc(label)+' 출발 '+(kind==='daeri'?'대리비견적':'탁송비견적')+'</button></form>'+
-  '<div id="regional-inline-quote-result-20261130" aria-label="지역 페이지 내 예상요금 조회 결과" hidden></div><p><a href="/fare/?service='+kind+'&amp;from='+encodeURIComponent(r.full_name)+'">기존 전체 요금 계산기 열기</a></p><script>(function(){var el=document.getElementById("regional-direct-route-quote-20261107"),out=document.getElementById("regional-inline-quote-result-20261130");if(!el||!out)return;var frame,observer;el.addEventListener("submit",function(){try{sessionStorage.setItem("smart24_explicit_quote_submit",String(Date.now()))}catch(_){return}try{if(!frame){frame=document.createElement("iframe");frame.name="regional-fare-result-20261130";frame.title="도로거리와 예상요금 계산 결과";frame.style.cssText="display:block;width:100%;height:680px;border:1px solid #bfd5eb;border-radius:10px;background:#fff";frame.addEventListener("load",function(){try{if(observer)observer.disconnect();var doc=frame.contentDocument;if(!doc||!doc.documentElement.classList.contains("regional-fare-embed"))return;var main=doc.querySelector("main");if(!main)return;var resize=function(){frame.style.height=Math.max(300,Math.ceil(main.getBoundingClientRect().height)+16)+"px"};resize();if(typeof ResizeObserver==="function"){observer=new ResizeObserver(resize);observer.observe(main)}}catch(_){}});out.appendChild(frame);var mode=document.createElement("input");mode.type="hidden";mode.name="embed";mode.value="regional";el.appendChild(mode)}out.hidden=false;el.target=frame.name}catch(_){el.removeAttribute("target");out.hidden=true}})})();</script>';
+  '<div id="regional-inline-quote-result-20261130" aria-label="지역 페이지 내 예상요금 조회 결과" hidden></div><p><a href="/fare/?service='+kind+'&amp;from='+encodeURIComponent(address)+'">기존 전체 요금 계산기 열기</a></p><script>(function(){var el=document.getElementById("regional-direct-route-quote-20261107"),out=document.getElementById("regional-inline-quote-result-20261130");if(!el||!out)return;var frame,observer;el.addEventListener("submit",function(){try{sessionStorage.setItem("smart24_explicit_quote_submit",String(Date.now()))}catch(_){return}try{if(!frame){frame=document.createElement("iframe");frame.name="regional-fare-result-20261130";frame.title="도로거리와 예상요금 계산 결과";frame.style.cssText="display:block;width:100%;height:680px;border:1px solid #bfd5eb;border-radius:10px;background:#fff";frame.addEventListener("load",function(){try{if(observer)observer.disconnect();var doc=frame.contentDocument;if(!doc||!doc.documentElement.classList.contains("regional-fare-embed"))return;var main=doc.querySelector("main");if(!main)return;var resize=function(){frame.style.height=Math.max(300,Math.ceil(main.getBoundingClientRect().height)+16)+"px"};resize();if(typeof ResizeObserver==="function"){observer=new ResizeObserver(resize);observer.observe(main)}}catch(_){}});out.appendChild(frame);var mode=document.createElement("input");mode.type="hidden";mode.name="embed";mode.value="regional";el.appendChild(mode)}out.hidden=false;el.target=frame.name}catch(_){el.removeAttribute("target");out.hidden=true}})})();</script>';
 }
 function regionalDecisionPanel(r,kind,evidence){
  const label=seoRegionLabel(r),service=kind==='daeri'?'대리운전':'자동차탁송';
