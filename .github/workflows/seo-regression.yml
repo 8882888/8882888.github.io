@@ -182,6 +182,8 @@ jobs:
         run: node --test tests/gangwon-local-directory-20261129.test.cjs
       - name: Gangwon exact search and card discovery
         run: node --test tests/gangwon-priority-search-20261129.test.cjs
+      - name: Gangwon food and port daeri booking discovery
+        run: node --test tests/gangwon-food-port-daeri-20261129.test.cjs
       - name: Validate 38 Gyeongnam canonical pages and 18 original city county guides for both services
         run: node --test tests/gyeongnam-service-guides-18-20261122.test.cjs
       - name: Validate all 15 Chungnam municipalities, 18 actual port localities and SEO canonical aliases
