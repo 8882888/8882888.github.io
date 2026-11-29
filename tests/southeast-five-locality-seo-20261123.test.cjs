@@ -310,3 +310,39 @@ test('New regional cycling connections retain scoped booking guidance and real o
  const rows=[["경상북도 안동시","gyeongbuk/andong-si"],["경상북도 상주시","gyeongbuk/sangju-si"],["경상북도 구미시","gyeongbuk/gumi-si"],["경상북도 칠곡군","gyeongbuk/chilgok-gun"],["대구광역시 달성군","daegu/dalseong-gun"],["경상남도 창녕군","gyeongnam/changnyeong-gun"],["경상남도 함안군","gyeongnam/haman-gun"],["경상남도 양산시","gyeongnam/yangsan-si"],["부산광역시 사하구","busan/saha-gu"],["충청북도 영동군","chungbuk/yeongdong-gun"],["경상북도 김천시","gyeongbuk/gimcheon-si"],["충청북도 충주시","chungbuk/chungju-si"]];
  for(const [name,route] of rows){assert.equal(byName.get(name)?.path,route,name);assert.ok(owners['/taksong/'+route+'/'],name);}
 });
+
+
+test('Reviewed province municipal discovery uses existing owned nearest ancestors across all legal provinces',async()=>{
+ const {regionsFromLegal}=await import('../scripts/dynamic-url-inventory.mjs');
+ const regionByFullName=new Map(regionsFromLegal(root).map(r=>[r.full_name,r]));
+ const owners=JSON.parse(fs.readFileSync(path.join(root,'data/sitemap-url-owners.json'),'utf8'));
+ const source=fs.readFileSync(path.join(root,'server.js'),'utf8');
+ const start=source.indexOf('const metroLongDistanceFocus=new Map('),end=source.indexOf('function regionalDecisionPanel(',start);
+ const vm=require('node:vm'),servicePath=(r,k)=>'/'+k+'/'+r.path+'/';
+ const ctx={regionByFullName,sitemapOwnerByPath:owners,servicePath,esc:String,naverFocus2900};
+ vm.createContext(ctx);
+ vm.runInContext(source.slice(start,end)+'\nthis.province=reviewedProvinceMunicipalDiscovery;this.municipal=municipalFocusDiscovery;',ctx);
+ const extract=html=>[...html.matchAll(/href="([^"]+)"/g)].map(x=>x[1]);
+ let hubs=0,links=0;
+ for(const r of regionByFullName.values()){
+  if(r.level!=='시도')continue;
+  for(const kind of ['daeri','taksong']){
+   const expected=new Map();
+   if(owners[servicePath(r,kind)])for(const row of naverFocus2900){
+    if(row.kind!==kind||row.localEvidenceReviewed!==true||!row.region.startsWith(r.full_name+' '))continue;
+    const child=regionByFullName.get(row.region);
+    if(!child||!['읍','면','동','리'].includes(child.level)||!owners[servicePath(child,kind)])continue;
+    const ancestors=[...regionByFullName.values()].filter(p=>['시','군','구'].includes(p.level)&&row.region.startsWith(p.full_name+' ')&&owners[servicePath(p,kind)]).sort((a,b)=>b.full_name.length-a.full_name.length);
+    if(!ancestors.length)continue;
+    const parent=ancestors[0],url=servicePath(parent,kind),children=expected.get(url)||[];
+    children.push(servicePath(child,kind));expected.set(url,children);
+    assert.ok(extract(ctx.municipal(parent,kind)).includes(servicePath(child,kind)),row.region+' reachable from nearest owned municipal guide');
+   }
+   const html=ctx.province(r,kind),actual=extract(html);
+   assert.deepEqual(actual.sort(),[...expected.keys()].sort(),r.full_name+' '+kind);
+   if(actual.length){hubs++;links+=actual.length;assert.equal((html.match(/id="reviewed-province-municipal-discovery-20261129"/g)||[]).length,1);}
+  }
+ }
+ assert.ok(hubs>0&&links>=hubs);
+ console.log('REVIEWED_PROVINCE_MUNICIPAL_DISCOVERY '+JSON.stringify({hubs,links}));
+});

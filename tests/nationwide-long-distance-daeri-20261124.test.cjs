@@ -211,6 +211,19 @@ test('Real HTTP responds with updated metadata, single WebPage, distinct route p
    assert.equal(new Set(links).size,links.length,parent+' no duplicate links');
    for(const url of links)assert.ok(url.startsWith(parent)&&owners[url],parent+' exact canonical descendant '+url);
   }
+  // Batch 28: province pages provide direct HTML links to owned reviewed municipal hubs.
+  const provinceMunicipalRows=["incheon/gyeyang-gu","gyeonggi/goyang-si/ilsandong-gu","gyeonggi/yongin-si/giheung-gu","gyeonggi/uiwang-si","gyeonggi/gunpo-si","gyeonggi/namyangju-si","gyeonggi/pocheon-si","daegu/dalseong-gun","incheon/ganghwa-gun","seoul/jungrang-gu"];
+  for(const kind of ['daeri','taksong'])for(const province of new Set(provinceMunicipalRows.map(s=>s.split('/')[0]))){
+   const parent='/'+kind+'/'+province+'/';
+   const response=await fetch(base+parent,{signal:AbortSignal.timeout(24000)});
+   assert.equal(response.status,200,parent);
+   const source=await response.text();
+   const section=source.match(/<section id="reviewed-province-municipal-discovery-20261129">([\s\S]*?)<\/section>/)?.[1]||'';
+   const links=[...section.matchAll(/href="([^"]+)"/g)].map(m=>m[1]);
+   assert.equal(new Set(links).size,links.length,parent+' no duplicate municipal links');
+   for(const url of links)assert.ok(url.startsWith(parent)&&url!==parent&&owners[url],parent+' exact owned municipal path');
+   for(const slug of provinceMunicipalRows.filter(s=>s.startsWith(province+'/')))assert.equal(links.filter(url=>url==='/'+kind+'/'+slug+'/').length,1,parent+' reviewed municipal route '+slug);
+  }
  }finally{child.kill('SIGTERM');}
 });
 
