@@ -198,6 +198,20 @@ test('Real HTTP responds with updated metadata, single WebPage, distinct route p
    assert.ok(source.includes('rel="canonical" href="https://jeongukdaeri.kr'+route+'"'),route+' canonical preserved');
    assert.ok(!/noindex/i.test(page.headers.get('x-robots-tag')||'')&&!/<meta[^>]+name="robots"[^>]+content="[^"]*noindex/i.test(source),route+' existing index eligibility preserved');
   }
+  // Batch 32: existing source-reviewed dual locality snippets, not new URLs.
+  for(const [kind,region,slug,title,description] of [["daeri","서울특별시 금천구 시흥동","seoul/geumcheon-gu/siheung-dong","금천 시흥동대리운전 | 장거리·경유 예약","서울 금천구 시흥동 장거리대리운전. 실제 주차 위치·최종 하차지·경유 순서와 기사 복귀 조건 상담 1811-4294."],["taksong","서울특별시 금천구 시흥동","seoul/geumcheon-gu/siheung-dong","금천 시흥동 자동차탁송 | 사고대차 회수·반납","서울 금천구 시흥동 사고대차탁송. 차량 보관 주소·반납 담당자·운행 승인과 계약 종료 시각 상담 1811-4294."],["daeri","서울특별시 강서구 가양동","seoul/gangseo-gu/gayang-dong","강서 가양동대리운전 | 단체 행사·귀가 예약","서울 강서구 가양동 단체대리운전. 행사장과 차량별 주차 위치·종료 시각·목적지 및 정산 상담 1811-4294."],["taksong","서울특별시 강서구 가양동","seoul/gangseo-gu/gayang-dong","강서 가양동 화물차탁송 | 차고지·차량 제원","서울 강서구 가양동 화물차탁송. 실제 차고지·차량 높이·길이·톤급과 면허 및 도착지 진입 조건 상담 1811-4294."],["daeri","부산광역시 사상구 괘법동","busan/sasang-gu/gwaebeop-dong","부산 괘법동대리운전 | 골프 일정·차량별 귀가","부산 사상구 괘법동 골프대리운전. 골프장과 별도 모임 장소 구분·차량별 출발 시간·왕복 대기 상담 1811-4294."],["taksong","부산광역시 사상구 괘법동","busan/sasang-gu/gwaebeop-dong","부산 괘법동 자동차탁송 | 정비센터 출고·인계","부산 사상구 괘법동 서비스센터탁송. 실제 정비소 주소·출고 승인·주행 가능 여부와 차량 수령 일정 상담 1811-4294."],["daeri","경기도 안양시 동안구 관양동","gyeonggi/anyang-si/dongan-gu/gwanyang-dong","안양 관양동대리운전 | 심야·주차장 출차","안양 동안구 관양동 심야대리운전. 평촌지하 등 실제 주차시설·출차 가능 시간과 기사 합류 위치 상담 1811-4294."],["taksong","경기도 안양시 동안구 관양동","gyeonggi/anyang-si/dongan-gu/gwanyang-dong","안양 관양동 자동차탁송 | 정비 예약·입고","안양 동안구 관양동 서비스센터탁송. 차량 보관 장소·차키 전달 방법·입고 예약 및 정상 주행 여부 상담 1811-4294."],["daeri","경기도 의정부시 민락동","gyeonggi/uijeongbu-si/minrak-dong","의정부 민락동대리운전 | 프리미엄 기사 상담","의정부 민락동 프리미엄대리운전. 민락2지구 등 실제 주차 위치·기사 선호 조건·경유와 대기 비용 상담 1811-4294."],["taksong","경기도 의정부시 민락동","gyeonggi/uijeongbu-si/minrak-dong","의정부 민락동 자동차탁송 | 중고차 거래·인도","의정부 민락동 중고차탁송. 매도인 차량 보관지·반출 승인·외관 확인과 매수인 차량 수령 시간 상담 1811-4294."]]){
+   const route='/'+kind+'/'+slug+'/';
+   assert.ok(owners[route],region+' existing sitemap owner');
+   assert.ok(!titles.has(title)&&!descriptions.has(description)&&description.length<=80);
+   titles.add(title);descriptions.add(description);
+   const page=await fetch(base+route,{signal:AbortSignal.timeout(24000)});
+   assert.equal(page.status,200,route);
+   const source=await page.text();
+   assert.equal(source.match(/<title>([^<]+)<\/title>/)?.[1],title+' | 전국대리운전',route+' exact reviewed title');
+   assert.ok(source.includes('content="'+description+'"'),route+' reviewed description');
+   assert.ok(source.includes('rel="canonical" href="https://jeongukdaeri.kr'+route+'"'),route+' canonical preserved');
+   assert.ok(!/noindex/i.test(page.headers.get('x-robots-tag')||'')&&!/<meta[^>]+name="robots"[^>]+content="[^"]*noindex/i.test(source),route+' existing index eligibility preserved');
+  }
   // Reviewed municipal descendant links: real SSR for both services and 읍·면·동.
   for(const slug of ["incheon/gyeyang-gu/gyulhyeon-dong","gyeonggi/goyang-si/ilsandong-gu/madu-dong","gyeonggi/yongin-si/giheung-gu/sanggal-dong","gyeonggi/uiwang-si/cheonggye-dong","gyeonggi/gunpo-si/bugok-dong","gyeonggi/namyangju-si/wabu-eup","gyeonggi/pocheon-si/sinbuk-myeon","daegu/dalseong-gun/habin-myeon","incheon/ganghwa-gun/seonwon-myeon","seoul/jungrang-gu/myeonmok-dong"])for(const kind of ['daeri','taksong']){
    const target='/'+kind+'/'+slug+'/',parent='/'+kind+'/'+slug.split('/').slice(0,-1).join('/')+'/';
