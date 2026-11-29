@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {compareOfficial,searchComparison,delta,fromDatedOwnerReport} from '../scripts/report-naver-official-scorecard.mjs';
+import {compareOfficial,searchComparison,delta,fromDatedOwnerReport,prioritizeOwnerDocuments} from '../scripts/report-naver-official-scorecard.mjs';
 const baseline={officialIndexBaseline:{indexed:14,collectionLimited:1,excluded:0,observedAt:'2026-11-05'}};
 const searchBase={source:'owner',period:'최근 30일',last_updated:'2026-11-05',totals:{clicks:69,impressions_approx:1800,ctr_percent:3.8}};
 test('no current owner data means no invented Naver index gains',()=>{
@@ -84,4 +84,32 @@ test('Nov 27 search and Nov 26 diagnosis retain independent dates and unchanged 
  assert.equal(comparison.ctrDeltaPercentagePoints,-0.2);
  assert.equal(raw.topDocuments.find(x=>x.path==='/daeri/gangwon/gangreung-si/').impressions,2184);
  assert.throws(()=>fromDatedOwnerReport({...raw,diagnosis:{...raw.diagnosis,updatedAt:'2026-11-29'}}));
+});
+
+test('Nov 28 owner report preserves exact reported dates, independent index count and CTR review priority',()=>{
+ const prior=fromDatedOwnerReport(JSON.parse(readFileSync(new URL('../data/naver-search-advisor-baseline-20261127.json',import.meta.url),'utf8')));
+ const raw=JSON.parse(readFileSync(new URL('../data/naver-search-advisor-baseline-20261128.json',import.meta.url),'utf8'));
+ const current=fromDatedOwnerReport(raw);
+ assert.equal(current.observedAt,'2026-11-27');
+ assert.equal(current.search.updatedAt,'2026-11-28');
+ assert.equal(current.crawl.updatedAt,'2026-11-29');
+ assert.equal(current.crawl.completed,null);
+ assert.equal(raw.diagnosis.indexedUrls,null);
+ assert.equal(compareOfficial({officialIndexBaseline:prior},current).indexDelta,0);
+ const comparison=searchComparison({period:prior.search.period,last_updated:prior.search.updatedAt,totals:{clicks:150,impressions_approx:7500,ctr_percent:2}},current);
+ assert.equal(comparison.clickDelta,10);
+ assert.equal(comparison.impressionsDeltaApprox,300);
+ assert.equal(comparison.ctrDeltaPercentagePoints,0);
+ assert.equal(raw.topDocuments.length,10);
+ assert.equal(raw.topQueries.length,10);
+ const queue=prioritizeOwnerDocuments(raw);
+ assert.deepEqual(queue.map(x=>x.path),['/daeri/gangwon/gangreung-si/','/daeri/','/service/taksong/','/taksong/gangwon/gangreung-si/','/service/corporate/']);
+ assert.deepEqual([queue[0].clicks,queue[0].impressions,queue[0].ctrPercent],[4,2228,0.2]);
+ assert.deepEqual(prioritizeOwnerDocuments(null),[]);
+});
+
+test('Legacy Nov 23 search-only baseline cannot be treated as an official index diagnosis',()=>{
+ const legacy=JSON.parse(readFileSync(new URL('../data/naver-search-advisor-baseline-20261123.json',import.meta.url),'utf8'));
+ assert.equal(legacy.diagnosis,undefined);
+ assert.throws(()=>fromDatedOwnerReport(legacy),/Unrecognized dated owner report/);
 });

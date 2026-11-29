@@ -64,8 +64,24 @@ export function fromDatedOwnerReport(s){
  if(s.sourceType!=='owner_reported_naver_searchadvisor'||s.site!=='https://jeongukdaeri.kr'||s.scope!=='WEB_SEARCH_ONLY'||s.devices!=='PC + Mobile'||s.diagnosis?.source!=='사이트 진단 > 진단 현황 > 색인된 페이지'||!/^\d{4}-\d{2}-\d{2}$/.test(s.diagnosis.updatedAt||'')||!/^\d{4}-\d{2}-\d{2}$/.test(s.updatedAt||'')||s.diagnosis.updatedAt>s.reportedAt||s.updatedAt>s.reportedAt)throw Error('Unrecognized dated owner report');
  return {sourceType:s.sourceType,observedAt:s.diagnosis.updatedAt,indexed:s.diagnosis.indexed,collectionLimited:s.diagnosis.collectionLimited,excluded:s.diagnosis.excluded,seoIssues:s.diagnosis.seoIssues,search:{period:s.window,updatedAt:s.updatedAt,clicks:s.siteMetrics.clicksApprox,impressions:s.siteMetrics.impressionsApprox,displayedAverageCtrPercent:s.siteMetrics.displayedAverageCtrPercent,approximate:true},crawl:s.crawl};
 }
-const previousDatedOwnerReport=optional('data/naver-search-advisor-baseline-20261125.json');
-const datedOwnerReport=optional('data/naver-search-advisor-baseline-20261127.json')??previousDatedOwnerReport;
+// Choose the latest two distinct dated owner snapshots, never generated audit data.
+const datedOwnerReports=fs.readdirSync(path.join(root,'data'))
+ .filter(file=>/^naver-search-advisor-baseline-\d{8}\.json$/.test(file))
+ // The Nov 23 legacy search-only snapshot has no independent diagnosis or provenance.
+ // Keep it in the repository for historical search analysis, not the official index series.
+ .filter(file=>file!=='naver-search-advisor-baseline-20261123.json')
+ .map(file=>read('data/'+file))
+ .filter(report=>{fromDatedOwnerReport(report);return true;})
+ .sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));
+const datedOwnerReport=datedOwnerReports[0]??null;
+const previousDatedOwnerReport=datedOwnerReports.find(s=>s.updatedAt<datedOwnerReport.updatedAt)??null;
+export function prioritizeOwnerDocuments(report){
+ if(!report)return [];
+ const protectedPaths=new Set(['/','/route-taksong/','/설악산탁송/','/지리산탁송/']);
+ return (report.topDocuments||[]).filter(row=>!protectedPaths.has(row.path)&&row.impressions>=100&&row.ctrPercent<2)
+  .map(row=>({...row,review:'Inspect current search query, rank and actual Naver recrawl before another title edit'}))
+  .sort((a,b)=>b.impressions-a.impressions||a.ctrPercent-b.ctrPercent);
+}
 const supplied=process.env.NAVER_SEARCHADVISOR_SNAPSHOT_FILE
  ?JSON.parse(fs.readFileSync(process.env.NAVER_SEARCHADVISOR_SNAPSHOT_FILE,'utf8'))
  :baseline.latestOfficialSnapshot??fromDatedOwnerReport(datedOwnerReport);
@@ -79,6 +95,7 @@ const quality=optional('ai-index-quality-review.json')?.totals??null;
 const report={generatedAt:new Date().toISOString(),site:baseline.site,
  scope:'OFFICIAL owner-reported data vs independent crawl and content tests',
  official,search,technical,quality,
+ ownerDocumentReviewQueue:prioritizeOwnerDocuments(datedOwnerReport),
  interpretation:'Official indexed count is only from the authenticated Search Advisor Site Diagnosis; unavailable current value means NO index-growth claim. Synthetic Yeti, sitemap and quality counts are NOT the official index count.',
  dataLag:'Naver Search Advisor exposure/click reports can lag by approximately one week; compare aligned windows and do not equate clicks with calls.',
  actionPriority:technical&&(
