@@ -3272,6 +3272,8 @@ function respond(res,status,body,type='text/html; charset=utf-8'){
    html=html.replace(/<\/h1>/i,heading=>heading+nationalRideReviewLead('taksong'));
   const publishedRide=publishedCaseByPath.get(res._smartPath);
   if(publishedRide){
+   const ownerFacts=ownerReview.publishedFacts(publishedRide.id);
+   if(ownerFacts&&!html.includes('id="owner-published-facts-20261129"'))html=html.replace(/<section id="related-service">/,section=>ownerFacts+section);
    const regionLinks=regionalEvidenceJourneys.renderReviewLinks(publishedRide.path);
    if(regionLinks&&!html.includes('id="verified-review-region-links-20261126"'))
     html=html.replace(/<section id="related-service">/,section=>regionLinks+section);
