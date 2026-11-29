@@ -33,6 +33,11 @@ jobs:
           node --check lib/ganghwa-local-intent-20261129.cjs
           node --test tests/ganghwa-local-intent-20261129.test.cjs
           node tests/ganghwa-daeri-search-recovery.test.js
+      - name: Verify 627 owner completion records, privacy and exact regional review discovery
+        run: |
+          node --check lib/owner-completed-reviews-20261129.cjs
+          node --test tests/owner-completed-reviews-20261129.test.cjs
+          python3 -m py_compile scripts/publish_verified_case.py
       - name: Verify bounded retries keep live JSON-LD audit transient-safe
         run: |
           node --check scripts/audit-live-structured-data.mjs
