@@ -2,7 +2,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const {create,F,C}=require('../lib/gangwon-local-directory-20261129.cjs');
 const {full_names}=require('../data/legal-regions/10.json');
-const regions=full_names.map(full_name=>{const name=full_name.split(' ').at(-1);return {full_name,name,level:full_name.includes(' ')?name.slice(-1):'시도'}});
+const regions=full_names.map(full_name=>{const name=full_name.split(' ').at(-1);return {full_name,name,level:!full_name.includes(' ')?'시도':/리$/.test(name)?'리':/읍$/.test(name)?'읍':/면$/.test(name)?'면':/구$/.test(name)?'구':/군$/.test(name)?'군':/시$/.test(name)?'시':'동'}});
 const map=new Map(regions.map(r=>[r.full_name,r]));
 const path=(r,k)=>'/'+k+'/'+encodeURIComponent(r.full_name)+'/';
 const guide=create({regionByFullName:map,servicePath:path,esc:s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')});
