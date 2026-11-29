@@ -36,3 +36,24 @@ test('New metadata is short and limited to selected service pages',()=>{
  assert.ok(guide.meta(map.get(P),'taksong').title.includes('강원도탁송'));
  assert.equal(guide.meta(map.get(P+' 정선군 사북읍'),'daeri'),null);
 });
+
+test('All 1473 legal regions in both services receive connected, address-aware navigation',()=>{
+ const counts={};const seen=new Set();
+ for(const r of regions){
+  counts[r.level]=(counts[r.level]||0)+1;
+  const parent=map.get(r.full_name.split(' ').slice(0,-1).join(' '));
+  const children=regions.filter(x=>x.full_name.split(' ').slice(0,-1).join(' ')===r.full_name);
+  for(const k of ['daeri','taksong']){
+   const html=guide.section(r,k),opposite=k==='daeri'?'taksong':'daeri';
+   assert.ok(html.includes('gangwon-local-directory-20261129'),r.full_name+' '+k);
+   assert.ok(html.includes(path(r,opposite)));
+   assert.ok(html.includes(encodeURIComponent(r.full_name)));
+   if(parent)assert.ok(html.includes(path(parent,k)));
+   for(const child of children)assert.ok(html.includes(path(child,k)),child.full_name);
+   assert.ok(!seen.has(html));seen.add(html);
+  }
+ }
+ assert.equal(seen.size,2946);
+ assert.deepEqual(counts,{'시도':1,'시':7,'군':11,'읍':24,'면':95,'동':172,'리':1156});
+ assert.equal(guide.section({full_name:'경상남도 고성군'},'taksong'),'');
+});
