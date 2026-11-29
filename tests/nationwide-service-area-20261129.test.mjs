@@ -1,0 +1,45 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {spawn} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {regionsFromLegal} from '../scripts/dynamic-url-inventory.mjs';
+const read=p=>JSON.parse(fs.readFileSync(new URL('../'+p,import.meta.url),'utf8'));
+test('Every owned regional service page describes its real administrative area, not a fabricated branch',{timeout:360000},async()=>{
+ const regions=regionsFromLegal(),owners=read('data/sitemap-url-owners.json'),byFull=new Map(regions.map(r=>[r.full_name,r]));
+ const candidates=regions.flatMap(r=>['daeri','taksong'].map(k=>({r,k,p:'/'+k+'/'+r.path+'/'}))).filter(x=>owners[x.p]&&!['직할','(직할)'].includes(x.r.name));
+ const port=39875,host='http://127.0.0.1:'+port;
+ const child=spawn(process.execPath,['server.js'],{cwd:fileURLToPath(new URL('../',import.meta.url)),env:{...process.env,PORT:String(port),PUBLIC_HOST:'jeongukdaeri.kr'},stdio:['ignore','pipe','pipe']});
+ let output='';
+ for(const stream of [child.stdout,child.stderr])stream.on('data',x=>{output=(output+String(x)).slice(-5000)});
+ try{
+  let ready=false;
+  for(let i=0;i<120;i++){if(child.exitCode!==null)throw Error('Server exit: '+output);try{if((await fetch(host+'/health',{signal:AbortSignal.timeout(1500)})).ok){ready=true;break}}catch{}await new Promise(r=>setTimeout(r,250))}
+  assert.ok(ready,output);
+  let checked=0;const provinces=new Set();
+  for(const {r,k,p} of candidates){
+   const response=await fetch(host+p,{redirect:'manual',signal:AbortSignal.timeout(20000)});
+   assert.equal(response.status,200,p);const html=await response.text();
+   assert.ok(html.includes('rel="canonical" href="https://jeongukdaeri.kr'+p+'"'),p);
+   const words=r.full_name.split(' '),expected=[];
+   for(let i=1;i<=words.length;i++){const a=byFull.get(words.slice(0,i).join(' '));if(a&&!['직할','(직할)'].includes(a.name))expected.push(a);}
+   const names=expected.map((a,i)=>expected.slice(0,i+1).map(x=>x.name).join(' '));
+   const section=html.match(/<section id="regional-service-area-20261129"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+   assert.ok(section,p+' area section');
+   assert.ok(section.includes('서비스 대상 지역: '+names.at(-1)),p);
+   assert.ok(section.includes('사업장 소재지 또는 기사 상주 주소가 아닙니다.'),p);
+   for(const a of expected.slice(0,-1)){const parent='/'+k+'/'+a.path+'/';if(owners[parent])assert.ok(section.includes('href="'+parent+'"'),p+' parent '+parent);}
+   const services=[];
+   const visit=x=>{if(Array.isArray(x)){x.forEach(visit);return}if(!x||typeof x!=='object')return;if(x['@type']==='Service'&&x.areaServed?.['@type']==='AdministrativeArea')services.push(x);Object.values(x).forEach(visit);};
+   for(const m of html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)){try{visit(JSON.parse(m[1]))}catch{}}
+   const service=services.find(s=>s.areaServed.name===names.at(-1)&&s.serviceType===(k==='taksong'?'자동차탁송':'대리운전'));
+   assert.ok(service,p+' structured area');
+   let node=service.areaServed;for(const name of [...names].reverse()){assert.equal(node?.name,name,p);assert.equal(node?.['@type'],'AdministrativeArea',p);assert.ok(!node.address,p);node=node.containedInPlace;}
+   assert.ok(!node,p);
+   assert.ok(!service.provider?.address,p+' no invented provider address');
+   provinces.add(expected[0].name);checked++;
+  }
+  assert.equal(provinces.size,17);assert.ok(checked>=2000);
+  console.log('NATIONWIDE_SERVICE_AREA_HTTP '+JSON.stringify({checked,provinces:provinces.size,invalid:0}));
+ }finally{child.kill()}
+});
