@@ -57,3 +57,12 @@ test('All 1473 legal regions in both services receive connected, address-aware n
  assert.deepEqual(counts,{'시도':1,'시':7,'군':11,'읍':24,'면':95,'동':172,'리':1156});
  assert.equal(guide.section({full_name:'경상남도 고성군'},'taksong'),'');
 });
+
+test('Gangwon province taksong metadata retains the exact source-backed priority context required by SEO audit',()=>{
+ const focus=require('../data/priority-regions.json').pages.find(x=>x.region===P&&x.kind==='taksong');
+ assert.ok(focus);
+ const meta=guide.meta(map.get(P),'taksong');
+ assert.ok(meta.description.includes(focus.topic));
+ assert.ok(meta.description.includes(focus.detail.split(/[.!?。]/)[0].trim().slice(0,16)));
+ assert.ok([...meta.description].length<=80);
+});
