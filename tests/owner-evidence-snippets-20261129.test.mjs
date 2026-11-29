@@ -1,0 +1,55 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {spawn} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {regionsFromLegal} from '../scripts/dynamic-url-inventory.mjs';
+import owner from '../lib/owner-completed-reviews-20261129.cjs';
+const read=p=>JSON.parse(fs.readFileSync(new URL('../'+p,import.meta.url),'utf8'));
+const paths=['owner-rural-sitemap-20261129','owner-dong-sitemap-20261129','owner-numbered-dong-sitemap-20261129'].flatMap(n=>read('data/'+n+'.json').paths);
+const regions=regionsFromLegal(),byFull=new Map(regions.map(r=>[r.full_name,r]));
+const owners=read('data/sitemap-url-owners.json'),queue=read('data/verified-ride-publication-queue.json');
+const routeFor=(r,k)=>'/'+k+'/'+r.path+'/';
+const byPath=new Map(regions.flatMap(r=>['daeri','taksong'].map(k=>[routeFor(r,k),{r,k}])));
+const guide=owner.create({queue,summary:read('data/owner-completed-rides-20261129.json'),regions:byFull,routeFor,owners,published:[],esc:String});
+test('All 335 exact endpoint candidates generate distinct concise source-backed snippets',()=>{
+ assert.equal(paths.length,335);assert.equal(new Set(paths).size,335);
+ const titles=new Set(),descs=new Set();
+ for(const p of paths){
+  const {r,k}=byPath.get(p),meta=guide.searchMeta(r,k);
+  assert.ok(meta,p);assert.ok([...meta.description].length<=80,p);
+  assert.ok(meta.title.startsWith(r.full_name+' '),p);
+  assert.ok(!titles.has(meta.title),p);titles.add(meta.title);
+  assert.ok(!descs.has(meta.description),p);descs.add(meta.description);
+  const exact=queue.filter(x=>x.service===k&&x.ownerExport20261129&&x.verified===true&&x.status==='completed'&&(x.departure===r.full_name||x.destination===r.full_name));
+  assert.ok(exact.some(x=>meta.description.includes(x.date)&&meta.description.includes('당시 '+x.fare)),p);
+ }
+ assert.equal(guide.searchMeta({full_name:'없는 지역',path:'unknown'},'daeri'),null);
+});
+test('Inspect every candidate HTML: applied evidence snippets match actual record and preserve indexability',{timeout:360000},async()=>{
+ const port=39876,host='http://127.0.0.1:'+port;
+ const child=spawn(process.execPath,['server.js'],{cwd:fileURLToPath(new URL('../',import.meta.url)),env:{...process.env,PORT:String(port),PUBLIC_HOST:'jeongukdaeri.kr'},stdio:['ignore','pipe','pipe']});
+ let output='';
+ for(const stream of [child.stdout,child.stderr])stream.on('data',x=>{output=(output+String(x)).slice(-5000)});
+ try{
+  let ready=false;
+  for(let i=0;i<120;i++){if(child.exitCode!==null)throw Error('Server exit: '+output);try{if((await fetch(host+'/health',{signal:AbortSignal.timeout(1500)})).ok){ready=true;break}}catch{}await new Promise(r=>setTimeout(r,250))}
+  assert.ok(ready,output);
+  let applied=0;const serviceCounts={daeri:0,taksong:0};
+  for(const p of paths){
+   const {r,k}=byPath.get(p),expected=guide.searchMeta(r,k),response=await fetch(host+p,{redirect:'manual',signal:AbortSignal.timeout(20000)});
+   assert.equal(response.status,200,p);const html=await response.text(),head=html.split('</head>')[0];
+   assert.ok(head.includes('rel="canonical" href="https://jeongukdaeri.kr'+p+'"'),p);
+   assert.ok(!/noindex/i.test(response.headers.get('x-robots-tag')||''),p);
+   assert.ok(!/<meta\b[^>]*name=["']robots["'][^>]*content=["'][^"']*noindex/i.test(head),p);
+   const title=head.match(/<title>([^<]*)<\/title>/)?.[1]||'';
+   if(title.includes(expected.title)){
+    assert.ok(head.includes(expected.description),p+' exact snippet');
+    assert.ok(html.includes('id="owner-completed-reviews-20261129"'),p);
+    applied++;serviceCounts[k]++;
+   }
+  }
+  assert.ok(applied>0,'at least one generic title improves');
+  console.log('OWNER_EVIDENCE_SNIPPET_HTTP '+JSON.stringify({checked:paths.length,applied,preserved:paths.length-applied,...serviceCounts}));
+ }finally{child.kill()}
+});
