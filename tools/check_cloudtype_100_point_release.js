@@ -435,7 +435,7 @@ const rules=[
     "group": "corporate",
     "path": "service/corporate/index.html",
     "name": "search title",
-    "needle": "<title>법인대리운전"
+    "needle": "<title>전국 법인대리운전 | 법인카드·후불정산·기업 단체예약</title>"
   },
   {
     "group": "corporate",
