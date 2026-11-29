@@ -7,6 +7,8 @@ const fs=require('node:fs');
 
 const root=path.resolve(__dirname,'..'),port=39374,base='http://127.0.0.1:'+port;
 const modulePath=path.join(root,'lib/southeast-five-locality-seo.cjs');
+const naverFocus2900=fs.readdirSync(path.join(root,'data')).filter(f=>/^naver-regional-focus-.*\.json$/.test(f)&&!f.includes('candidates')).flatMap(f=>JSON.parse(fs.readFileSync(path.join(root,'data',f),'utf8')).priority);
+assert.equal(naverFocus2900.length,2900);
 const {approvedDescription}=require(modulePath);
 const targets=[
  {name:'해운대구',full:'부산광역시 해운대구',suffix:'busan/haeundae-gu/',parent:'busan/',terms:['센텀시티','우동']},
@@ -86,6 +88,7 @@ test('Metro and innovation focus: all 60 legal localities and 476 directed servi
  assert.ok(start>=0&&end>start);
  const vm=require('node:vm');
  const context={esc:x=>String(x).replace(/&/g,'&amp;').replace(/"/g,'&quot;'),servicePath:(r,k)=>'/'+k+'/'+r.slug+'/'};
+ context.naverFocus2900=naverFocus2900;
  vm.createContext(context);
  vm.runInContext(source.slice(start,end)+'\nthis.focus=metroLongDistanceFocus;this.render=metroLongDistancePanel;',context);
  const legal=new Set(fs.readdirSync(path.join(root,'data/legal-regions')).filter(x=>/^\d{2}\.json$/.test(x)).flatMap(file=>JSON.parse(fs.readFileSync(path.join(root,'data/legal-regions',file),'utf8')).full_names));
@@ -120,6 +123,7 @@ test('Priority locality directory links all 120 existing service routes and repo
  const start=source.indexOf('const metroLongDistanceFocus=new Map('),end=source.indexOf('function regionalDecisionPanel(',start);
  const vm=require('node:vm');
  const context={regionByFullName,servicePath:(r,k)=>'/'+k+'/'+r.path+'/',esc:x=>String(x).replace(/&/g,'&amp;').replace(/"/g,'&quot;')};
+ context.naverFocus2900=naverFocus2900;
  vm.createContext(context);
  vm.runInContext(source.slice(start,end)+'\nthis.focus=metroLongDistanceFocus;this.directory=metroLongDistanceDirectory;',context);
  assert.equal(context.focus.size,60);
@@ -149,6 +153,7 @@ test('Priority locality review panel preserves older canonical public rides and 
  const vm=require('node:vm');
  const parent={full_name:'광주광역시 서구',slug:'parent'};
  const ctx={esc:x=>String(x).replace(/&/g,'&amp;').replace(/"/g,'&quot;'),servicePath:(r,k)=>'/'+k+'/'+r.slug+'/',regionByFullName:new Map([[parent.full_name,parent]])};
+ ctx.naverFocus2900=naverFocus2900;
  vm.createContext(ctx);
  vm.runInContext(source.slice(start,end)+'\nthis.render=metroLongDistancePanel;',ctx);
  const area={full_name:'광주광역시 서구 치평동',slug:'local'};
@@ -238,18 +243,21 @@ test('Municipal focus discovery links only exact owned descendants and preserves
  const start=source.indexOf('const metroLongDistanceFocus=new Map('),end=source.indexOf('function regionalDecisionPanel(',start);
  const vm=require('node:vm'),servicePath=(r,k)=>'/'+k+'/'+r.path+'/';
  const ctx={regionByFullName,sitemapOwnerByPath:owners,servicePath,esc:x=>String(x).replace(/&/g,'&amp;').replace(/"/g,'&quot;')};
+ ctx.naverFocus2900=naverFocus2900;
  vm.createContext(ctx);
  vm.runInContext(source.slice(start,end)+'\nthis.focus=metroLongDistanceFocus;this.render=municipalFocusDiscovery;',ctx);
  const extract=html=>[...html.matchAll(/href="([^"]+)"/g)].map(x=>x[1]);
  let hubs=0,links=0;
- const parents=new Set([...ctx.focus.keys()].flatMap(name=>{
+ const reviewed=naverFocus2900.filter(r=>r.localEvidenceReviewed===true);
+ const parents=new Set([...ctx.focus.keys(),...reviewed.map(r=>r.region)].flatMap(name=>{
   const parts=name.split(' ');return parts.slice(1,-1).map((_,i)=>parts.slice(0,i+2).join(' '));
  }));
  for(const name of parents){
   const parent=regionByFullName.get(name);
   if(!parent||!['시','군','구'].includes(parent.level))continue;
   for(const kind of ['daeri','taksong']){
-   const expected=owners[servicePath(parent,kind)]?[...ctx.focus.keys()].filter(n=>n.startsWith(name+' ')).map(n=>servicePath(regionByFullName.get(n),kind)).filter(url=>owners[url]):[];
+   const reviewedNames=reviewed.filter(r=>r.kind===kind&&['읍','면','동','리'].includes(regionByFullName.get(r.region)?.level)).map(r=>r.region);
+   const expected=owners[servicePath(parent,kind)]?[...ctx.focus.keys(),...reviewedNames].filter(n=>n.startsWith(name+' ')).map(n=>servicePath(regionByFullName.get(n),kind)).filter(url=>owners[url]):[];
    const html=ctx.render(parent,kind);
    assert.deepEqual(extract(html).sort(),[...new Set(expected)].sort(),name+' '+kind);
    if(expected.length){hubs++;links+=expected.length;assert.equal((html.match(/id="municipal-focus-discovery-20261128"/g)||[]).length,1);}
