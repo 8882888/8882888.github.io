@@ -9,15 +9,15 @@ const source=fs.readFileSync(path.join(root,'server.js'),'utf8');
 const g=create({rows,regions,servicePath:(r,k)=>'/'+k+'/'+r.slug+'/',esc:s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')});
 test('complete exact existing backlog, not an arbitrary top-N or blanket index expansion',()=>{
  assert.equal(rows.length,2900);
- assert.equal(g.targets.size,1711,'verified current source backlog after 152 source-reviewed rewrites');
+ assert.equal(g.targets.size,1701,'verified current source backlog after 162 source-reviewed rewrites');
  const originalRows=require('../data/locality-remediation-originals-20261128.json');
- assert.equal(originalRows.length,152);
+ assert.equal(originalRows.length,162);
  for(const row of originalRows){const k=row.kind+'|'+row.region;assert(!g.targets.has(k));assert(g.evidenceKeys.has(k));assert(!g.suppressed.has(k));assert(rows.find(x=>x.kind+'|'+x.region===k)?.localEvidenceReviewed);}
- assert.ok(g.duplicates.size<=700,'eight additional source-reviewed rows must leave the duplicate cohort');
+ assert.ok(g.duplicates.size<=690,'ten additional source-reviewed rows must leave the duplicate cohort');
  assert.equal(g.evidenceKeys.size,858);
  const parking=require('../data/locality-source-evidence-20261127.json');
  for(const row of originalRows){const region=regions.find(x=>x.full_name===row.region);const rendered=g.render(region,row.kind);const place=parking[row.region].parking[0];assert(rendered.includes(place.name)&&rendered.includes(place.date)&&rendered.includes('전국주차장정보표준데이터 보존본'),row.region+' '+row.kind+' source and date must remain visible');}
- assert.equal(g.suppressed.size,706);
+ assert.equal(g.suppressed.size,696);
  assert.deepEqual([...g.targets.keys()].sort(),[...reviewTargets(rows).keys()].sort());
  assert.deepEqual([...g.plans.keys()].sort(),[...new Set([...g.targets.keys(),...g.evidenceKeys])].sort());
  const allProvinces=new Set(rows.map(x=>x.region.split(' ')[0]));
@@ -555,7 +555,7 @@ test('Batch 72: ten source-backed Daegu guides keep canonical ownership and orig
   for(const kind of ['daeri','taksong']){
    const k=kind+'|'+region;
    assert(owners['/'+kind+'/'+slug+'/'],k+' existing canonical sitemap owner');
-   assert(g.targets.has(k),k+' retain editorial review status');
+   assert(!g.targets.has(k),k+' source rewrite passes editorial checks');assert(rows.find(x=>x.region===region&&x.kind===kind)?.localEvidenceReviewed,k+' reviewed source rewrite');assert(g.evidenceKeys.has(k),k+' historical evidence retained');
    const html=g.render(r,kind);
    const p=html.match(/지역별 차량 위치와 이용 조건<\/h4><p>(.*?)<\/p>/)?.[1];
    assert(p&&p.includes(landmark)&&p.length>100,k+' unique local practical guide');
