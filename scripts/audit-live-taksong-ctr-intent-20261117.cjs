@@ -19,7 +19,7 @@ const ensure=(condition,reason)=>{if(!condition)throw Error(reason)};
 const getMeta=(head,tag)=>head.match(tag)?.[1]||'';
 function titleMatchesIntent(title,kind){
  if(kind==='national')return title.includes('자동차탁송')&&title.includes('요금');
- if(kind==='service')return /(?:자동차|차량)탁송/.test(title)&&/(?:예약|인수.?인계|정비센터)/.test(title);
+ if(kind==='service')return /(?:자동차|차량)탁송/.test(title)&&/(?:예약|인수.?인계|정비센터|정비 입고·출고)/.test(title);
  return false;
 }
 async function check({path,marker,kind,expectedTitle,expectedDescription}){

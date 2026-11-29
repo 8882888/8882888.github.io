@@ -72,7 +72,7 @@ const datedOwnerReports=fs.readdirSync(path.join(root,'data'))
  .filter(file=>file!=='naver-search-advisor-baseline-20261123.json')
  .map(file=>read('data/'+file))
  .filter(report=>{fromDatedOwnerReport(report);return true;})
- .sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));
+ .sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)||b.reportedAt.localeCompare(a.reportedAt)||b.diagnosis.updatedAt.localeCompare(a.diagnosis.updatedAt));
 const datedOwnerReport=datedOwnerReports[0]??null;
 const previousDatedOwnerReport=datedOwnerReports.find(s=>s.updatedAt<datedOwnerReport.updatedAt)??null;
 export function prioritizeOwnerDocuments(report){
@@ -86,7 +86,8 @@ const supplied=process.env.NAVER_SEARCHADVISOR_SNAPSHOT_FILE
  ?JSON.parse(fs.readFileSync(process.env.NAVER_SEARCHADVISOR_SNAPSHOT_FILE,'utf8'))
  :baseline.latestOfficialSnapshot??fromDatedOwnerReport(datedOwnerReport);
 const previous=fromDatedOwnerReport(previousDatedOwnerReport);
-const comparisonBaseline=previous&&supplied?.observedAt>previous.observedAt?{...baseline,officialIndexBaseline:{indexed:previous.indexed,collectionLimited:previous.collectionLimited,excluded:previous.excluded,observedAt:previous.observedAt}}:baseline;
+const previousIndex=datedOwnerReports.map(fromDatedOwnerReport).filter(s=>s.observedAt<supplied?.observedAt).sort((a,b)=>b.observedAt.localeCompare(a.observedAt))[0]??null;
+const comparisonBaseline=previousIndex?{...baseline,officialIndexBaseline:{indexed:previousIndex.indexed,collectionLimited:previousIndex.collectionLimited,excluded:previousIndex.excluded,observedAt:previousIndex.observedAt}}:baseline;
 const official=compareOfficial(comparisonBaseline,supplied);
 const recentSearchBase=previous&&supplied?.search?.updatedAt>previous.search.updatedAt?{source:'Previous dated owner report',period:previous.search.period,last_updated:previous.search.updatedAt,totals:{clicks:previous.search.clicks,impressions_approx:previous.search.impressions,ctr_percent:previous.search.displayedAverageCtrPercent}}:searchBase;
 const search=searchComparison(recentSearchBase,supplied);

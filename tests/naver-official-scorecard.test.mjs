@@ -113,3 +113,16 @@ test('Legacy Nov 23 search-only baseline cannot be treated as an official index 
  assert.equal(legacy.diagnosis,undefined);
  assert.throws(()=>fromDatedOwnerReport(legacy),/Unrecognized dated owner report/);
 });
+
+test('Nov 30 owner report updates diagnosis and crawl independently without inventing newer search totals',()=>{
+ const raw=JSON.parse(readFileSync(new URL('../data/naver-search-advisor-baseline-20261130.json',import.meta.url),'utf8'));
+ const older=fromDatedOwnerReport(JSON.parse(readFileSync(new URL('../data/naver-search-advisor-baseline-20261128.json',import.meta.url),'utf8')));
+ const current=fromDatedOwnerReport(raw);
+ assert.equal(current.observedAt,'2026-11-28');
+ assert.equal(current.crawl.updatedAt,'2026-11-30');
+ assert.equal(current.crawl.completed,null);
+ assert.equal(current.search.updatedAt,older.search.updatedAt);
+ assert.deepEqual(current.search,older.search);
+ assert.equal(compareOfficial({officialIndexBaseline:older},current).indexDelta,0);
+ assert.deepEqual([current.indexed,current.collectionLimited,current.excluded,current.seoIssues],[14,0,0,0]);
+});
