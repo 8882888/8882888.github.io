@@ -53,6 +53,23 @@ test('Every owned regional service page describes its real administrative area, 
    assert.ok(footer.includes('서비스 대상 주소(행정구역): '+names.at(-1)),p+' local footer address');
    provinces.add(expected[0].name);checked++;
   }
+  // Owner Naver snapshot 2026-11-28: prioritize high-impression, low-CTR canonicals.
+  // Confirm the final served HTML, not only the source metadata.
+  for(const [p,phrase] of [
+   ['/daeri/gangwon/gangreung-si/','강릉대리운전 요금조회'],
+   ['/taksong/gangwon/gangreung-si/','강릉탁송·자동차탁송 비용조회'],
+   ['/service/taksong/','서비스센터탁송 비용조회'],
+   ['/service/corporate/','전국 법인대리운전']
+  ]){
+   assert.ok(owners[p],p+' existing sitemap owner');
+   const response=await fetch(host+p,{redirect:'manual',signal:AbortSignal.timeout(20000)});
+   assert.equal(response.status,200,p);
+   const html=await response.text();
+   assert.ok(html.match(/<title>([^<]+)<\/title>/i)?.[1].includes(phrase),p+' final search title');
+   assert.ok(html.includes('rel="canonical" href="https://jeongukdaeri.kr'+p+'"'),p+' unchanged canonical');
+   assert.ok(!/<meta\s+name="robots"\s+content="[^"]*noindex/i.test(html),p+' eligible for indexing');
+   assert.ok(/<meta\s+name="description"\s+content="[^"]{20,}"/i.test(html),p+' useful search description');
+  }
   assert.equal(provinces.size,17);assert.ok(checked>=2000);
   console.log('NATIONWIDE_SERVICE_AREA_AND_QUOTE_FIRST_HTTP '+JSON.stringify({checked,provinces:provinces.size,invalid:0}));
  }finally{child.kill()}

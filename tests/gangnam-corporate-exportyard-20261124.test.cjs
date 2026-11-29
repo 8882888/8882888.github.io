@@ -29,7 +29,7 @@ test('Gangnam source keeps source-backed regional topic and leads with strongest
  assert.ok(gangnamSource.includes('같은 기사 대기지점으로 취급하지 않습니다'));
 });
 test('Corporate search authority preserved while Gangnam district and dong links lead to canonical originals',()=>{
- assert.equal(titleOf(corporate),'법인대리운전 | 법인카드·후불정산·단체·CEO 예약');
+ assert.equal(titleOf(corporate),'전국 법인대리운전 | 법인카드·후불정산·기업 단체예약');
  assert.match(descriptionOf(corporate),/^전국 법인대리운전/);
  assert.match(corporate,/<link rel="canonical" href="https:\/\/jeongukdaeri.kr\/service\/corporate\/"/);
  const first=corporate.indexOf('id="gangnam-corporate-direct-canonical-20261124"');
