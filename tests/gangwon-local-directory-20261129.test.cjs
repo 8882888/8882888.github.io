@@ -54,7 +54,7 @@ test('All 1473 legal regions in both services receive connected, address-aware n
   }
  }
  assert.equal(seen.size,2946);
- assert.deepEqual(counts,{'시도':1,'시':7,'군':11,'읍':24,'면':95,'동':172,'리':1156});
+ assert.deepEqual(counts,{'시도':1,'시':7,'군':11,'읍':24,'면':95,'동':179,'리':1156});
  assert.equal(guide.section({full_name:'경상남도 고성군'},'taksong'),'');
 });
 
