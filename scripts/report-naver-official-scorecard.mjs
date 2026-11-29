@@ -67,6 +67,9 @@ export function fromDatedOwnerReport(s){
 // Choose the latest two distinct dated owner snapshots, never generated audit data.
 const datedOwnerReports=fs.readdirSync(path.join(root,'data'))
  .filter(file=>/^naver-search-advisor-baseline-\d{8}\.json$/.test(file))
+ // The Nov 23 legacy search-only snapshot has no independent diagnosis or provenance.
+ // Keep it in the repository for historical search analysis, not the official index series.
+ .filter(file=>file!=='naver-search-advisor-baseline-20261123.json')
  .map(file=>read('data/'+file))
  .filter(report=>{fromDatedOwnerReport(report);return true;})
  .sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));
