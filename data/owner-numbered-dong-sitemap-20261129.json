@@ -1,0 +1,17 @@
+{
+  "scope": "Numbered legal-dong endpoints ending 가; excludes artificial (직할) nodes. Existing canonical URLs only.",
+  "paths": [
+    "/daeri/incheon/jemulpo-gu/hangdong7ga/",
+    "/daeri/incheon/jemulpo-gu/sinheungdong2ga/",
+    "/daeri/incheon/jemulpo-gu/sinheungdong3ga/",
+    "/daeri/seoul/jung-gu/chungmuro4ga/",
+    "/daeri/seoul/jung-gu/pildong2ga/",
+    "/daeri/seoul/seongbuk-gu/anamdong5ga/",
+    "/daeri/seoul/yeongdeungpo-gu/yangpyeongdong4ga/",
+    "/daeri/seoul/yeongdeungpo-gu/yeongdeungpodong8ga/",
+    "/daeri/seoul/yongsan-gu/hangangro3ga/",
+    "/taksong/busan/seo-gu/toseongdong5ga/",
+    "/taksong/incheon/jemulpo-gu/sinheungdong3ga/",
+    "/taksong/jeonbuk/jeonju-si/wansan-gu/hyojadong3ga/"
+  ]
+}
