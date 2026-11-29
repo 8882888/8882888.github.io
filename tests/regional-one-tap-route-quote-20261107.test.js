@@ -10,6 +10,7 @@ const ctx={
  seoRegionLabel:r=>r.name,
  childrenByParent:new Map(),
  bySlug:new Map(),
+ sitemapOwnerByPath:{},
  regionalNationwideSubareaChooser:()=>'<details id="test-national-subarea"></details>',
  rideUrl:x=>'/reviews/'+x.id+'/',
  servicePath:(r,kind)=>'/'+kind+'/region/'
@@ -50,4 +51,46 @@ assert(fare.includes("preset.get('auto')==='1'")&&fare.includes("stamp>0&&Date.n
  'Fare page must auto-calculate only after a recent explicit submit');
 assert.equal(JSON.parse(read('data/ride-history.json')).length,2591,
  'No route UI change may invent or modify original ride history');
+
+ // Run the emitted client handler in an isolated mock DOM: no network or road API.
+ const markup=primary(samples[0],'daeri');
+ const script=markup.match(/<script>([\s\S]*?)<\/script>/)[1];
+ const created=[],markers=[],handlers={};
+ const form={addEventListener:(name,fn)=>handlers[name]=fn,appendChild:n=>created.push(n),removeAttribute(){this.target=''}};
+ const out={hidden:true,appendChild:n=>created.push(n)};
+ const dom={getElementById:id=>id==='regional-direct-route-quote-20261107'?form:out,createElement:tag=>({tag,style:{},addEventListener(){}})};
+ vm.runInNewContext(script,{document:dom,sessionStorage:{setItem:(k,v)=>markers.push([k,v])}});
+ assert.equal(created.length,0,'No embedded frame or provider request before customer submit');
+ assert.equal(markers.length,0);
+ handlers.submit();
+ assert.equal(out.hidden,false);
+ assert.equal(form.target,'regional-fare-result-20261130');
+ assert.equal(created.filter(x=>x.tag==='iframe').length,1);
+ assert.equal(created.find(x=>x.tag==='input').value,'regional');
+ assert.equal(markers.length,1);
+ handlers.submit();
+ assert.equal(created.filter(x=>x.tag==='iframe').length,1,'Reuse one frame on repeated explicit request');
+ assert.equal(markers.length,2);
+ const unavailable={...form,target:'',addEventListener:(n,fn)=>handlers[n]=fn};
+ vm.runInNewContext(script,{document:{...dom,getElementById:id=>id==='regional-direct-route-quote-20261107'?unavailable:{hidden:true}},sessionStorage:{setItem(){throw Error('blocked')}}});
+ handlers.submit();
+ assert.equal(unavailable.target,'','Storage-disabled browser keeps ordinary calculator navigation');
+ assert(fare.includes('window.parent!==window')&&fare.includes('get("embed")==="regional"'));
+ assert(fare.includes('main>section:not(:first-child)'),'Compact calculator hides repeated article sections only when embedded');
+ // Synthetic fixtures verify strict fare parsing, ordering and honest sample-only labels.
+ const rows=[
+ {url:'/reviews/history/a/',date:'2025-01-01',departure:'A',destination:'B',fare:'20,000원',origin:true},
+ {url:'/reviews/history/b/',date:'2026-10-01',departure:'B',destination:'A',fare:'40,000원',destinationMatch:true},
+ {url:'/reviews/history/c/',date:'2026-09-01',departure:'A',destination:'C',fare:'미기록',origin:true},
+ {url:'/reviews/history/d/',date:'2026-08-01',departure:'A',destination:'D',fare:'30,000원~50,000원',origin:true},
+ {url:'/reviews/history/e/',date:'2026-07-01',departure:'E',destination:'F',fare:'900,000원',origin:false,destinationMatch:false}
+ ];
+ const sample=panel(samples[0],'daeri',rows);
+ assert(sample.includes('지역 출발·도착 확인 4건'));
+ assert(sample.includes('표시 사례 중 최근 운행일 2026-10-01'));
+ assert(sample.includes('금액 확인 2건 평균 약 30,000원'));
+ assert(sample.includes('최저 20,000원 / 최고 40,000원'));
+ assert(sample.indexOf('2026-10-01')<sample.indexOf('2025-01-01'));
+ assert(!panel(samples[0],'daeri',[]).includes('regional-public-ride-sample-20261130'));
+
 console.log('PASS nationwide regional one-step quote, real departure, phone call and explicit-submit gating');
