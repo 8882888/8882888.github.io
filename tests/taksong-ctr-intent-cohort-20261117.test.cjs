@@ -86,3 +86,12 @@ test('both canonical pages render short distinct meta titles and practical links
   assert.equal(gang.status,200,'leave Gangneung page intact, no unverified edits');
  }finally{child.kill()}
 });
+
+test('live transport auditor accepts approved maintenance intake/release title and rejects unrelated titles',()=>{
+ const {titleMatchesIntent}=require('../scripts/audit-live-taksong-ctr-intent-20261117.cjs');
+ const title=parsedTag(read('service/taksong/index.html'),/<title>([^<]+)<\/title>/);
+ assert(titleMatchesIntent(title,'service'),'exact approved service title');
+ assert(!titleMatchesIntent('자동차탁송 비용조회','service'),'generic transport is not service center intent');
+ assert(!titleMatchesIntent('자동차 정비 입고·출고','service'),'must explicitly identify vehicle delivery');
+ assert(titleMatchesIntent(seo.find(x=>x.path==='/taksong/').title,'national'));
+});
