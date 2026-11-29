@@ -108,15 +108,6 @@ def distinctive_case_title(x, records, published):
         return f'{date_title} · 당시 {x["fare"]}'
     return date_title
 
-def use_owner_receipt_facts(x, published):
-    # Preserve already-published source HTML exactly; use the newly supplied
-    # receipt-date and recorded-distance fields only for newly published cases.
-    if x.get("ownerExport20261129") is not True:
-        return False
-    key = identifier(x)
-    return not any(row.get("id") == key and str(row.get("published_at", "")) < "2026-11-29T03:00:00" for row in published)
-
-
 def render_case(x, records=None, published=None):
     if records is None:
         records = json.loads(SOURCE.read_text(encoding="utf-8"))
@@ -125,15 +116,9 @@ def render_case(x, records=None, published=None):
     label = "자동차탁송" if x["service"] == "taksong" else "대리운전"
     title = distinctive_case_title(x, records, published)
     slug = identifier(x)
-    owner_export = use_owner_receipt_facts(x, published)
-    date_label = "접수 기록일" if owner_export else "실제 운행일"
     facts = [("서비스 유형", label), ("출발지", x["departure"]),
-             ("도착지", x["destination"]), (date_label, x["date"]),
+             ("도착지", x["destination"]), ("실제 운행일", x["date"]),
              ("당시 기록요금", x["fare"])]
-    distance = x.get("recordedDistanceKm")
-    if owner_export and type(distance) in (int, float) and 0 <= distance <= 10000:
-        facts.append(("기록거리", f"{distance:g}km"))
-    date_note = ("날짜는 원본 접수 기록일이며 기록거리는 원본 값입니다. 실제 완료 시각·실측 주행거리·게시일과 동일함을 뜻하지 않습니다." if owner_export else "실제 운행일과 게시일은 다를 수 있습니다.")
     for condition in x.get("conditions", []):
         if condition in ("통행료 포함", "대기 표기"):
             facts.append(("운행 조건", condition))
@@ -184,11 +169,11 @@ def render_case(x, records=None, published=None):
     body = ('<article><h1>'+esc(title)+'</h1><p><strong>기존 운행완료 자료 기반 사례</strong></p>'
         + visual +
         '<section id="record-facts"><h2>기록으로 확인되는 운행 정보</h2><dl>'+detail+'</dl>'
-        '<p>위 항목은 공개 가능한 운행기록에서 확인되는 정보입니다. '+esc(date_note)+'</p></section>'
+        '<p>위 항목은 공개 가능한 운행기록에서 확인되는 정보입니다. 실제 운행일과 게시일은 다를 수 있습니다.</p></section>'
         '<section id="route-scope"><h2>출발지와 도착지 확인</h2><p>기록상 출발지는 '+esc(x["departure"])+'이며 도착지는 '
         +esc(x["destination"])+'입니다. 출발지·도착지 표기는 원자료에 기록된 범위를 유지했습니다. '
         '동·읍·면 또는 지역명만 기재된 경우 정확한 도로명주소나 실제 주행 경로를 뜻하지 않습니다.</p>'
-        '<p>이 페이지는 '+esc(date_label)+', 서비스 유형, 출발지, 도착지와 당시 기록요금을 안내합니다. '
+        '<p>이 페이지는 운행일, 서비스 유형, 출발지, 도착지와 당시 기록요금을 안내합니다. '
         '원자료에 없는 경유지, 이동거리, 소요시간, 차량 세부정보와 현장 상황은 추정해 추가하지 않았습니다.</p></section>'
         '<section id="handover-checklist"><h2>'+esc(service_text)+' 접수 전 확인할 사항</h2><p>'+handover_intro+'</p>'
         + checklist + '</section>'
@@ -216,7 +201,7 @@ def write_index(published, records):
         x=by_id[key]
         label="자동차탁송" if x["service"]=="taksong" else "대리운전"
         rows[x["service"]].append('<li><a href="/reviews/verified/'+key+'/">'+esc(x["departure"])+' → '
-                    +esc(x["destination"])+' '+label+'</a> · '+('접수 기록일' if use_owner_receipt_facts(x, published) else '실제 운행일')+' '+esc(x["date"])
+                    +esc(x["destination"])+' '+label+'</a> · 실제 운행일 '+esc(x["date"])
                     +' · 당시 '+esc(x["fare"])+'</li>')
     summary = ('<p><strong>현재 공개된 개별 후기 ' + str(sum(map(len, rows.values()))) + '건</strong> · ' +
                '각 후기에는 실제 운행일과 당시 기록요금을 표시합니다.</p>')
