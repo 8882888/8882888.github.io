@@ -4,6 +4,32 @@ const {spawn}=require('node:child_process');
 const {setTimeout:delay}=require('node:timers/promises');
 const fs=require('node:fs');
 const path=require('node:path');
+
+ // Historical route links update locally and preserve service and direction.
+ {
+  const fareHtml=fs.readFileSync(path.join(__dirname,'../fare/index.html'),'utf8');
+  const code=fareHtml.slice(fareHtml.indexOf('function syncFareHistoryLinks(){'),fareHtml.indexOf('// When the external provider cannot return a real road distance'));
+  assert.ok(code.startsWith('function syncFareHistoryLinks(){'));
+  assert.ok(fareHtml.includes('href="/reviews/history/">실제 운행기록 검색'));
+  assert.ok(fareHtml.includes('href="/coverage/">전국 지역별 이용 안내'));
+  const input=(value='')=>({value,events:{},addEventListener(name,handler){this.events[name]=handler;}});
+  const elements={from:input('서울 중구'),to:input('부산 해운대구'),service:input('taksong'),'fare-history-forward':{},'fare-history-reverse':{}};
+  require('node:vm').runInNewContext(code,{document:{getElementById:id=>elements[id]},URLSearchParams});
+  const params=id=>new URL(elements[id].href,'https://jeongukdaeri.kr').searchParams;
+  assert.equal(params('fare-history-forward').get('from'),'서울 중구');
+  assert.equal(params('fare-history-forward').get('to'),'부산 해운대구');
+  assert.equal(params('fare-history-reverse').get('from'),'부산 해운대구');
+  assert.equal(params('fare-history-reverse').get('to'),'서울 중구');
+  assert.equal(elements['fare-history-reverse'].hidden,false);
+  elements.service.value='daeri';elements.service.events.change();
+  assert.equal(params('fare-history-reverse').get('kind'),'daeri');
+  elements.to.value='';elements.to.events.input();
+  assert.equal(elements['fare-history-reverse'].hidden,true);
+  assert.equal(params('fare-history-forward').has('to'),false);
+  elements.to.value='서울 중구';elements.to.events.input();
+  assert.equal(elements['fare-history-reverse'].hidden,true);
+ }
+
 const files=fs.readdirSync(path.join(__dirname,'../data/legal-regions')).filter(x=>/^\d{2}\.json$/.test(x)).sort();
 assert.equal(files.length,17,'all 17 regional datasets must exist');
 const regions=[];
