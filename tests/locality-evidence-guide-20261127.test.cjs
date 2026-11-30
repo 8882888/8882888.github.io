@@ -49,7 +49,7 @@ test('complete exact existing backlog, not an arbitrary top-N or blanket index e
 test('service intent is conditional and does not assert facilities',()=>{
  assert.equal(intentGuide({kind:'taksong',keyword:'렌트카탁송',topic:'반납',related:''})[0],'렌터카 반납·회수');
  assert.equal(intentGuide({kind:'daeri',keyword:'골프장대리운전',topic:'',related:''})[0],'골프장 이동');
- assert.match(source,/localityEvidenceGuide\.render\(r,kind\)/);
+ assert.match(source,/localityEvidenceGuide\.render\(r,kind,\{includePickupAnswer:/);
  assert.match(source,/locality-evidence-guide-20261127\.cjs/);
 });
 
@@ -730,8 +730,7 @@ test('Regional HTML links to the cited answer and uses the published booking con
    assert.equal(lead.includes('href="#locality-pickup-answer"'),cited,url);
    assert.equal((html.match(/id="locality-pickup-answer"/g)||[]).length,Number(cited),url);
    if(cited){
-    const leadEnd=html.indexOf('</section>',html.indexOf('id="regional-direct-answer"'))+'</section>'.length;
-    assert.ok(html.slice(leadEnd).startsWith('<div class="locality-pickup-answer" id="locality-pickup-answer">'),url+' source answer immediately follows lead');
+    assert.ok(lead.includes('<div class="locality-pickup-answer" id="locality-pickup-answer">'),url+' source answer directly inside first section');
     assert.ok(html.indexOf('id="locality-pickup-answer"')<html.indexOf('id="naver-focus50-local-guide"'),url+' before longer regional guide');
    }
    assert.ok(html.includes('href="https://jeongukdaeri.kr'+url+'"'),url);
