@@ -9,15 +9,15 @@ const source=fs.readFileSync(path.join(root,'server.js'),'utf8');
 const g=create({rows,regions,servicePath:(r,k)=>'/'+k+'/'+r.slug+'/',esc:s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')});
 test('complete exact existing backlog, not an arbitrary top-N or blanket index expansion',()=>{
  assert.equal(rows.length,2900);
- assert.equal(g.targets.size,1632,'verified current source backlog after 231 source-reviewed rewrites');
+ assert.equal(g.targets.size,1626,'verified current source backlog after 237 source-reviewed rewrites');
  const originalRows=require('../data/locality-remediation-originals-20261128.json');
- assert.equal(originalRows.length,231);
+ assert.equal(originalRows.length,237);
  for(const row of originalRows){const k=row.kind+'|'+row.region;assert(!g.targets.has(k));assert(g.evidenceKeys.has(k));assert(!g.suppressed.has(k));assert(rows.find(x=>x.kind+'|'+x.region===k)?.localEvidenceReviewed);}
  assert.ok(g.duplicates.size<=636,'twelve additional source-reviewed rows must leave the duplicate cohort');
  assert.equal(g.evidenceKeys.size,858);
  const parking=require('../data/locality-source-evidence-20261127.json');
  for(const row of originalRows){const region=regions.find(x=>x.full_name===row.region);const rendered=g.render(region,row.kind);const place=parking[row.region].parking[0];assert(rendered.includes(place.name)&&rendered.includes(place.date)&&rendered.includes('전국주차장정보표준데이터 보존본'),row.region+' '+row.kind+' source and date must remain visible');}
- assert.equal(g.suppressed.size,627);
+ assert.equal(g.suppressed.size,621);
  assert.deepEqual([...g.targets.keys()].sort(),[...reviewTargets(rows).keys()].sort());
  assert.deepEqual([...g.plans.keys()].sort(),[...new Set([...g.targets.keys(),...g.evidenceKeys])].sort());
  const allProvinces=new Set(rows.map(x=>x.region.split(' ')[0]));
@@ -407,7 +407,7 @@ test('Batch 43: twelve distinct source-backed locality paragraphs preserve exist
   for(const kind of ['daeri','taksong']){
    const k=kind+'|'+region;
    assert.equal(owners['/'+kind+'/'+slug+'/'],'/sitemap-locality-evidence.xml');
-   const reviewed=region==='경기도 파주시 조리읍';
+   const reviewed=['경기도 파주시 조리읍','경기도 오산시 원동'].includes(region);
    assert(g.evidenceKeys.has(k));
    assert.equal(g.targets.has(k),!reviewed,k);
    assert.equal(Boolean(rows.find(x=>x.region===region&&x.kind===kind)?.localEvidenceReviewed),reviewed,k);
