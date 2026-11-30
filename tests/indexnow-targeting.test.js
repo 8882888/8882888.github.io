@@ -232,3 +232,31 @@ assert.throws(()=>manualEvidenceUrls([citedPath],owners,citedXml.replace('</urls
 assert.throws(()=>manualEvidenceUrls([citedPath],owners,citedXml.replace('jeongukdaeri.kr','other.example')),/Invalid or duplicate/);
 assert.throws(()=>manualEvidenceUrls(Array(11).fill(citedPath),owners,citedXml),/Only ten/);
 console.log('PASS: published bookingBody changes and explicit evidence sitemap URL selection; no automatic blanket submission');
+
+const {reviewedLocalityTargets,extendReviewedLocalities,reviewedLocalityFeedUrls,assertReviewedLocalityBody}=require('../scripts/indexnow-notify');
+const approvedLocalMap=extendReviewedLocalities(new Map(),owners);
+assert.equal(approvedLocalMap.size,4);
+assert.throws(()=>extendReviewedLocalities(new Map(),{}),/owner changed/);
+const localityOld={},localityNew={};
+for(const [identity,route,file,id] of reviewedLocalityTargets){
+ const doc=require('../'+file);
+ localityNew[file]=doc;
+ const selectedIds=reviewedLocalityTargets.filter(x=>x[2]===file).map(x=>x[3]);
+ localityOld[file]={...doc,priority:doc.priority.map(x=>selectedIds.includes(x.id)||x.id===1317?{...x,bookingBody:{...x.bookingBody,pickup:'earlier source'}}:x)};
+ const row=doc.priority.find(x=>x.id===id&&x.kind+'|'+x.region===identity);
+ assert.ok(row?.bookingBody);
+ assert.doesNotThrow(()=>assertReviewedLocalityBody(route,row.bookingBody.pickup+row.bookingBody.handover,f=>require('../'+f)));
+ assert.throws(()=>assertReviewedLocalityBody(route,'stale HTML',f=>require('../'+f)),/not deployed/);
+}
+const localityOptions={previousDocuments:localityOld,currentDocuments:localityNew,priorityHrefMap:approvedLocalMap};
+const four=reviewedLocalityTargets.map(x=>x[1]);
+assert.deepEqual(changedPaths(Object.keys(localityNew),'',localityOptions).sort(),four.slice().sort());
+assert.deepEqual(changedPaths(Object.keys(localityNew),'',{...localityOptions,previousDocuments:localityNew}),[]);
+for(const feed of ['/sitemap-daeri.xml','/sitemap-taksong.xml']){
+ const expected=four.filter(route=>owners[route]===feed).map(route=>'https://jeongukdaeri.kr'+route);
+ const xml='<urlset>'+expected.map(url=>'<url><loc>'+url+'</loc></url>').join('')+'</urlset>';
+ assert.deepEqual(reviewedLocalityFeedUrls([...four,'/taksong/busan/haeundae-gu/seokdae-dong/'],owners,feed,xml),expected);
+ assert.throws(()=>reviewedLocalityFeedUrls(four,owners,feed,'<urlset/>'),/missing from live sitemap/);
+ assert.throws(()=>reviewedLocalityFeedUrls(four,owners,feed,xml.replace('</urlset>','<url><loc>'+expected[0]+'</loc></url></urlset>')),/duplicate/);
+}
+console.log('PASS: four individually reviewed non-priority locality changes, unchanged and off-sitemap candidates excluded, current booking body verified');
