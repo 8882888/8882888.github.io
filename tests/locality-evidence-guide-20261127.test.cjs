@@ -656,3 +656,18 @@ test('published source bodies cover every audited guide and pass the same editor
  const issues=reviewTargets(published);
  assert.equal(issues.size,0,JSON.stringify([...issues].slice(0,5)));
 });
+
+test('Published regional booking intents separate vehicle inspections, airport handoffs, premium and overnight trips',()=>{
+ const examples=[
+  ['세종금남면감성리검사소탁송','자동차검사 예약 탁송'],
+  ['광주동구금동공항탁송','공항 차량 인계'],
+  ['대구수성구범물동프리미엄대리운전','프리미엄 기사 예약'],
+  ['대구군위군군위읍심야대리운전','심야·새벽 귀가'],
+  ['충북괴산군소수면수리골프대리운전','골프장 이동']
+ ];
+ for(const [keyword,expected] of examples){
+  const row=rows.find(entry=>entry.keyword===keyword);
+  assert.ok(row,keyword);
+  assert.equal(intentGuide(row)[0],expected,keyword);
+ }
+});
