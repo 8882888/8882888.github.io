@@ -20,6 +20,7 @@ const changedServiceHtml=Object.freeze({
  'service/taksong/index.html':'/service/taksong/',
  'service/daily-driver/index.html':'/service/daily-driver/',
  'service/long-distance-daeri/index.html':'/service/long-distance-daeri/',
+ 'service/long-distance-taksong/index.html':'/service/long-distance-taksong/',
  'special/24-hour-service/index.html':'/special/24-hour-service/'
 });
 const fixedPriorityPaths=[

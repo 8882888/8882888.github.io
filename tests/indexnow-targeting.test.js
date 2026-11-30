@@ -88,6 +88,8 @@ for(const route of ['/service/corporate/','/service/taksong/']){
 }
 assert.deepEqual(changedPaths(['service/corporate/index.html','service/taksong/index.html','tests/corporate-local-discovery-20261130.test.cjs']),['/service/corporate/','/service/taksong/'],'two genuinely updated service documents, not their unchanged regional link targets');
 assert.deepEqual(changedPaths(['service/corporate/README.md']),[],'service documentation alone does not announce a public change');
+assert.equal(serviceOwners['/service/long-distance-taksong/'],'/sitemap-priority.xml');
+assert.deepEqual(changedPaths(['service/long-distance-daeri/index.html','service/long-distance-taksong/index.html']),['/service/long-distance-daeri/','/service/long-distance-taksong/'],'notify only the two updated long-distance service documents');
 const seoFile='data/seo-pages.json';
 const oldSeo={pages:[{path:'/',title:'home'},{path:'/taksong/',title:'old taksong'},{path:'/daeri/',title:'daeri'},{path:'/region/',title:'region'}]};
 const newSeo={pages:[{path:'/',title:'home'},{path:'/taksong/',title:'new taksong'},{path:'/daeri/',title:'daeri'},{path:'/region/',title:'region'}]};
