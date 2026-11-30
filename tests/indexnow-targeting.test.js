@@ -81,6 +81,13 @@ assert.deepEqual(changedPaths([blogFile,'server.js'],'',{
 }),['/blog/daeri-regions/busan/'],'changed hashtag source only notifies its changed original article URL');
 for(const url of blogHashtagPaths)assert.deepEqual(changedPaths([url.slice(1)+'index.html']),[url],'one updated article maps to one submitted URL');
 assert.deepEqual(changedPaths(['index.html']),['/']);
+const serviceOwners=require('../data/sitemap-url-owners.json');
+for(const route of ['/service/corporate/','/service/taksong/']){
+ assert.equal(serviceOwners[route],'/sitemap-priority.xml','exact changed core service must have the curated sitemap owner');
+ assert.deepEqual(changedPaths([route.slice(1)+'index.html']),[route],'notify only the changed core service');
+}
+assert.deepEqual(changedPaths(['service/corporate/index.html','service/taksong/index.html','tests/corporate-local-discovery-20261130.test.cjs']),['/service/corporate/','/service/taksong/'],'two genuinely updated service documents, not their unchanged regional link targets');
+assert.deepEqual(changedPaths(['service/corporate/README.md']),[],'service documentation alone does not announce a public change');
 const seoFile='data/seo-pages.json';
 const oldSeo={pages:[{path:'/',title:'home'},{path:'/taksong/',title:'old taksong'},{path:'/daeri/',title:'daeri'},{path:'/region/',title:'region'}]};
 const newSeo={pages:[{path:'/',title:'home'},{path:'/taksong/',title:'new taksong'},{path:'/daeri/',title:'daeri'},{path:'/region/',title:'region'}]};

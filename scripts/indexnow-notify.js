@@ -16,6 +16,8 @@ const base=new URL(dryRun?(process.argv[process.argv.indexOf('--dry-run')+1]||'h
 if(fs.readFileSync(path.join(root,key+'.txt'),'utf8').trim()!==key)throw Error('Invalid local IndexNow key file');
 // These service pages have a curated canonical and deliberate sitemap owner.
 const changedServiceHtml=Object.freeze({
+ 'service/corporate/index.html':'/service/corporate/',
+ 'service/taksong/index.html':'/service/taksong/',
  'service/daily-driver/index.html':'/service/daily-driver/',
  'service/long-distance-daeri/index.html':'/service/long-distance-daeri/',
  'special/24-hour-service/index.html':'/special/24-hour-service/'
