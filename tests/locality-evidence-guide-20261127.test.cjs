@@ -626,3 +626,24 @@ test('Batch 76: ten distinct service-specific local guides from five priority re
  }
  assert.equal(paragraphs.size,10);
 });
+
+test('pending locality booking descriptions use exact addresses and service-specific instructions',()=>{
+ const {localityBookingDescription}=require('../lib/locality-source-evidence.cjs');
+ const descriptions=new Set();
+ for(const [key] of g.targets){
+  const plan=g.plans.get(key),row=plan.info;
+  const description=localityBookingDescription(row.region,row.kind,plan.intent,'1811-4294');
+  assert(description.startsWith(row.region+' '),key);
+  assert(description.includes(plan.intent[1]),key);
+  assert(!descriptions.has(description),key);
+  descriptions.add(description);
+  const html=g.render(plan.region,row.kind);
+  assert(html.includes('<a href="'+row.related+'">'+plan.intent[0]+'</a>'),key);
+ }
+ for(const [topic,related,expected] of [
+  ['중고차 매매단지 출고','/business/used-car/','거래 차량 인수'],
+  ['경매장 출고','/business/auction/','경매 차량 반출'],
+  ['서비스센터 출고','/service/taksong/','정비 입출고'],
+  ['사고대차 반납','/business/rental-car/','사고대차 반납']
+ ])assert.equal(intentGuide({kind:'taksong',keyword:'탁송',topic,related})[0],expected);
+});
