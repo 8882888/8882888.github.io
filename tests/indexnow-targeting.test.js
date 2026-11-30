@@ -356,3 +356,10 @@ const revision121Ids=new Set([2209,2108,2109,501,502]);
 const revision121Current=Object.fromEntries(revision121Files.map(f=>[f,require('../'+f)]));
 const revision121Before=Object.fromEntries(revision121Files.map(f=>[f,{...revision121Current[f],priority:revision121Current[f].priority.map(row=>revision121Ids.has(row.id)?{...row,bookingBody:{...row.bookingBody,pickup:'previous copy'}}:row)}]));
 assert.deepEqual(changedPaths(revision121Files,'',{previousDocuments:revision121Before,currentDocuments:revision121Current,priorityHrefMap:approvedLocalMap}).sort(),['/daeri/daegu/gunwi-gun/gunwi-eup/','/taksong/daegu/gunwi-gun/gunwi-eup/','/taksong/seoul/gangnam-gu/samseong-dong/']);
+
+ // Revision 122: five edited sources have no independently approved sitemap mapping.
+ const revision122Files=['data/naver-regional-focus-eighth-100.json','data/naver-regional-focus-fourteenth-taksong-100.json','data/naver-regional-focus-fourteenth-daeri-100.json','data/naver-regional-focus-nineteenth-daeri-100.json'];
+ const revision122Ids=new Set([503,504,1322,1422,2419]);
+ const revision122Current=Object.fromEntries(revision122Files.map(f=>[f,require('../'+f)]));
+ const revision122Before=Object.fromEntries(revision122Files.map(f=>[f,{...revision122Current[f],priority:revision122Current[f].priority.map(row=>revision122Ids.has(row.id)?{...row,bookingBody:{...row.bookingBody,pickup:'previous copy'}}:row)}]));
+ assert.deepEqual(changedPaths(revision122Files,'',{previousDocuments:revision122Before,currentDocuments:revision122Current,priorityHrefMap:approvedLocalMap}).sort(),[]);
