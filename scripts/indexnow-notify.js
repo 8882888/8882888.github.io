@@ -242,6 +242,20 @@ const reviewedLocalityTargets=Object.freeze([
     "data/naver-regional-focus-seventeenth-daeri-100.json",
     2013,
     "/sitemap-daeri.xml"
+  ],
+  [
+    "daeri|부산광역시 금정구 두구동",
+    "/daeri/busan/geumjeong-gu/dugu-dong/",
+    "data/naver-regional-focus-seventeenth-daeri-100.json",
+    2015,
+    "/sitemap-daeri.xml"
+  ],
+  [
+    "taksong|부산광역시 강서구 생곡동",
+    "/taksong/busan/gangseo-gu/saenggok-dong/",
+    "data/naver-regional-focus-seventeenth-taksong-100.json",
+    1913,
+    "/sitemap-taksong.xml"
   ]
 ]);
 function extendReviewedLocalities(map,owners){
