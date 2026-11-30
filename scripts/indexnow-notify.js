@@ -95,6 +95,20 @@ const reviewedLocalityTargets=Object.freeze([
     "data/naver-regional-focus-next-50.json",
     53,
     "/sitemap-taksong.xml"
+  ],
+  [
+    "taksong|부산광역시 서구",
+    "/taksong/busan/seo-gu/",
+    "data/naver-regional-focus-next-50.json",
+    55,
+    "/sitemap-verified-regions.xml"
+  ],
+  [
+    "daeri|부산광역시 연제구",
+    "/daeri/busan/yeonje-gu/",
+    "data/naver-regional-focus-next-50.json",
+    83,
+    "/sitemap-daeri.xml"
   ]
 ]);
 function extendReviewedLocalities(map,owners){
@@ -108,7 +122,7 @@ function extendReviewedLocalities(map,owners){
 function reviewedLocalityFeedUrls(targets,owners,feed,xml){
  const selected=reviewedLocalityTargets.filter(([,route])=>targets.includes(route)&&owners[route]===feed);
  if(!selected.length)return [];
- if(!['/sitemap-daeri.xml','/sitemap-taksong.xml','/sitemap-localities-district.xml'].includes(feed)||!/<urlset\b/i.test(xml))throw Error('Invalid reviewed locality sitemap');
+ if(!['/sitemap-daeri.xml','/sitemap-taksong.xml','/sitemap-localities-district.xml','/sitemap-verified-regions.xml'].includes(feed)||!/<urlset\b/i.test(xml))throw Error('Invalid reviewed locality sitemap');
  const urls=[...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>new URL(m[1]).href);
  if(new Set(urls).size!==urls.length||urls.some(url=>{const u=new URL(url);return u.origin!=='https://jeongukdaeri.kr'||u.search||u.hash;}))throw Error('Invalid or duplicate reviewed locality sitemap URL');
  return selected.map(([,route])=>{
@@ -451,7 +465,7 @@ async function main(){
  }
  if(!manual.trim()){
   const owners=require('../data/sitemap-url-owners.json');
-  for(const feed of ['/sitemap-daeri.xml','/sitemap-taksong.xml','/sitemap-localities-district.xml']){
+  for(const feed of ['/sitemap-daeri.xml','/sitemap-taksong.xml','/sitemap-localities-district.xml','/sitemap-verified-regions.xml']){
    if(!reviewedLocalityTargets.some(([,route])=>targets.includes(route)&&owners[route]===feed))continue;
    const response=await get(feed);
    if(response.status!==200)throw Error('Reviewed locality sitemap HTTP '+response.status);

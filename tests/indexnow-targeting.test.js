@@ -235,7 +235,7 @@ console.log('PASS: published bookingBody changes and explicit evidence sitemap U
 
 const {reviewedLocalityTargets,extendReviewedLocalities,reviewedLocalityFeedUrls,assertReviewedLocalityBody}=require('../scripts/indexnow-notify');
 const approvedLocalMap=extendReviewedLocalities(new Map(),owners);
-assert.equal(approvedLocalMap.size,10);
+assert.equal(approvedLocalMap.size,12);
 assert.throws(()=>extendReviewedLocalities(new Map(),{}),/owner changed/);
 const localityOld={},localityNew={};
 for(const [identity,route,file,id] of reviewedLocalityTargets){
@@ -250,13 +250,21 @@ for(const [identity,route,file,id] of reviewedLocalityTargets){
 }
 const localityOptions={previousDocuments:localityOld,currentDocuments:localityNew,priorityHrefMap:approvedLocalMap};
 const four=reviewedLocalityTargets.map(x=>x[1]);
-assert.deepEqual(changedPaths(Object.keys(localityNew),'',localityOptions).sort(),four.slice().sort());
+assert.throws(()=>changedPaths(Object.keys(localityNew),'',localityOptions),/More than ten genuine changed URLs/);
+for(const group of [reviewedLocalityTargets.slice(0,10),reviewedLocalityTargets.slice(10)]){
+ const earlier={...localityNew};
+ for(const file of new Set(group.map(x=>x[2]))){
+  const ids=new Set(group.filter(x=>x[2]===file).map(x=>x[3]));
+  earlier[file]={...localityNew[file],priority:localityNew[file].priority.map(x=>ids.has(x.id)?{...x,bookingBody:{...x.bookingBody,pickup:'earlier source'}}:x)};
+ }
+ assert.deepEqual(changedPaths(Object.keys(localityNew),'',{...localityOptions,previousDocuments:earlier}).sort(),group.map(x=>x[1]).sort());
+}
 assert.deepEqual(changedPaths(Object.keys(localityNew),'',{...localityOptions,previousDocuments:localityNew}),[]);
-for(const feed of ['/sitemap-daeri.xml','/sitemap-taksong.xml','/sitemap-localities-district.xml']){
+for(const feed of ['/sitemap-daeri.xml','/sitemap-taksong.xml','/sitemap-localities-district.xml','/sitemap-verified-regions.xml']){
  const expected=four.filter(route=>owners[route]===feed).map(route=>'https://jeongukdaeri.kr'+route);
  const xml='<urlset>'+expected.map(url=>'<url><loc>'+url+'</loc></url>').join('')+'</urlset>';
  assert.deepEqual(reviewedLocalityFeedUrls([...four,'/taksong/busan/haeundae-gu/seokdae-dong/'],owners,feed,xml),expected);
  assert.throws(()=>reviewedLocalityFeedUrls(four,owners,feed,'<urlset/>'),/missing from live sitemap/);
  assert.throws(()=>reviewedLocalityFeedUrls(four,owners,feed,xml.replace('</urlset>','<url><loc>'+expected[0]+'</loc></url></urlset>')),/duplicate/);
 }
-console.log('PASS: ten individually reviewed non-priority locality changes, unchanged and off-sitemap candidates excluded, current booking body verified');
+console.log('PASS: twelve individually reviewed non-priority locality mappings, bounded per revision, unchanged and off-sitemap candidates excluded, current booking body verified');
