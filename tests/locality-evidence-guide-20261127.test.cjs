@@ -49,7 +49,7 @@ test('complete exact existing backlog, not an arbitrary top-N or blanket index e
 test('service intent is conditional and does not assert facilities',()=>{
  assert.equal(intentGuide({kind:'taksong',keyword:'렌트카탁송',topic:'반납',related:''})[0],'렌터카 반납·회수');
  assert.equal(intentGuide({kind:'daeri',keyword:'골프장대리운전',topic:'',related:''})[0],'골프장 이동');
- assert.match(source,/localityEvidenceGuide\.render\(r,kind\)/);
+ assert.match(source,/localityEvidenceGuide\.render\(r,kind,\{includePickupAnswer:/);
  assert.match(source,/locality-evidence-guide-20261127\.cjs/);
 });
 
@@ -678,6 +678,9 @@ test('Local pickup answers cite their location and appear once in regional HTML'
  for(const plan of g.plans.values()){
   const {region,info}=plan;
   const html=g.render(region,info.kind);
+  const withoutAnswer=g.render(region,info.kind,{includePickupAnswer:false});
+  assert.ok(!withoutAnswer.includes('id="locality-pickup-answer"'),region.full_name);
+  assert.ok(withoutAnswer.includes('이 주소에서 출발'),region.full_name);
   const answers=[...html.matchAll(/<div class="locality-pickup-answer" id="locality-pickup-answer">([\s\S]*?)<\/div>/g)];
   const place=bookingPlace(region.full_name);
   assert.equal(answers.length,place?1:0,region.full_name);
@@ -726,6 +729,10 @@ test('Regional HTML links to the cited answer and uses the published booking con
    assert.ok(lead?.includes(bookingBody.topic) && lead.includes(bookingBody.pickup),url);
    assert.equal(lead.includes('href="#locality-pickup-answer"'),cited,url);
    assert.equal((html.match(/id="locality-pickup-answer"/g)||[]).length,Number(cited),url);
+   if(cited){
+    assert.ok(lead.includes('<div class="locality-pickup-answer" id="locality-pickup-answer">'),url+' source answer directly inside first section');
+    assert.ok(html.indexOf('id="locality-pickup-answer"')<html.indexOf('id="naver-focus50-local-guide"'),url+' before longer regional guide');
+   }
    assert.ok(html.includes('href="https://jeongukdaeri.kr'+url+'"'),url);
   }
  }finally{server.kill()}
