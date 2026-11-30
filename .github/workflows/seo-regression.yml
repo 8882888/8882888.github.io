@@ -159,6 +159,7 @@ jobs:
           node --test tests/long-distance-local-discovery-20261130.test.cjs
           node --test tests/locality-source-review-busan-daegu-20261130.test.cjs
           node --test tests/locality-source-review-busan-daegu-second-20261130.test.cjs
+          node --test tests/locality-source-review-busan-daegu-third-20261130.test.cjs
       - name: Check JavaScript syntax
         run: |
           node --check server.js
