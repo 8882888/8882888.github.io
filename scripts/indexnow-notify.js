@@ -319,6 +319,13 @@ const reviewedLocalityTargets=Object.freeze([
     "data/naver-regional-focus-seventh-100.json",
     462,
     "/sitemap-daeri.xml"
+  ],
+  [
+    "daeri|대구광역시 달서구 장동",
+    "/daeri/daegu/dalseo-gu/jang-dong/",
+    "data/naver-regional-focus-twentieth-daeri-100.json",
+    2621,
+    "/sitemap-daeri.xml"
   ]
 ]);
 function extendReviewedLocalities(map,owners){
