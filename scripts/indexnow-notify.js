@@ -382,6 +382,27 @@ const reviewedLocalityTargets=Object.freeze([
     "data/naver-regional-focus-nineteenth-taksong-100.json",
     2322,
     "/sitemap-locality-evidence.xml"
+  ],
+  [
+    "daeri|대구광역시 북구 동호동",
+    "/daeri/daegu/buk-gu/dongho-dong/",
+    "data/naver-regional-focus-seventeenth-daeri-100.json",
+    2021,
+    "/sitemap-locality-evidence.xml"
+  ],
+  [
+    "taksong|대구광역시 수성구 성동",
+    "/taksong/daegu/suseong-gu/seong-dong/",
+    "data/naver-regional-focus-nineteenth-taksong-100.json",
+    2323,
+    "/sitemap-locality-evidence.xml"
+  ],
+  [
+    "taksong|대구광역시 달성군 구지읍",
+    "/taksong/daegu/dalseong-gun/guji-eup/",
+    "data/naver-regional-focus-nineteenth-taksong-100.json",
+    2324,
+    "/sitemap-locality-evidence.xml"
   ]
 ]);
 function extendReviewedLocalities(map,owners){
