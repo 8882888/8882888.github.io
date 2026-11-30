@@ -251,7 +251,8 @@ for(const [identity,route,file,id] of reviewedLocalityTargets){
 const localityOptions={previousDocuments:localityOld,currentDocuments:localityNew,priorityHrefMap:approvedLocalMap};
 const four=reviewedLocalityTargets.map(x=>x[1]);
 assert.throws(()=>changedPaths(Object.keys(localityNew),'',localityOptions),/More than ten genuine changed URLs/);
-for(const group of [reviewedLocalityTargets.slice(0,10),reviewedLocalityTargets.slice(10)]){
+for(let offset=0;offset<reviewedLocalityTargets.length;offset+=10){
+ const group=reviewedLocalityTargets.slice(offset,offset+10);
  const earlier={...localityNew};
  for(const file of new Set(group.map(x=>x[2]))){
   const ids=new Set(group.filter(x=>x[2]===file).map(x=>x[3]));
