@@ -158,6 +158,20 @@ const reviewedLocalityTargets=Object.freeze([
     "data/naver-regional-focus-next-50.json",
     84,
     "/sitemap-daeri.xml"
+  ],
+  [
+    "daeri|대구광역시 중구",
+    "/daeri/daegu/jung-gu/",
+    "data/naver-regional-focus-fourth-50.json",
+    188,
+    "/sitemap-localities-district.xml"
+  ],
+  [
+    "daeri|대구광역시 남구",
+    "/daeri/daegu/nam-gu/",
+    "data/naver-regional-focus-fourth-50.json",
+    189,
+    "/sitemap-daeri.xml"
   ]
 ]);
 function extendReviewedLocalities(map,owners){
