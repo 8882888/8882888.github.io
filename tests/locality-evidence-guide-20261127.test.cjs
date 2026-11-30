@@ -9,7 +9,7 @@ const source=fs.readFileSync(path.join(root,'server.js'),'utf8');
 const g=create({rows,regions,servicePath:(r,k)=>'/'+k+'/'+r.slug+'/',esc:s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')});
 test('complete exact existing backlog, not an arbitrary top-N or blanket index expansion',()=>{
  assert.equal(rows.length,2900);
- const historical=[...require('../data/locality-remediation-baseline-104-113-a.json'),...require('../data/locality-remediation-baseline-104-113-b.json'),...require('../data/locality-remediation-baseline-114.json')];
+ const historical=[...require('../data/locality-remediation-baseline-104-113-a.json'),...require('../data/locality-remediation-baseline-104-113-b.json'),...require('../data/locality-remediation-baseline-114.json'),...require('../data/locality-remediation-baseline-115.json')];
  const archived=new Map(historical.map(row=>[row.kind+'|'+row.region,row]));
  assert.equal(archived.size,historical.length,'historical source keys must be unique');
  const oldRows=rows.map(row=>archived.get(row.kind+'|'+row.region)||row);
@@ -658,7 +658,7 @@ test('pending locality booking descriptions use exact addresses and service-spec
 test('published source bodies cover every audited guide and pass the same editorial rules',()=>{
  const revised=rows.filter(row=>row.bookingBody);
  assert.equal(revised.length,1626);
- const archived=new Map([...require('../data/locality-remediation-baseline-104-113-a.json'),...require('../data/locality-remediation-baseline-104-113-b.json'),...require('../data/locality-remediation-baseline-114.json')].map(row=>[row.kind+'|'+row.region,row]));
+ const archived=new Map([...require('../data/locality-remediation-baseline-104-113-a.json'),...require('../data/locality-remediation-baseline-104-113-b.json'),...require('../data/locality-remediation-baseline-114.json'),...require('../data/locality-remediation-baseline-115.json')].map(row=>[row.kind+'|'+row.region,row]));
  for(const row of revised){const k=row.kind+'|'+row.region;if(g.targets.has(k))continue;const previous=archived.get(k);assert(previous,k+' improved source must have exact historical snapshot');for(const field of ['pickup','handover'])assert.equal(row.bookingBody[field],row[field],k+' current source and published body must match');}
  for(const k of g.targets.keys())assert(revised.some(row=>row.kind+'|'+row.region===k),k+' current review target has published body');
  const published=rows.map(row=>row.bookingBody?{...row,...row.bookingBody}:row);
