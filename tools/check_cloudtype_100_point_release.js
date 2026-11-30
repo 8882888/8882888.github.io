@@ -417,7 +417,7 @@ const rules=[
     "group": "seo",
     "path": "data/seo-pages.json",
     "name": "driver title",
-    "needle": "전국대리운전 예약·예상요금 | 심야·장거리·골프장"
+    "needle": "전국대리운전 요금조회·예약 | 심야·장거리·골프장·법인"
   },
   {
     "group": "seo",

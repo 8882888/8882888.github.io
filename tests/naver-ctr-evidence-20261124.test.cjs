@@ -68,9 +68,23 @@ test('Gangneung new search title preserves the priority region detail and verifi
  assert.ok(newDescription.length<170);
  assert.ok(server.includes("const gangneungSearchDesc=r.full_name==='강원특별자치도 강릉시'"));
 });
-test('Homepage and broad national hubs remain untouched in centrally audited SEO configuration',()=>{
+test('National driver hub new CTR experiment preserves the transport hub and historical control',()=>{
  const byPath=new Map(coreRules.map(p=>[p.path,p]));
- assert.equal(byPath.get('/daeri/').title,'전국대리운전 예약·예상요금 | 심야·장거리·골프장');
+ assert.equal(byPath.get('/daeri/').title,'전국대리운전 요금조회·예약 | 심야·장거리·골프장·법인');
+ assert.match(byPath.get('/daeri/').description,/^전국대리운전 요금조회·예약/);
+ assert.ok([...byPath.get('/daeri/').description].length<=80);
+ const current=JSON.parse(read('data/naver-search-advisor-baseline-20261130.json'));
+ const driver=current.topDocuments.find(x=>x.path==='/daeri/');
+ assert.deepEqual([driver.clicks,driver.impressions,driver.ctrPercent],[15,992,1.5]);
+ const direct=server.match(/<section id="national-daeri-direct-answer"[\s\S]*?<\/section>/)?.[0];
+ assert.ok(direct);
+ const owners=JSON.parse(read('data/sitemap-url-owners.json'));
+ for(const target of ['/daeri/busan/','/daeri/daegu/','/daeri/gangwon/gangreung-si/','/daeri/gyeongnam/changwon-si/']){
+  assert.ok(owners[target],target+' existing sitemap owner');
+  assert.ok(direct.includes('href="'+target+'"'),target+' first-screen discovery');
+ }
+ for(const target of ['/fare/?service=daeri','/reviews/history/?kind=daeri','/service/long-distance-daeri/','/service/golf/','/service/daily-driver/','/service/corporate/','tel:18114294'])assert.ok(direct.includes('href="'+target+'"'),target);
+ assert.match(direct,/최종 요금과 기사 배차 가능 여부는 상담/);
  assert.equal(byPath.get('/taksong/').title,'전국 자동차탁송 요금·실제 운행후기 | 전국대리운전');
  assert.equal(priority.length,16);
  assert.equal(new Set(priority.map(p=>p.path)).size,16);

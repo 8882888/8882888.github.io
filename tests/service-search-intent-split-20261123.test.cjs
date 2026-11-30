@@ -14,7 +14,7 @@ const title=html=>html.match(/<title>([^<]*)<\/title>/i)?.[1]||'';
 
 test('nationwide transport reviews and regional driver booking stay separate, without inventing rides',{timeout:90000},async()=>{
  assert.match(pages.get('/taksong/').title,/실제 운행후기/);
- assert.match(pages.get('/daeri/').title,/예약·예상요금/);
+ assert.match(pages.get('/daeri/').title,/요금조회·예약/);
  assert.doesNotMatch(pages.get('/daeri/').title,/후기/);
  const child=spawn(process.execPath,['server.js'],{
   cwd:root,env:{...process.env,PORT:String(port),PUBLIC_HOST:'jeongukdaeri.kr'},stdio:'ignore'
