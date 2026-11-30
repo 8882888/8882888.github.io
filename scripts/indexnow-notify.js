@@ -347,6 +347,27 @@ const reviewedLocalityTargets=Object.freeze([
     "data/naver-regional-focus-eighth-100.json",
     501,
     "/sitemap-taksong.xml"
+  ],
+  [
+    "daeri|대구광역시 북구 관음동",
+    "/daeri/daegu/buk-gu/gwaneum-dong/",
+    "data/naver-regional-focus-nineteenth-daeri-100.json",
+    2421,
+    "/sitemap-locality-evidence.xml"
+  ],
+  [
+    "daeri|대구광역시 서구 상리동",
+    "/daeri/daegu/seo-gu/sangri-dong/",
+    "data/naver-regional-focus-nineteenth-daeri-100.json",
+    2422,
+    "/sitemap-locality-evidence.xml"
+  ],
+  [
+    "daeri|대구광역시 수성구 성동",
+    "/daeri/daegu/suseong-gu/seong-dong/",
+    "data/naver-regional-focus-nineteenth-daeri-100.json",
+    2423,
+    "/sitemap-locality-evidence.xml"
   ]
 ]);
 function extendReviewedLocalities(map,owners){
@@ -360,7 +381,7 @@ function extendReviewedLocalities(map,owners){
 function reviewedLocalityFeedUrls(targets,owners,feed,xml){
  const selected=reviewedLocalityTargets.filter(([,route])=>targets.includes(route)&&owners[route]===feed);
  if(!selected.length)return [];
- if(!['/sitemap-daeri.xml','/sitemap-taksong.xml','/sitemap-localities-district.xml','/sitemap-verified-regions.xml'].includes(feed)||!/<urlset\b/i.test(xml))throw Error('Invalid reviewed locality sitemap');
+ if(!['/sitemap-daeri.xml','/sitemap-taksong.xml','/sitemap-localities-district.xml','/sitemap-verified-regions.xml','/sitemap-locality-evidence.xml'].includes(feed)||!/<urlset\b/i.test(xml))throw Error('Invalid reviewed locality sitemap');
  const urls=[...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>new URL(m[1]).href);
  if(new Set(urls).size!==urls.length||urls.some(url=>{const u=new URL(url);return u.origin!=='https://jeongukdaeri.kr'||u.search||u.hash;}))throw Error('Invalid or duplicate reviewed locality sitemap URL');
  return selected.map(([,route])=>{
@@ -703,7 +724,7 @@ async function main(){
  }
  if(!manual.trim()){
   const owners=require('../data/sitemap-url-owners.json');
-  for(const feed of ['/sitemap-daeri.xml','/sitemap-taksong.xml','/sitemap-localities-district.xml','/sitemap-verified-regions.xml']){
+  for(const feed of ['/sitemap-daeri.xml','/sitemap-taksong.xml','/sitemap-localities-district.xml','/sitemap-verified-regions.xml','/sitemap-locality-evidence.xml']){
    if(!reviewedLocalityTargets.some(([,route])=>targets.includes(route)&&owners[route]===feed))continue;
    const response=await get(feed);
    if(response.status!==200)throw Error('Reviewed locality sitemap HTTP '+response.status);
