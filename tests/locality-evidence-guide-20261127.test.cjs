@@ -647,3 +647,12 @@ test('pending locality booking descriptions use exact addresses and service-spec
   ['사고대차 반납','/business/rental-car/','사고대차 반납']
  ])assert.equal(intentGuide({kind:'taksong',keyword:'탁송',topic,related})[0],expected);
 });
+
+test('published source bodies cover every audited guide and pass the same editorial rules',()=>{
+ const revised=rows.filter(row=>row.bookingBody);
+ assert.equal(revised.length,1626);
+ for(const row of revised)assert(g.targets.has(row.kind+'|'+row.region));
+ const published=rows.map(row=>row.bookingBody?{...row,...row.bookingBody}:row);
+ const issues=reviewTargets(published);
+ assert.equal(issues.size,0,JSON.stringify([...issues].slice(0,5)));
+});
