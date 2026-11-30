@@ -28,6 +28,8 @@ jobs:
           node-version: '22'
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Verify published titles and canonical URLs in regional HTML
+        run: node --test tests/published-regional-titles.test.mjs
       - name: Verify Ganghwa island booking intent and sixteen existing canonical routes
         run: |
           node --check lib/ganghwa-local-intent-20261129.cjs
