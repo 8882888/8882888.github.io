@@ -235,7 +235,7 @@ console.log('PASS: published bookingBody changes and explicit evidence sitemap U
 
 const {reviewedLocalityTargets,extendReviewedLocalities,reviewedLocalityFeedUrls,assertReviewedLocalityBody}=require('../scripts/indexnow-notify');
 const approvedLocalMap=extendReviewedLocalities(new Map(),owners);
-assert.equal(approvedLocalMap.size,36);
+assert.equal(approvedLocalMap.size,40);
 assert.throws(()=>extendReviewedLocalities(new Map(),{}),/owner changed/);
 const localityOld={},localityNew={};
 for(const [identity,route,file,id] of reviewedLocalityTargets){
@@ -268,7 +268,7 @@ for(const feed of ['/sitemap-daeri.xml','/sitemap-taksong.xml','/sitemap-localit
  assert.throws(()=>reviewedLocalityFeedUrls(four,owners,feed,'<urlset/>'),/missing from live sitemap/);
  assert.throws(()=>reviewedLocalityFeedUrls(four,owners,feed,xml.replace('</urlset>','<url><loc>'+expected[0]+'</loc></url></urlset>')),/duplicate/);
 }
-console.log('PASS: thirty-six individually reviewed non-priority locality mappings, bounded per revision, unchanged and off-sitemap candidates excluded, current booking body verified');
+console.log('PASS: forty individually reviewed non-priority locality mappings, bounded per revision, unchanged and off-sitemap candidates excluded, current booking body verified');
 
 // Revision 110: exactly three changed booking bodies; unchanged siblings excluded.
 const revision110File='data/naver-regional-focus-next-50.json';
@@ -328,3 +328,10 @@ const revision117Ids=new Set([1915,1918,1818,1525,59]);
 const revision117Current=Object.fromEntries(revision117Files.map(f=>[f,require('../'+f)]));
 const revision117Before=Object.fromEntries(revision117Files.map(f=>[f,{...revision117Current[f],priority:revision117Current[f].priority.map(row=>revision117Ids.has(row.id)?{...row,bookingBody:{...row.bookingBody,pickup:'previous copy'}}:row)}]));
 assert.deepEqual(changedPaths(revision117Files,'',{previousDocuments:revision117Before,currentDocuments:revision117Current,priorityHrefMap:approvedLocalMap}).sort(),['/daeri/busan/gangseo-gu/jukrim-dong/','/taksong/busan/geumjeong-gu/dugu-dong/','/taksong/daegu/gunwi-gun/']);
+
+// Revision 118: four explicit existing sitemap mappings; priority URLs use their existing separate mapping.
+const revision118Files=['data/naver-regional-focus-sixteenth-taksong-100.json','data/naver-regional-focus-twentieth-daeri-100.json','data/naver-regional-focus-next-50.json','data/naver-regional-focus-seventh-100.json'];
+const revision118Ids=new Set([1718,2612,2613,85,461]);
+const revision118Current=Object.fromEntries(revision118Files.map(f=>[f,require('../'+f)]));
+const revision118Before=Object.fromEntries(revision118Files.map(f=>[f,{...revision118Current[f],priority:revision118Current[f].priority.map(row=>revision118Ids.has(row.id)?{...row,bookingBody:{...row.bookingBody,pickup:'previous copy'}}:row)}]));
+assert.deepEqual(changedPaths(revision118Files,'',{previousDocuments:revision118Before,currentDocuments:revision118Current,priorityHrefMap:approvedLocalMap}).sort(),['/daeri/busan/gangseo-gu/nulcha-dong/','/daeri/busan/geumjeong-gu/geumseong-dong/','/daeri/daegu/dalseo-gu/','/taksong/busan/gangseo-gu/jukrim-dong/']);
