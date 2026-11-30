@@ -7,15 +7,13 @@ on:
       - 'tests/retired-pages-workflow-20261127.test.cjs'
   push:
     branches: [main]
-    paths:
-      - '.github/workflows/pages.yml'
-      - 'tests/retired-pages-workflow-20261127.test.cjs'
 permissions:
   contents: read
+  pages: read
 jobs:
   guard:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,18 +21,28 @@ jobs:
           node-version: '22'
       - name: Verify retired publishing workflow cannot deploy
         run: node --test tests/retired-pages-workflow-20261127.test.cjs
-      - name: Read actual Pages configuration and public legacy status
+      - name: Verify legacy Pages cannot publish from main and is offline
         if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
-          configured="$(gh api "repos/${GITHUB_REPOSITORY}" --jq '.has_pages')"
-          status="$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' https://8882888.github.io/)"
-          echo "GitHub Pages configured: $configured; legacy public HTTP: $status"
-          echo "Pages configured: $configured; legacy HTTP: $status" >> "$GITHUB_STEP_SUMMARY"
-          if [ "$configured" != false ] || [ "$status" != 404 ]; then
-            echo "::error::Legacy Pages is not confirmed disabled. Repository owner must disable Pages in Settings > Pages. No deployment or settings change was made."
+          mode="$(gh api "repos/${GITHUB_REPOSITORY}/pages" --jq '.build_type')"
+          echo "GitHub Pages build type: $mode"
+          if [ "$mode" != workflow ]; then
+            echo "::error::Legacy Pages branch publishing is not disabled."
+            exit 1
+          fi
+          failed=0
+          for route in / /region/ /special/ /region/seoul-daeri-taksong/ /region/incheon-daeri-taksong/ /region/gyeonggi-daeri-taksong/ /service/daeri/; do
+            status="$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "https://8882888.github.io$route")"
+            echo "Legacy $route HTTP $status" | tee -a "$GITHUB_STEP_SUMMARY"
+            if [ "$status" != 404 ] && [ "$status" != 410 ]; then failed=1; fi
+          done
+          official="$(curl -sS --max-time 30 -o /dev/null -w '%{http_code}' https://jeongukdaeri.kr/)"
+          echo "Official homepage HTTP $official" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$failed" != 0 ] || [ "$official" != 200 ]; then
+            echo "::error::Legacy publication or official homepage regression. No settings were changed."
             exit 1
           fi
