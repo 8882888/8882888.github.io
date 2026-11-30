@@ -678,7 +678,7 @@ test('Local pickup answers cite their location and appear once in regional HTML'
  for(const plan of g.plans.values()){
   const {region,info}=plan;
   const html=g.render(region,info.kind);
-  const answers=[...html.matchAll(/<div class="locality-pickup-answer">([\s\S]*?)<\/div>/g)];
+  const answers=[...html.matchAll(/<div class="locality-pickup-answer" id="locality-pickup-answer">([\s\S]*?)<\/div>/g)];
   const place=bookingPlace(region.full_name);
   assert.equal(answers.length,place?1:0,region.full_name);
   if(!place)continue;
@@ -686,5 +686,40 @@ test('Local pickup answers cite their location and appear once in regional HTML'
   assert.ok(answers[0][1].includes('<a href="https://'));
   counts[info.kind]++;
  }
- console.log('CITED_PICKUP_ANSWERS',JSON.stringify(counts));
+ assert.deepEqual(counts,{daeri:418,taksong:399});
+});
+
+test('Regional HTML links to the cited answer and uses the published booking context', async()=>{
+ const {spawn}=require('node:child_process');
+ const port=38996,origin='http://127.0.0.1:'+port;
+ const server=spawn(process.execPath,['server.js'],{
+  cwd:root,env:{...process.env,PORT:String(port),PUBLIC_HOST:'jeongukdaeri.kr'},stdio:'ignore'
+ });
+ try{
+  let ready=false;
+  for(let attempt=0;attempt<60;attempt++){
+   if(server.exitCode!==null)throw Error('Local server exited before serving the regional HTML');
+   try{
+    ready=(await fetch(origin+'/health',{signal:AbortSignal.timeout(1000)})).ok;
+   }catch{}
+   if(ready)break;
+   await new Promise(resolve=>setTimeout(resolve,250));
+  }
+  assert.ok(ready,'Local server ready');
+  for(const [url,region,kind,cited] of [
+   ['/daeri/seoul/yeongdeungpo-gu/dorim-dong/','서울특별시 영등포구 도림동','daeri',true],
+   ['/taksong/seoul/nowon-gu/gongreung-dong/','서울특별시 노원구 공릉동','taksong',true],
+   ['/daeri/busan/dongrae-gu/','부산광역시 동래구','daeri',false]
+  ]){
+   const response=await fetch(origin+url,{redirect:'manual',signal:AbortSignal.timeout(15000)});
+   assert.equal(response.status,200,url);
+   const html=await response.text();
+   const lead=html.match(/<section id="regional-direct-answer"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+   const {bookingBody}=rows.find(row=>row.region===region&&row.kind===kind);
+   assert.ok(lead?.includes(bookingBody.topic) && lead.includes(bookingBody.pickup),url);
+   assert.equal(lead.includes('href="#locality-pickup-answer"'),cited,url);
+   assert.equal((html.match(/id="locality-pickup-answer"/g)||[]).length,Number(cited),url);
+   assert.ok(html.includes('href="https://jeongukdaeri.kr'+url+'"'),url);
+  }
+ }finally{server.kill()}
 });
