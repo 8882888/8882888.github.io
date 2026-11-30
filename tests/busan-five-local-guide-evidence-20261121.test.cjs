@@ -485,7 +485,10 @@ test('all 2900 source guides render exact administrative region searches and cor
    assert.ok(html.includes('class="locality-batch-evidence"'),row.keyword);
    assert.ok(!html.includes('<p>'+esc(row.pickup)+'</p>')&&!html.includes('<p>'+esc(row.handover)+'</p>'),row.keyword+' duplicate paragraphs must not render');
    assert.ok(html.includes('주소 확인 및 예약 조건')&&html.includes('지역 선택 및 운행자료'),row.keyword);
-  }else assert.ok(html.includes(esc(row.pickup))&&html.includes(esc(row.handover)),row.keyword);
+  }else if(!row.bookingBody) assert.ok(html.includes(esc(row.pickup))&&html.includes(esc(row.handover)),row.keyword);
+  if(row.bookingBody){
+   for(const field of ['topic','pickup','handover'])assert.ok(html.includes(esc(row.bookingBody[field])),row.keyword+' rendered '+field);
+  }
   assert.ok(html.includes('from='+encodeURIComponent(row.region)),row.keyword);
   assert.ok(html.includes('to='+encodeURIComponent(row.region)),row.keyword);
   const otherKind=row.kind==='taksong'?'daeri':'taksong';
