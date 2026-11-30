@@ -9,15 +9,15 @@ const source=fs.readFileSync(path.join(root,'server.js'),'utf8');
 const g=create({rows,regions,servicePath:(r,k)=>'/'+k+'/'+r.slug+'/',esc:s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')});
 test('complete exact existing backlog, not an arbitrary top-N or blanket index expansion',()=>{
  assert.equal(rows.length,2900);
- assert.equal(g.targets.size,1643,'verified current source backlog after 220 source-reviewed rewrites');
+ assert.equal(g.targets.size,1638,'verified current source backlog after 225 source-reviewed rewrites');
  const originalRows=require('../data/locality-remediation-originals-20261128.json');
- assert.equal(originalRows.length,220);
+ assert.equal(originalRows.length,225);
  for(const row of originalRows){const k=row.kind+'|'+row.region;assert(!g.targets.has(k));assert(g.evidenceKeys.has(k));assert(!g.suppressed.has(k));assert(rows.find(x=>x.kind+'|'+x.region===k)?.localEvidenceReviewed);}
  assert.ok(g.duplicates.size<=636,'twelve additional source-reviewed rows must leave the duplicate cohort');
  assert.equal(g.evidenceKeys.size,858);
  const parking=require('../data/locality-source-evidence-20261127.json');
  for(const row of originalRows){const region=regions.find(x=>x.full_name===row.region);const rendered=g.render(region,row.kind);const place=parking[row.region].parking[0];assert(rendered.includes(place.name)&&rendered.includes(place.date)&&rendered.includes('전국주차장정보표준데이터 보존본'),row.region+' '+row.kind+' source and date must remain visible');}
- assert.equal(g.suppressed.size,638);
+ assert.equal(g.suppressed.size,633);
  assert.deepEqual([...g.targets.keys()].sort(),[...reviewTargets(rows).keys()].sort());
  assert.deepEqual([...g.plans.keys()].sort(),[...new Set([...g.targets.keys(),...g.evidenceKeys])].sort());
  const allProvinces=new Set(rows.map(x=>x.region.split(' ')[0]));
@@ -218,7 +218,11 @@ test('qualified abbreviated blog titles resolve conservatively and never cross s
 
 test('two additional long-distance locality guides cite official parking location sources',()=>{
  for(const [name,place,domain] of [['대구광역시 수성구 상동','수성못공영주차장','suseong.kr'],['광주광역시 서구 금호동','금호동 764','seogufmc.or.kr']]){
- const region=regions.find(r=>r.full_name===name);assert(region);assert(g.duplicates.has('daeri|'+name));const html=g.render(region,'daeri');assert(html.includes(place));assert(html.includes(domain));assert(html.includes('지역별 차량 위치와 이용 조건'));
+ const region=regions.find(r=>r.full_name===name);assert(region);
+ const key='daeri|'+name;
+ assert(g.evidenceKeys.has(key));
+ assert.equal(g.duplicates.has(key),name==='광주광역시 서구 금호동');
+ const html=g.render(region,'daeri');assert(html.includes(place));assert(html.includes(domain));assert(html.includes('지역별 차량 위치와 이용 조건'));
  }
 });
 
