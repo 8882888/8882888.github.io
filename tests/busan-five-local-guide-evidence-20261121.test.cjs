@@ -461,7 +461,7 @@ test('all 2900 source guides render exact administrative region searches and cor
  const localityEvidenceGuide=require('../lib/locality-evidence-guide-20261127.cjs').create({rows,regions,servicePath,esc});
  const render=vm.runInNewContext(server.slice(start,end)+';naverFocus50Guide',{focus50ByKey:keys,esc,servicePath,localityEvidenceGuide});
  const preservedOriginals=require('../data/locality-remediation-originals-20261128.json');
- assert.equal(preservedOriginals.length,216);
+ assert.equal(preservedOriginals.length,220);
  assert.equal(new Set(preservedOriginals.map(row=>row.kind+'|'+row.region)).size,preservedOriginals.length);
  for(const row of preservedOriginals){const key=row.kind+'|'+row.region;assert(keys.get(key)?.localEvidenceReviewed);assert(!localityEvidenceGuide.targets.has(key));assert(localityEvidenceGuide.evidenceKeys.has(key));}
  assert.ok(localityEvidenceGuide.duplicates.size<=636,'reviewed source rewrites must leave the duplicate cohort');
