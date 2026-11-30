@@ -483,7 +483,10 @@ test('all 2900 source guides render exact administrative region searches and cor
   if(localityEvidenceGuide.evidenceKeys.has(row.kind+'|'+row.region))assert.ok(html.includes('class="locality-batch-evidence"'),row.keyword+' preserved evidence');
   if(localityEvidenceGuide.suppressed.has(row.kind+'|'+row.region)){
    assert.ok(html.includes('class="locality-batch-evidence"'),row.keyword);
-   assert.ok(!html.includes('<p>'+esc(row.pickup)+'</p>')&&!html.includes('<p>'+esc(row.handover)+'</p>'),row.keyword+' duplicate paragraphs must not render');
+   const archived=[...require('../data/locality-remediation-baseline-104-113-a.json'),...require('../data/locality-remediation-baseline-104-113-b.json')].find(x=>x.kind===row.kind&&x.region===row.region);
+   const previous=archived||row;
+   assert.ok(!html.includes('<p>'+esc(previous.pickup)+'</p>')&&!html.includes('<p>'+esc(previous.handover)+'</p>'),row.keyword+' historical duplicate paragraphs must not render');
+   if(archived){assert(!localityEvidenceGuide.targets.has(row.kind+'|'+row.region));assert.equal(row.bookingBody.pickup,row.pickup);assert.equal(row.bookingBody.handover,row.handover);}
    assert.ok(html.includes('주소 확인 및 예약 조건')&&html.includes('지역 선택 및 운행자료'),row.keyword);
   }else if(!row.bookingBody) assert.ok(html.includes(esc(row.pickup))&&html.includes(esc(row.handover)),row.keyword);
   if(row.bookingBody){
