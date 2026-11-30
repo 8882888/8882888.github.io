@@ -232,7 +232,18 @@ for(const ref of archiveRefs){
 // references separate from archive/blog evidence. This supports targeted editorial work.
 const publicLocalities=JSON.parse(fs.readFileSync(path.join(dir,'locality-source-evidence-20261127.json'),'utf8'));
 const publicAddresses=JSON.parse(fs.readFileSync(path.join(dir,'locality-address-references-20261127.json'),'utf8'));
-const {hasCuratedLocalGuide}=(await import('../lib/locality-evidence-guide-20261127.cjs')).default;
+const {hasCuratedLocalGuide,reviewTargets}=(await import('../lib/locality-evidence-guide-20261127.cjs')).default;
+const publishedRows=rows.map(row=>row.bookingBody?{...row,...row.bookingBody}:row);
+const publishedIssues=reviewTargets(publishedRows);
+const publishedBodyAudit={
+ total:publishedRows.length,
+ rewritten:rows.filter(row=>row.bookingBody).length,
+ passed:publishedRows.length-publishedIssues.size,
+ needsReview:publishedIssues.size
+};
+output.publishedBodyAudit=publishedBodyAudit;
+console.log('PUBLISHED_REGIONAL_BODY_AUDIT',JSON.stringify(publishedBodyAudit));
+
 const parkingReference='https://bridge.inu.ac.kr/dataset/national_parking-lot-information-standard-data/resource/c30b9f63-f048-4b1c-a650-3c7fd5ccf0d9';
 function publicLocationCandidates(region){
  const data=publicLocalities[region]||{},address=publicAddresses[region],refs=[];
@@ -394,7 +405,8 @@ const columns=['reviewPriority','score','kind','region','keyword','focus','sourc
 fs.writeFileSync('ai-index-quality-review.csv',columns.join(',')+'\n'+candidates.map(row=>columns.map(k=>csvCell(k==='issues'?row.issues.join('; '):row[k])).join(',')).join('\n')+'\n');
 let md='# AI-assisted index quality review — source evidence triage\n\n';
 md+='- Source entries checked: **'+judged.length+'**; distinct region/service pairs: **'+uniqueSourceRows+'**\n';
-md+='- Needs human editorial review: **'+output.totals.needsReview+'**; clean by this limited rubric: **'+output.totals.fullyPassing+'**\n';
+md+='- 현재 발행 본문 '+publishedBodyAudit.total+'건 중 점검 통과 '+publishedBodyAudit.passed+'건, 보완 '+publishedBodyAudit.needsReview+'건 (기존 원본 중 본문 교체 '+publishedBodyAudit.rewritten+'건)\n';
+md+='- Previous source-copy fields needing human editorial review: **'+output.totals.needsReview+'**; clean by this limited rubric: **'+output.totals.fullyPassing+'**\n';
 md+='- **Naver indexed count: not connected / not measured.** Never use candidate or sitemap totals as indexed counts.\n';
 md+='- Evidence tiers (not Search Advisor verdicts): '+Object.entries(evidenceCounts).map(([name,count])=>name+': '+count.total+' total / '+count.needsReview+' needs review').join('; ')+'\n';
 md+='- Read-only ranking by missing local value, duplicate text, and high-priority service areas; no AI-generated pages, no fabricated rides, no automatic submissions.\n\n';
