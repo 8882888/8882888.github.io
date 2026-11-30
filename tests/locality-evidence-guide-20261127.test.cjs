@@ -671,3 +671,20 @@ test('Published regional booking intents separate vehicle inspections, airport h
   assert.equal(intentGuide(row)[0],expected,keyword);
  }
 });
+
+test('Local pickup answers cite their location and appear once in regional HTML',()=>{
+ const {bookingPlace}=require('../lib/locality-source-evidence.cjs');
+ const counts={daeri:0,taksong:0};
+ for(const plan of g.plans.values()){
+  const {region,info}=plan;
+  const html=g.render(region,info.kind);
+  const answers=[...html.matchAll(/<section class="locality-pickup-answer">([\s\S]*?)<\/section>/g)];
+  const place=bookingPlace(region.full_name);
+  assert.equal(answers.length,place?1:0,region.full_name);
+  if(!place)continue;
+  assert.ok(answers[0][1].includes(region.full_name)&&answers[0][1].includes(place));
+  assert.ok(answers[0][1].includes('<a href="https://'));
+  counts[info.kind]++;
+ }
+ console.log('CITED_PICKUP_ANSWERS',JSON.stringify(counts));
+});
