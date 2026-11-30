@@ -235,7 +235,7 @@ console.log('PASS: published bookingBody changes and explicit evidence sitemap U
 
 const {reviewedLocalityTargets,extendReviewedLocalities,reviewedLocalityFeedUrls,assertReviewedLocalityBody}=require('../scripts/indexnow-notify');
 const approvedLocalMap=extendReviewedLocalities(new Map(),owners);
-assert.equal(approvedLocalMap.size,19);
+assert.equal(approvedLocalMap.size,21);
 assert.throws(()=>extendReviewedLocalities(new Map(),{}),/owner changed/);
 const localityOld={},localityNew={};
 for(const [identity,route,file,id] of reviewedLocalityTargets){
@@ -251,7 +251,8 @@ for(const [identity,route,file,id] of reviewedLocalityTargets){
 const localityOptions={previousDocuments:localityOld,currentDocuments:localityNew,priorityHrefMap:approvedLocalMap};
 const four=reviewedLocalityTargets.map(x=>x[1]);
 assert.throws(()=>changedPaths(Object.keys(localityNew),'',localityOptions),/More than ten genuine changed URLs/);
-for(const group of [reviewedLocalityTargets.slice(0,10),reviewedLocalityTargets.slice(10)]){
+for(let offset=0;offset<reviewedLocalityTargets.length;offset+=10){
+ const group=reviewedLocalityTargets.slice(offset,offset+10);
  const earlier={...localityNew};
  for(const file of new Set(group.map(x=>x[2]))){
   const ids=new Set(group.filter(x=>x[2]===file).map(x=>x[3]));
@@ -267,7 +268,7 @@ for(const feed of ['/sitemap-daeri.xml','/sitemap-taksong.xml','/sitemap-localit
  assert.throws(()=>reviewedLocalityFeedUrls(four,owners,feed,'<urlset/>'),/missing from live sitemap/);
  assert.throws(()=>reviewedLocalityFeedUrls(four,owners,feed,xml.replace('</urlset>','<url><loc>'+expected[0]+'</loc></url></urlset>')),/duplicate/);
 }
-console.log('PASS: nineteen individually reviewed non-priority locality mappings, bounded per revision, unchanged and off-sitemap candidates excluded, current booking body verified');
+console.log('PASS: twenty-one individually reviewed non-priority locality mappings, bounded per revision, unchanged and off-sitemap candidates excluded, current booking body verified');
 
 // Revision 110: exactly three changed booking bodies; unchanged siblings excluded.
 const revision110File='data/naver-regional-focus-next-50.json';
@@ -277,3 +278,11 @@ const revision110Before={...revision110Current,priority:revision110Current.prior
 assert.deepEqual(changedPaths([revision110File],'',{previousDocuments:{[revision110File]:revision110Before},currentDocuments:{[revision110File]:revision110Current},priorityHrefMap:approvedLocalMap}).sort(),['/daeri/busan/sasang-gu/','/taksong/busan/dong-gu/','/taksong/busan/nam-gu/']);
 for(const row of revision110Current.priority.filter(r=>revision110Ids.has(r.id))){assert.equal(row.bookingBody.pickup,row.pickup);assert.equal(row.bookingBody.handover,row.handover);assert.ok(row.pickup.includes(row.region));}
 console.log('PASS: revision 110 exact three sitemap-owned body changes');
+
+// Revision 111: five source edits but only two registered canonical targets.
+const revision111Files=['data/naver-regional-focus-seventh-100.json','data/naver-regional-focus-fourth-50.json'];
+const revision111Ids=new Set([410,456,460,188,189]);
+const revision111Current=Object.fromEntries(revision111Files.map(f=>[f,require('../'+f)]));
+const revision111Before=Object.fromEntries(revision111Files.map(f=>[f,{...revision111Current[f],priority:revision111Current[f].priority.map(row=>revision111Ids.has(row.id)?{...row,bookingBody:{...row.bookingBody,pickup:'previous copy'}}:row)}]));
+assert.deepEqual(changedPaths(revision111Files,'',{previousDocuments:revision111Before,currentDocuments:revision111Current,priorityHrefMap:approvedLocalMap}).sort(),['/daeri/daegu/jung-gu/','/daeri/daegu/nam-gu/']);
+for(const f of revision111Files)for(const row of revision111Current[f].priority.filter(r=>revision111Ids.has(r.id))){assert.equal(row.bookingBody.pickup,row.pickup);assert.equal(row.bookingBody.handover,row.handover);assert.ok(row.pickup.includes(row.region));}
