@@ -30,31 +30,55 @@ const reviewedLocalityTargets=Object.freeze([
     "daeri|부산광역시 금정구 부곡동",
     "/daeri/busan/geumjeong-gu/bugok-dong/",
     "data/naver-regional-focus-thirteenth-daeri-100.json",
-    1217
+    1217,
+    "/sitemap-daeri.xml"
   ],
   [
     "daeri|대구광역시 달서구 호산동",
     "/daeri/daegu/dalseo-gu/hosan-dong/",
     "data/naver-regional-focus-thirteenth-daeri-100.json",
-    1220
+    1220,
+    "/sitemap-daeri.xml"
   ],
   [
     "taksong|부산광역시 강서구 범방동",
     "/taksong/busan/gangseo-gu/beombang-dong/",
     "data/naver-regional-focus-fourteenth-taksong-100.json",
-    1314
+    1314,
+    "/sitemap-taksong.xml"
   ],
   [
     "taksong|대구광역시 달서구 월성동",
     "/taksong/daegu/dalseo-gu/wolseong-dong/",
     "data/naver-regional-focus-tenth-100.json",
-    713
+    713,
+    "/sitemap-taksong.xml"
+  ],
+  [
+    "daeri|부산광역시 강서구",
+    "/daeri/busan/gangseo-gu/",
+    "data/naver-regional-focus-fourth-50.json",
+    181,
+    "/sitemap-daeri.xml"
+  ],
+  [
+    "daeri|부산광역시 수영구",
+    "/daeri/busan/suyeong-gu/",
+    "data/naver-regional-focus-fourth-50.json",
+    182,
+    "/sitemap-localities-district.xml"
+  ],
+  [
+    "daeri|부산광역시 사하구",
+    "/daeri/busan/saha-gu/",
+    "data/naver-regional-focus-fourth-50.json",
+    183,
+    "/sitemap-localities-district.xml"
   ]
 ]);
 function extendReviewedLocalities(map,owners){
- for(const [identity,route] of reviewedLocalityTargets){
-  const kind=identity.split('|')[0];
-  if(owners[route]!=='/sitemap-'+kind+'.xml')throw Error('Reviewed locality owner changed: '+route);
+ for(const [identity,route,,,owner] of reviewedLocalityTargets){
+  if(owners[route]!==owner)throw Error('Reviewed locality owner changed: '+route);
   if(map.has(identity)&&map.get(identity)!==route)throw Error('Conflicting reviewed locality canonical: '+identity);
   map.set(identity,route);
  }
@@ -63,7 +87,7 @@ function extendReviewedLocalities(map,owners){
 function reviewedLocalityFeedUrls(targets,owners,feed,xml){
  const selected=reviewedLocalityTargets.filter(([,route])=>targets.includes(route)&&owners[route]===feed);
  if(!selected.length)return [];
- if(!['/sitemap-daeri.xml','/sitemap-taksong.xml'].includes(feed)||!/<urlset\b/i.test(xml))throw Error('Invalid reviewed locality sitemap');
+ if(!['/sitemap-daeri.xml','/sitemap-taksong.xml','/sitemap-localities-district.xml'].includes(feed)||!/<urlset\b/i.test(xml))throw Error('Invalid reviewed locality sitemap');
  const urls=[...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>new URL(m[1]).href);
  if(new Set(urls).size!==urls.length||urls.some(url=>{const u=new URL(url);return u.origin!=='https://jeongukdaeri.kr'||u.search||u.hash;}))throw Error('Invalid or duplicate reviewed locality sitemap URL');
  return selected.map(([,route])=>{
@@ -406,7 +430,7 @@ async function main(){
  }
  if(!manual.trim()){
   const owners=require('../data/sitemap-url-owners.json');
-  for(const feed of ['/sitemap-daeri.xml','/sitemap-taksong.xml']){
+  for(const feed of ['/sitemap-daeri.xml','/sitemap-taksong.xml','/sitemap-localities-district.xml']){
    if(!reviewedLocalityTargets.some(([,route])=>targets.includes(route)&&owners[route]===feed))continue;
    const response=await get(feed);
    if(response.status!==200)throw Error('Reviewed locality sitemap HTTP '+response.status);
