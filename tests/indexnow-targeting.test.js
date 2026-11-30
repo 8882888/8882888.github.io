@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-const {changedPaths,priorityPaths,blogHashtagPaths,sitemapWindow,batchUrls,notificationRequest}=require('../scripts/indexnow-notify');
+const {changedPaths,priorityPaths,blogHashtagPaths,sitemapWindow,batchUrls,notificationRequest,manualEvidenceUrls}=require('../scripts/indexnow-notify');
 assert(sitemapWindow.focusCount>=2900,'All curated locality SEO guides must be included in priority sitemap size guard');
 assert.equal(sitemapWindow.maximumCount,sitemapWindow.focusCount+500,'IndexNow ceiling must scale with the guide count');
 assert(sitemapWindow.minimumCount<=sitemapWindow.focusCount,'Curated priority entries must fit within the overall regional focus');
@@ -206,3 +206,20 @@ assert(notifier.includes("mainResponse=await get('/sitemap.xml')"));
 assert(notifier.includes('normalizedUrls.includes(nightUrl)'));
 assert(notifier.includes('return new Set([...normalizedUrls,...publishedUrls,nightUrl])'));
 console.log('PASS: exact changed daytime, long-distance and overnight service HTML URLs; existing sitemap and live canonical checks retained');
+
+// The visible 92nd-revision bookingBody is part of the changed source, not just legacy copy.
+const bodyFile='data/naver-regional-focus-test-booking-body.json';
+const bodyOld={priority:[{kind:'daeri',region:'강원특별자치도 원주시',bookingBody:{topic:'old',pickup:'old',handover:'same'}},{kind:'daeri',region:'미확인지역',bookingBody:{topic:'old'}}]};
+const bodyNew={priority:bodyOld.priority.map(row=>({...row,bookingBody:{...row.bookingBody,topic:'new'}}))};
+assert.deepEqual(changedPaths([bodyFile],'',{previousDocuments:{[bodyFile]:bodyOld},currentDocuments:{[bodyFile]:bodyNew},priorityHrefMap:liveMap}),['/daeri/gangwon/wonju-si/']);
+assert.deepEqual(changedPaths([bodyFile],'',{previousDocuments:{[bodyFile]:bodyNew},currentDocuments:{[bodyFile]:bodyNew},priorityHrefMap:liveMap}),[]);
+const citedPath='/daeri/seoul/yeongdeungpo-gu/dorim-dong/',citedUrl='https://jeongukdaeri.kr'+citedPath;
+assert.equal(owners[citedPath],'/sitemap-locality-evidence.xml');
+const citedXml='<urlset><url><loc>'+citedUrl+'</loc></url></urlset>';
+assert.deepEqual(manualEvidenceUrls([citedPath,'/unreviewed/'],owners,citedXml),[citedUrl]);
+assert.deepEqual(manualEvidenceUrls(['/unreviewed/'],owners,citedXml),[]);
+assert.throws(()=>manualEvidenceUrls([citedPath],owners,'<urlset/>'),/missing from live sitemap/);
+assert.throws(()=>manualEvidenceUrls([citedPath],owners,citedXml.replace('</urlset>','<url><loc>'+citedUrl+'</loc></url></urlset>')),/duplicate/);
+assert.throws(()=>manualEvidenceUrls([citedPath],owners,citedXml.replace('jeongukdaeri.kr','other.example')),/Invalid or duplicate/);
+assert.throws(()=>manualEvidenceUrls(Array(11).fill(citedPath),owners,citedXml),/Only ten/);
+console.log('PASS: published bookingBody changes and explicit evidence sitemap URL selection; no automatic blanket submission');

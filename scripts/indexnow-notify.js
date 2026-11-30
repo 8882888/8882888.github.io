@@ -172,7 +172,7 @@ function changedPaths(files,manual='',options={}){
  if(changedCuratedFiles.length){
   const hrefMap=options.priorityHrefMap;
   if(!(hrefMap instanceof Map))throw Error('Live published priority URL lookup is required for curated regional source changes');
-  const editorial=entry=>JSON.stringify([entry.topic,entry.pickup,entry.handover,entry.related]);
+  const editorial=entry=>JSON.stringify([entry.topic,entry.pickup,entry.handover,entry.related,entry.bookingBody?.topic,entry.bookingBody?.pickup,entry.bookingBody?.handover]);
   for(const filename of changedCuratedFiles){
    const before=getSnapshot(filename,'before'),after=getSnapshot(filename,'after');
    if(!Array.isArray(before.priority)||!Array.isArray(after.priority))
@@ -284,6 +284,22 @@ async function verify(){
  console.log('Verified '+urls.length+' priority URLs, '+publishedUrls.length+' saved case URLs and IndexNow key at '+base.origin);
  return new Set([...normalizedUrls,...publishedUrls,nightUrl]);
 }
+// Explicit, bounded manual notifications may also target the existing evidence
+// sitemap. Never submit the entire feed or accept a source-only/noindex route.
+function manualEvidenceUrls(targets,owners,xml){
+ const feed='/sitemap-locality-evidence.xml';
+ const selected=targets.filter(route=>owners[route]===feed);
+ if(!selected.length)return [];
+ if(targets.length>10)throw Error('Only ten intentional IndexNow URLs per request');
+ if(!/<urlset\b/i.test(xml))throw Error('Invalid locality evidence sitemap');
+ const urls=[...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>new URL(m[1]).href);
+ if(new Set(urls).size!==urls.length||urls.some(url=>!/^https:\/\/jeongukdaeri\.kr\/(?:daeri|taksong)\/[a-z0-9-]+(?:\/[a-z0-9-]+)*\/$/.test(url)))throw Error('Invalid or duplicate locality evidence sitemap URL');
+ return selected.map(route=>{
+  const canonical=new URL(route,'https://jeongukdaeri.kr').href;
+  if(!urls.includes(canonical))throw Error('Manual evidence URL missing from live sitemap: '+canonical);
+  return canonical;
+ });
+}
 async function main(){
  // Dry-run is a read-only sitemap/key health test. It must not require HEAD^:
  // scheduled workflow checkouts and pull request merges may be shallow.
@@ -319,6 +335,14 @@ async function main(){
   }
  }
  if(dryRun){console.log('Dry run: target paths '+targets.join(', ')+'; no IndexNow submission');return}
+ if(manual.trim()){
+  const owners=require('../data/sitemap-url-owners.json');
+  if(targets.some(route=>owners[route]==='/sitemap-locality-evidence.xml')){
+   const response=await get('/sitemap-locality-evidence.xml');
+   if(response.status!==200)throw Error('Locality evidence sitemap HTTP '+response.status);
+   for(const url of manualEvidenceUrls(targets,owners,await response.text()))accepted.add(url);
+  }
+ }
  const urls=targets.map(route=>new URL(route,'https://jeongukdaeri.kr').href);
  for(const url of urls){
   if(!accepted.has(url))throw Error('Changed URL not in verified published or curated sitemap: '+url);
@@ -350,4 +374,4 @@ async function main(){
  console.log('Submission acknowledgement only; '+urls.length+' URLs sent in '+batches.length+' batches. Real crawler requests, URL indexing and ranking are unconfirmed.');
 }
 if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1});
-module.exports={priorityPaths,blogHashtagPaths,changedPaths,filesInRevision,verify,batchUrls,notificationRequest,sitemapWindow:{focusCount,sparseVillageAllowance,minimumCount,maximumCount,requiredPaths}};
+module.exports={priorityPaths,blogHashtagPaths,changedPaths,filesInRevision,verify,batchUrls,notificationRequest,manualEvidenceUrls,sitemapWindow:{focusCount,sparseVillageAllowance,minimumCount,maximumCount,requiredPaths}};
