@@ -155,6 +155,7 @@ jobs:
           python3 -m py_compile tools/build_compact_pages_backup.py tests/test_compact_pages_backup.py
           python3 tests/test_compact_pages_backup.py
           node --test tests/retired-pages-workflow-20261127.test.cjs
+          node --test tests/corporate-local-discovery-20261130.test.cjs
       - name: Check JavaScript syntax
         run: |
           node --check server.js
