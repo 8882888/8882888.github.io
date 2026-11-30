@@ -9,9 +9,9 @@ const source=fs.readFileSync(path.join(root,'server.js'),'utf8');
 const g=create({rows,regions,servicePath:(r,k)=>'/'+k+'/'+r.slug+'/',esc:s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')});
 test('complete exact existing backlog, not an arbitrary top-N or blanket index expansion',()=>{
  assert.equal(rows.length,2900);
- assert.equal(g.targets.size,1647,'verified current source backlog after 216 source-reviewed rewrites');
+ assert.equal(g.targets.size,1641,'verified current source backlog after 222 source-reviewed rewrites');
  const originalRows=require('../data/locality-remediation-originals-20261128.json');
- assert.equal(originalRows.length,216);
+ assert.equal(originalRows.length,222);
  for(const row of originalRows){const k=row.kind+'|'+row.region;assert(!g.targets.has(k));assert(g.evidenceKeys.has(k));assert(!g.suppressed.has(k));assert(rows.find(x=>x.kind+'|'+x.region===k)?.localEvidenceReviewed);}
  assert.ok(g.duplicates.size<=636,'twelve additional source-reviewed rows must leave the duplicate cohort');
  assert.equal(g.evidenceKeys.size,858);
