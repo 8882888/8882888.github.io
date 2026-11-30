@@ -326,6 +326,27 @@ const reviewedLocalityTargets=Object.freeze([
     "data/naver-regional-focus-twentieth-daeri-100.json",
     2621,
     "/sitemap-daeri.xml"
+  ],
+  [
+    "daeri|대구광역시 군위군 군위읍",
+    "/daeri/daegu/gunwi-gun/gunwi-eup/",
+    "data/naver-regional-focus-eighteenth-daeri-100.json",
+    2209,
+    "/sitemap-daeri.xml"
+  ],
+  [
+    "taksong|대구광역시 군위군 군위읍",
+    "/taksong/daegu/gunwi-gun/gunwi-eup/",
+    "data/naver-regional-focus-eighteenth-taksong-100.json",
+    2109,
+    "/sitemap-taksong.xml"
+  ],
+  [
+    "taksong|서울특별시 강남구 삼성동",
+    "/taksong/seoul/gangnam-gu/samseong-dong/",
+    "data/naver-regional-focus-eighth-100.json",
+    501,
+    "/sitemap-taksong.xml"
   ]
 ]);
 function extendReviewedLocalities(map,owners){
