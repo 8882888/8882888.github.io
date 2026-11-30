@@ -107,6 +107,11 @@ test('first twenty duplicate pages contain distinct source-backed local booking 
    if(['부산광역시 남구 용당동','경기도 이천시 부발읍'].includes(name)){
     assert(!g.targets.has(kind+'|'+name));
     assert(g.evidenceKeys.has(kind+'|'+name));
+   }else if(name==='대구광역시 서구 내당동'&&kind==='daeri'){
+    const archived=require('../data/locality-remediation-baseline-116.json').find(row=>row.region===name&&row.kind===kind);
+    assert(archived,'exact prior source retained');
+    assert(!g.targets.has(kind+'|'+name),'rewritten source passes current editorial rules');
+    assert(g.evidenceKeys.has(kind+'|'+name),'historical source evidence retained');
    }else assert(g.targets.has(kind+'|'+name));
    const html=g.render(region,kind);
    const match=html.match(/지역별 차량 위치와 이용 조건<\/h4><p>(.*?)<\/p>/);
