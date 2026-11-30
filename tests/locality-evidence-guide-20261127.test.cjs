@@ -683,7 +683,14 @@ test('Local pickup answers cite their location and appear once in regional HTML'
   assert.equal(answers.length,place?1:0,region.full_name);
   if(!place)continue;
   assert.ok(answers[0][1].includes(region.full_name)&&answers[0][1].includes(place));
-  assert.ok(answers[0][1].includes('<a href="https://'));
+  const data=require('../data/locality-source-evidence-20261127.json')[region.full_name]||{};
+  const parking=data.parking?.find(p=>p.name&&(p.area===region.full_name||p.area?.startsWith(region.full_name+' ')));
+  const bus=!parking&&data.bus?.name&&data.bus.area===region.full_name?data.bus:null;
+  const area=parking?.area||bus?.area||region.full_name;
+  assert.ok(answers[0][1].includes('href="https://map.naver.com/p/search/'+encodeURIComponent(area+' '+place)+'"'),region.full_name);
+  assert.ok(answers[0][1].includes(parking?'주차 구역':bus?'정차가 허용되는 실제 차량 위치':require('../data/locality-address-references-20261127.json')[region.full_name]?.type==='도로'?'건물번호':'실제 차량'),region.full_name);
+  assert.ok(answers[0][1].includes(parking?'주차장 위치 자료':bus?'정류장 위치 자료':'주소·시설 위치 자료'),region.full_name);
+  if(info.kind==='taksong')assert.ok(answers[0][1].includes('수령 주소와 시각'),region.full_name);
   counts[info.kind]++;
  }
  assert.deepEqual(counts,{daeri:418,taksong:399});
