@@ -483,7 +483,7 @@ test('all 2900 source guides render exact administrative region searches and cor
   if(localityEvidenceGuide.evidenceKeys.has(row.kind+'|'+row.region))assert.ok(html.includes('class="locality-batch-evidence"'),row.keyword+' preserved evidence');
   if(localityEvidenceGuide.suppressed.has(row.kind+'|'+row.region)){
    assert.ok(html.includes('class="locality-batch-evidence"'),row.keyword);
-   const archived=[...require('../data/locality-remediation-baseline-104-113-a.json'),...require('../data/locality-remediation-baseline-104-113-b.json'),...require('../data/locality-remediation-baseline-114.json'),...require('../data/locality-remediation-baseline-115.json')].find(x=>x.kind===row.kind&&x.region===row.region);
+   const archived=[...require('../data/locality-remediation-baseline-104-113-a.json'),...require('../data/locality-remediation-baseline-104-113-b.json'),...require('../data/locality-remediation-baseline-114.json'),...require('../data/locality-remediation-baseline-115.json'),...require('../data/locality-remediation-baseline-116.json')].find(x=>x.kind===row.kind&&x.region===row.region);
    const previous=archived||row;
    assert.ok(!html.includes('<p>'+esc(previous.pickup)+'</p>')&&!html.includes('<p>'+esc(previous.handover)+'</p>'),row.keyword+' historical duplicate paragraphs must not render');
    if(archived){assert(!localityEvidenceGuide.targets.has(row.kind+'|'+row.region));assert.equal(row.bookingBody.pickup,row.pickup);assert.equal(row.bookingBody.handover,row.handover);}
