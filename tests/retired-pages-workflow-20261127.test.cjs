@@ -8,7 +8,13 @@ test('retired Pages workflow is read-only and contains no publish steps or write
  assert.doesNotMatch(source,/actions\/(?:configure-pages|deploy-pages|upload-pages-artifact)@/);
  assert.doesNotMatch(source,/\b(?:pages|id-token|contents):\s*write\b/);
  assert.match(source,/contents: read/);
- assert.match(source,/\.has_pages/);
- assert.match(source,/https:\/\/8882888\.github\.io\//);
+ assert.match(source,/pages: read/);
+ assert.match(source,/push:\s*\n\s*branches: \[main\]/);
+ assert.match(source,/\.build_type/);
+ assert.match(source,/\[ "\$mode" != workflow \]/);
+ assert.match(source,/https:\/\/8882888\.github\.io\$route/);
+ assert.match(source,/\[ "\$status" != 404 \] && \[ "\$status" != 410 \]/);
+ assert.match(source,/https:\/\/jeongukdaeri\.kr\//);
+ assert.match(source,/\[ "\$official" != 200 \]/);
  assert.match(source,/exit 1/);
 });
