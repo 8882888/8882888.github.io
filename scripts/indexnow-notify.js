@@ -137,6 +137,27 @@ const reviewedLocalityTargets=Object.freeze([
     "data/naver-regional-focus-fourth-50.json",
     187,
     "/sitemap-daeri.xml"
+  ],
+  [
+    "taksong|부산광역시 남구",
+    "/taksong/busan/nam-gu/",
+    "data/naver-regional-focus-next-50.json",
+    52,
+    "/sitemap-verified-regions.xml"
+  ],
+  [
+    "taksong|부산광역시 동구",
+    "/taksong/busan/dong-gu/",
+    "data/naver-regional-focus-next-50.json",
+    54,
+    "/sitemap-taksong.xml"
+  ],
+  [
+    "daeri|부산광역시 사상구",
+    "/daeri/busan/sasang-gu/",
+    "data/naver-regional-focus-next-50.json",
+    84,
+    "/sitemap-daeri.xml"
   ]
 ]);
 function extendReviewedLocalities(map,owners){
