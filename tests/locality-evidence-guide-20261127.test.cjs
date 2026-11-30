@@ -678,7 +678,7 @@ test('Local pickup answers cite their location and appear once in regional HTML'
  for(const plan of g.plans.values()){
   const {region,info}=plan;
   const html=g.render(region,info.kind);
-  const answers=[...html.matchAll(/<section class="locality-pickup-answer">([\s\S]*?)<\/section>/g)];
+  const answers=[...html.matchAll(/<div class="locality-pickup-answer">([\s\S]*?)<\/div>/g)];
   const place=bookingPlace(region.full_name);
   assert.equal(answers.length,place?1:0,region.full_name);
   if(!place)continue;
