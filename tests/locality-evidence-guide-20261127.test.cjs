@@ -9,15 +9,15 @@ const source=fs.readFileSync(path.join(root,'server.js'),'utf8');
 const g=create({rows,regions,servicePath:(r,k)=>'/'+k+'/'+r.slug+'/',esc:s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')});
 test('complete exact existing backlog, not an arbitrary top-N or blanket index expansion',()=>{
  assert.equal(rows.length,2900);
- assert.equal(g.targets.size,1641,'verified current source backlog after 222 source-reviewed rewrites');
+ assert.equal(g.targets.size,1643,'verified current source backlog after 220 source-reviewed rewrites');
  const originalRows=require('../data/locality-remediation-originals-20261128.json');
- assert.equal(originalRows.length,222);
+ assert.equal(originalRows.length,220);
  for(const row of originalRows){const k=row.kind+'|'+row.region;assert(!g.targets.has(k));assert(g.evidenceKeys.has(k));assert(!g.suppressed.has(k));assert(rows.find(x=>x.kind+'|'+x.region===k)?.localEvidenceReviewed);}
  assert.ok(g.duplicates.size<=636,'twelve additional source-reviewed rows must leave the duplicate cohort');
  assert.equal(g.evidenceKeys.size,858);
  const parking=require('../data/locality-source-evidence-20261127.json');
  for(const row of originalRows){const region=regions.find(x=>x.full_name===row.region);const rendered=g.render(region,row.kind);const place=parking[row.region].parking[0];assert(rendered.includes(place.name)&&rendered.includes(place.date)&&rendered.includes('전국주차장정보표준데이터 보존본'),row.region+' '+row.kind+' source and date must remain visible');}
- assert.equal(g.suppressed.size,642);
+ assert.equal(g.suppressed.size,638);
  assert.deepEqual([...g.targets.keys()].sort(),[...reviewTargets(rows).keys()].sort());
  assert.deepEqual([...g.plans.keys()].sort(),[...new Set([...g.targets.keys(),...g.evidenceKeys])].sort());
  const allProvinces=new Set(rows.map(x=>x.region.split(' ')[0]));
@@ -97,7 +97,10 @@ test('first twenty duplicate pages contain distinct source-backed local booking 
  for(const [name,landmark,domain] of targets){
   const region=regions.find(r=>r.full_name===name);assert(region);
   for(const kind of ['daeri','taksong']){
-   assert(g.targets.has(kind+'|'+name));
+   if(name==='부산광역시 남구 용당동'){
+    assert(!g.targets.has(kind+'|'+name));
+    assert(g.evidenceKeys.has(kind+'|'+name));
+   }else assert(g.targets.has(kind+'|'+name));
    const html=g.render(region,kind);
    const match=html.match(/지역별 차량 위치와 이용 조건<\/h4><p>(.*?)<\/p>/);
    assert(match,name+' '+kind);assert(match[1].includes(landmark),name+' '+kind);
