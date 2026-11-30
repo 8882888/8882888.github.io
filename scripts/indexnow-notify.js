@@ -23,6 +23,64 @@ const changedServiceHtml=Object.freeze({
  'service/long-distance-taksong/index.html':'/service/long-distance-taksong/',
  'special/24-hour-service/index.html':'/special/24-hour-service/'
 });
+// Individually reviewed source-to-canonical mappings outside the priority hub.
+ // This is not a general sitemap allowlist. Keep unregistered candidates excluded.
+const reviewedLocalityTargets=Object.freeze([
+  [
+    "daeri|부산광역시 금정구 부곡동",
+    "/daeri/busan/geumjeong-gu/bugok-dong/",
+    "data/naver-regional-focus-thirteenth-daeri-100.json",
+    1217
+  ],
+  [
+    "daeri|대구광역시 달서구 호산동",
+    "/daeri/daegu/dalseo-gu/hosan-dong/",
+    "data/naver-regional-focus-thirteenth-daeri-100.json",
+    1220
+  ],
+  [
+    "taksong|부산광역시 강서구 범방동",
+    "/taksong/busan/gangseo-gu/beombang-dong/",
+    "data/naver-regional-focus-fourteenth-taksong-100.json",
+    1314
+  ],
+  [
+    "taksong|대구광역시 달서구 월성동",
+    "/taksong/daegu/dalseo-gu/wolseong-dong/",
+    "data/naver-regional-focus-tenth-100.json",
+    713
+  ]
+]);
+function extendReviewedLocalities(map,owners){
+ for(const [identity,route] of reviewedLocalityTargets){
+  const kind=identity.split('|')[0];
+  if(owners[route]!=='/sitemap-'+kind+'.xml')throw Error('Reviewed locality owner changed: '+route);
+  if(map.has(identity)&&map.get(identity)!==route)throw Error('Conflicting reviewed locality canonical: '+identity);
+  map.set(identity,route);
+ }
+ return map;
+}
+function reviewedLocalityFeedUrls(targets,owners,feed,xml){
+ const selected=reviewedLocalityTargets.filter(([,route])=>targets.includes(route)&&owners[route]===feed);
+ if(!selected.length)return [];
+ if(!['/sitemap-daeri.xml','/sitemap-taksong.xml'].includes(feed)||!/<urlset\b/i.test(xml))throw Error('Invalid reviewed locality sitemap');
+ const urls=[...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>new URL(m[1]).href);
+ if(new Set(urls).size!==urls.length||urls.some(url=>{const u=new URL(url);return u.origin!=='https://jeongukdaeri.kr'||u.search||u.hash;}))throw Error('Invalid or duplicate reviewed locality sitemap URL');
+ return selected.map(([,route])=>{
+  const canonical=new URL(route,'https://jeongukdaeri.kr').href;
+  if(!urls.includes(canonical))throw Error('Reviewed locality URL missing from live sitemap: '+canonical);
+  return canonical;
+ });
+}
+function assertReviewedLocalityBody(route,html,load){
+ const target=reviewedLocalityTargets.find(([,p])=>p===route);
+ if(!target)return;
+ const [identity,,file,id]=target;
+ const row=load(file).priority.find(x=>x.id===id&&x.kind+'|'+x.region===identity);
+ if(!row?.bookingBody?.pickup||!row.bookingBody.handover)throw Error('Missing reviewed booking body: '+route);
+ const escape=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+ for(const field of ['pickup','handover'])if(!html.includes(escape(row.bookingBody[field])))throw Error('Reviewed locality body not deployed: '+route+' '+field);
+}
 const fixedPriorityPaths=[
  '/', '/daeri/', '/taksong/', '/route-taksong/', '/설악산탁송/', '/지리산탁송/',
  '/special/cycling-trail-transport/', '/service/long-distance-taksong/', '/fare/',
@@ -325,7 +383,7 @@ async function main(){
     await pause(10000);
    }
   }
-  targets=changedPaths(files,manual,{priorityHrefMap:await livePriorityHrefMap()});
+  targets=changedPaths(files,manual,{priorityHrefMap:extendReviewedLocalities(await livePriorityHrefMap(),require('../data/sitemap-url-owners.json'))});
  }else targets=changedPaths(files,manual);
  if(!dryRun&&!targets.length){console.log('No genuinely modified published URLs; skipping repeat IndexNow submission');return}
  if(!accepted){
@@ -346,6 +404,15 @@ async function main(){
    for(const url of manualEvidenceUrls(targets,owners,await response.text()))accepted.add(url);
   }
  }
+ if(!manual.trim()){
+  const owners=require('../data/sitemap-url-owners.json');
+  for(const feed of ['/sitemap-daeri.xml','/sitemap-taksong.xml']){
+   if(!reviewedLocalityTargets.some(([,route])=>targets.includes(route)&&owners[route]===feed))continue;
+   const response=await get(feed);
+   if(response.status!==200)throw Error('Reviewed locality sitemap HTTP '+response.status);
+   for(const url of reviewedLocalityFeedUrls(targets,owners,feed,await response.text()))accepted.add(url);
+  }
+ }
  const urls=targets.map(route=>new URL(route,'https://jeongukdaeri.kr').href);
  for(const url of urls){
   if(!accepted.has(url))throw Error('Changed URL not in verified published or curated sitemap: '+url);
@@ -359,6 +426,10 @@ async function main(){
    await page.body?.cancel();throw Error('Page is X-Robots-Tag noindex: '+url);
   }
   const html=await page.text();
+  if(!manual.trim())assertReviewedLocalityBody(u.pathname,html,file=>{
+   const revision=process.env.INDEXNOW_DEPLOY_SHA;
+   return revision?JSON.parse(execFileSync('git',['show',revision+':'+file],{cwd:root,encoding:'utf8',timeout:10000})):require(path.join(root,file));
+  });
   const canonicals=[...html.matchAll(/<link\b[^>]*\brel=["']canonical["'][^>]*>/gi)].map(x=>x[0]);
   if(canonicals.length!==1||!canonicals[0].includes('href="'+url+'"')||
     /<meta\b[^>]*\bname=["']robots["'][^>]*\bcontent=["'][^"']*\bnoindex\b/i.test(html))
@@ -377,4 +448,4 @@ async function main(){
  console.log('Submission acknowledgement only; '+urls.length+' URLs sent in '+batches.length+' batches. Real crawler requests, URL indexing and ranking are unconfirmed.');
 }
 if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1});
-module.exports={priorityPaths,blogHashtagPaths,changedPaths,filesInRevision,verify,batchUrls,notificationRequest,manualEvidenceUrls,sitemapWindow:{focusCount,sparseVillageAllowance,minimumCount,maximumCount,requiredPaths}};
+module.exports={priorityPaths,blogHashtagPaths,changedPaths,filesInRevision,verify,batchUrls,notificationRequest,manualEvidenceUrls,reviewedLocalityTargets,extendReviewedLocalities,reviewedLocalityFeedUrls,assertReviewedLocalityBody,sitemapWindow:{focusCount,sparseVillageAllowance,minimumCount,maximumCount,requiredPaths}};

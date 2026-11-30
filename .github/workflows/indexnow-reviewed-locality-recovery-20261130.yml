@@ -1,0 +1,36 @@
+name: Recover four missed Naver locality notifications (2026-11-30)
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/indexnow-reviewed-locality-recovery-20261130.yml'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/indexnow-reviewed-locality-recovery-20261130.yml'
+permissions:
+  contents: read
+concurrency:
+  group: smart24-indexnow-priority
+  cancel-in-progress: false
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify four exact source changes without external submission
+        env:
+          INDEXNOW_DEPLOY_SHA: e7699b84ac27107fcaae704eb4f871250b971a3c
+        run: |
+          node tests/indexnow-targeting.test.js
+          node -e "const a=require('./scripts/indexnow-notify'); const m=a.extendReviewedLocalities(new Map(),require('./data/sitemap-url-owners.json'));const p=a.changedPaths(a.filesInRevision(),'',{priorityHrefMap:m});if(p.length!==4||p.some(x=>!Array.from(m.values()).includes(x)))throw Error('Expected exactly four reviewed locality changes');console.log(p.join(' '))"
+      - name: Submit previously deployed but missed changed pages once
+        if: github.event_name == 'push' && github.run_attempt == 1
+        env:
+          INDEXNOW_DEPLOY_SHA: e7699b84ac27107fcaae704eb4f871250b971a3c
+        run: node scripts/indexnow-notify.js
