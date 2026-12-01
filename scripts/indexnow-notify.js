@@ -515,6 +515,41 @@ const reviewedLocalityTargets=Object.freeze([
     "data/naver-regional-focus-eighth-100.json",
     552,
     "/sitemap-priority.xml"
+  ],
+  [
+    "taksong|대구광역시 남구 이천동",
+    "/taksong/daegu/nam-gu/icheon-dong/",
+    "data/naver-regional-focus-sixteenth-taksong-100.json",
+    1724,
+    "/sitemap-taksong.xml"
+  ],
+  [
+    "taksong|대구광역시 북구 검단동",
+    "/taksong/daegu/buk-gu/geomdan-dong/",
+    "data/naver-regional-focus-sixteenth-taksong-100.json",
+    1725,
+    "/sitemap-locality-evidence.xml"
+  ],
+  [
+    "daeri|대구광역시 북구 국우동",
+    "/daeri/daegu/buk-gu/guku-dong/",
+    "data/naver-regional-focus-twentieth-daeri-100.json",
+    2622,
+    "/sitemap-locality-evidence.xml"
+  ],
+  [
+    "daeri|서울특별시 서초구 양재동",
+    "/daeri/seoul/seocho-gu/yangjae-dong/",
+    "data/naver-regional-focus-eighth-100.json",
+    553,
+    "/sitemap-locality-evidence.xml"
+  ],
+  [
+    "daeri|서울특별시 송파구 문정동",
+    "/daeri/seoul/songpa-gu/munjeong-dong/",
+    "data/naver-regional-focus-eighth-100.json",
+    554,
+    "/sitemap-locality-evidence.xml"
   ]
 ]);
 function extendReviewedLocalities(map,owners){
