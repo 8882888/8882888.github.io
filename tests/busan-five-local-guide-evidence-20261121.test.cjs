@@ -848,6 +848,6 @@ test('159th same-locality Seoul guides distinguish passenger driving from unatte
   assert.notEqual(car.bookingBody.pickup,driver.bookingBody.pickup);
   assert.notEqual(car.bookingBody.handover,driver.bookingBody.handover);
   assert.match(car.handover,/수령/);assert.match(car.pickup,/키/);
-  assert.match(driver.handover,/귀가/);
+  assert.ok(driver.handover.includes({1102:'동승자 경유',1103:'중간 하차',1104:'동승 인원'}[id]),driver.keyword);
  }
 });
