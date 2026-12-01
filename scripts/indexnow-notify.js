@@ -641,6 +641,13 @@ const reviewedLocalityTargets=Object.freeze([
     "data/naver-regional-focus-fourteenth-daeri-100.json",
     1444,
     "/sitemap-locality-evidence.xml"
+  ],
+  [
+    "taksong|경기도 고양시 덕양구 지축동",
+    "/taksong/gyeonggi/goyang-si/deokyang-gu/jichuk-dong/",
+    "data/naver-regional-focus-fourteenth-taksong-100.json",
+    1345,
+    "/sitemap-taksong.xml"
   ]
 ]);
 function extendReviewedLocalities(map,owners){
