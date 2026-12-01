@@ -1237,3 +1237,13 @@ test('163rd five Gyeonggi and Gangwon taksong guides retain exact identities and
  }
  assert.equal(unique.pickup.size,5);assert.equal(unique.handover.size,5);
 });
+
+
+test('163rd main-target regression preserves exact booking distinctions after retarget',()=>{
+ const terms={"1145":"주차권 정산","1146":"운행 승인 범위","1147":"출고 대기","1152":"고객 이동 일정과 차량 인계 시간","1153":"통행료 포함 조건"};
+ for(const old of require('../data/locality-remediation-baseline-163.json')){
+  const row=rows.find(r=>r.id===old.id&&r.region===old.region&&r.kind===old.kind);
+  assert.ok(row,old.keyword);assert.equal(row.related,old.related);assert.notEqual(row.topic,old.topic);
+  assert.ok(row.handover.includes(terms[row.id]),row.keyword);
+ }
+});
