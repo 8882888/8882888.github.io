@@ -836,3 +836,18 @@ test('26 Gyeonggi twelfth-batch paired guides preserve locality identity and sep
  }
  for(const field of fields)assert.equal(seen[field].size,26);
 });
+
+
+test('159th same-locality Seoul guides distinguish passenger driving from unattended transfer',()=>{
+ const d=JSON.parse(fs.readFileSync(path.join(root,'data/naver-regional-focus-thirteenth-daeri-100.json'),'utf8')).priority;
+ const t=JSON.parse(fs.readFileSync(path.join(root,'data/naver-regional-focus-thirteenth-taksong-100.json'),'utf8')).priority;
+ for(const id of [1102,1103,1104]){
+  const car=t.find(r=>r.id===id),driver=d.find(r=>r.id===id+100);
+  assert.ok(car&&driver);assert.equal(car.region,driver.region);
+  assert.equal(car.kind,'taksong');assert.equal(driver.kind,'daeri');
+  assert.notEqual(car.bookingBody.pickup,driver.bookingBody.pickup);
+  assert.notEqual(car.bookingBody.handover,driver.bookingBody.handover);
+  assert.match(car.handover,/수령/);assert.match(car.pickup,/키/);
+  assert.match(driver.handover,/귀가/);
+ }
+});
