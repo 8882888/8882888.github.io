@@ -235,7 +235,7 @@ console.log('PASS: published bookingBody changes and explicit evidence sitemap U
 
 const {reviewedLocalityTargets,extendReviewedLocalities,reviewedLocalityFeedUrls,assertReviewedLocalityBody}=require('../scripts/indexnow-notify');
 const approvedLocalMap=extendReviewedLocalities(new Map(),owners);
-assert.equal(approvedLocalMap.size,87);
+assert.equal(approvedLocalMap.size,88);
 assert.throws(()=>extendReviewedLocalities(new Map(),{}),/owner changed/);
 const localityOld={},localityNew={};
 for(const [identity,route,file,id] of reviewedLocalityTargets){
@@ -268,7 +268,7 @@ for(const feed of ['/sitemap-daeri.xml','/sitemap-taksong.xml','/sitemap-localit
  assert.throws(()=>reviewedLocalityFeedUrls(four,owners,feed,'<urlset/>'),/missing from live sitemap/);
  assert.throws(()=>reviewedLocalityFeedUrls(four,owners,feed,xml.replace('</urlset>','<url><loc>'+expected[0]+'</loc></url></urlset>')),/duplicate/);
 }
-console.log('PASS: eighty-seven individually reviewed non-priority locality mappings, bounded per revision, unchanged and off-sitemap candidates excluded, current booking body verified');
+console.log('PASS: eighty-eight individually reviewed non-priority locality mappings, bounded per revision, unchanged and off-sitemap candidates excluded, current booking body verified');
 
 // Revision 110: exactly three changed booking bodies; unchanged siblings excluded.
 const revision110File='data/naver-regional-focus-next-50.json';
@@ -440,3 +440,10 @@ assert.deepEqual(changedPaths(revision121Files,'',{previousDocuments:revision121
  const revision134Current=Object.fromEntries(revision134Files.map(f=>[f,require('../'+f)]));
  const revision134Before=Object.fromEntries(revision134Files.map(f=>[f,{...revision134Current[f],priority:revision134Current[f].priority.map(row=>revision134Ids.has(row.id)?{...row,bookingBody:{...row.bookingBody,pickup:'previous copy'}}:row)}]));
  assert.deepEqual(changedPaths(revision134Files,'',{previousDocuments:revision134Before,currentDocuments:revision134Current,priorityHrefMap:approvedLocalMap}).sort(),['/daeri/chungnam/cheonan-si/seobuk-gu/dujeong-dong/','/daeri/daejeon/seo-gu/gwanjeo-dong/','/daeri/gyeonggi/paju-si/yadang-dong/']);
+
+ // Revision 135: only the existing reviewed Juyeop daeri sitemap route.
+ const revision135Files=['data/naver-regional-focus-fourteenth-daeri-100.json'];
+ const revision135Ids=new Set([1411,1413,1443,1444,1448]);
+ const revision135Current=Object.fromEntries(revision135Files.map(f=>[f,require('../'+f)]));
+ const revision135Before=Object.fromEntries(revision135Files.map(f=>[f,{...revision135Current[f],priority:revision135Current[f].priority.map(row=>revision135Ids.has(row.id)?{...row,bookingBody:{...row.bookingBody,pickup:'previous copy'}}:row)}]));
+ assert.deepEqual(changedPaths(revision135Files,'',{previousDocuments:revision135Before,currentDocuments:revision135Current,priorityHrefMap:approvedLocalMap}).sort(),['/daeri/gyeonggi/goyang-si/ilsanseo-gu/juyeop-dong/']);
