@@ -135,6 +135,11 @@ test('Real HTTP responds with updated metadata, single WebPage, distinct route p
   assert.ok(body.includes('반대 방향은 별도 견적 안내이며 실제 운행완료 사례가 아닙니다'));
   assert.ok(body.includes('전국 장거리대리운전 시외 구간 12개'));
   assert.ok(body.includes('https://open.kakao.com/o/sGV88r7h'));
+  assert.ok(body.includes('id="long-distance-evidence-149"'),'published daeri distance comparison');
+  const taksongResponse=await fetch(base+'/service/long-distance-taksong/',{signal:AbortSignal.timeout(24000)});assert.equal(taksongResponse.status,200);
+  const taksongBody=await taksongResponse.text();assert.ok(taksongBody.includes('id="long-distance-evidence-149"'));assert.ok(taksongBody.includes('data-evidence-case="193af2e40b8a462f"'));
+  const homepageResponse=await fetch(base+'/',{signal:AbortSignal.timeout(24000)});assert.equal(homepageResponse.status,200);
+  assert.ok((await homepageResponse.text()).includes('id="homepage-long-distance-compare-149"'));
   const docs=[...body.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)]
     .map(m=>JSON.parse(m[1]));
   const pageDocs=docs.flatMap(x=>x['@graph']||[x]).filter(x=>x['@type']==='WebPage');
@@ -380,4 +385,46 @@ test('Reviewed daytime locality titles are unique and existing source-backed sit
   assert.ok(server.includes(JSON.stringify('daeri|'+region)));
  }
  assert.ok(server.includes('focus50Info?.localEvidenceReviewed?reviewedLocalSearchMeta.get'));
+});
+
+
+test('149 competitive distance and fare comparison uses only published source rides and exact directional quote links',()=>{
+ const selected={"taksong":["193af2e40b8a462f","e917654b4d405f05","2b0892c7bc755d18","5336102b7cf7d713","5dcda9619c089f26","f5ad077067378770","59687012bae04558","701b04e772320224","d77c39e3c8db52db","de258b0fe199b05b","09d6b11b8b0dfd04","6541fc9545d57a7a","96477c64e57815e0"],"daeri":["9f6a6fabb533589c","6225eeb07a965904","8d8cbd67a78a1365"]};
+ const {identifier,loadPublishedCases}=require('../lib/published-case-feed');
+ const queue=JSON.parse(read('data/verified-ride-publication-queue.json'));
+ const published=new Map(loadPublishedCases(root).map(x=>[x.id,x]));
+ const owners=JSON.parse(read('data/sitemap-url-owners.json'));
+ for(const kind of ['taksong','daeri']){
+  const page=read('service/long-distance-'+kind+'/index.html');
+  const section=page.match(/<section id="long-distance-evidence-149"[^>]*>[\s\S]*?<\/section>/)?.[0]||'';
+  assert.ok(page.indexOf(section)>page.indexOf('<main>'));
+  const rows=[...section.matchAll(/<tr data-evidence-case="([a-f0-9]{16})">([\s\S]*?)<\/tr>/g)];
+  assert.deepEqual(rows.map(x=>x[1]),selected[kind]);
+  let totalKm=0,totalFare=0,lastDate='9999-99-99';const routes=new Set();
+  for(const [,id,body] of rows){
+   const r=queue.find(x=>identifier(x)===id&&x.service===kind&&x.verified===true&&x.status==='completed');
+   assert.ok(r&&r.recordedDistanceKm>=100,id);assert.equal(published.get(id)?.service,kind);
+   assert.equal(owners['/reviews/verified/'+id+'/'],'/sitemap-published.xml');
+   assert.ok(r.date<=lastDate);lastDate=r.date;
+   const route=r.departure+'|'+r.destination;assert.ok(!routes.has(route));routes.add(route);
+   for(const field of [r.date,r.departure,r.destination,r.fare,String(r.recordedDistanceKm)+'km'])assert.ok(body.includes(field),id+' '+field);
+   assert.ok(body.includes('href="/reviews/verified/'+id+'/"'));
+   assert.ok(body.includes(r.conditions?.includes('통행료 포함')?'통행료 포함</small>':'통행료 포함 여부 미기재'));
+   const links=[...body.matchAll(/href="(\/fare\/\?[^"]+)"/g)].map(m=>new URL(m[1].replaceAll('&amp;','&'),'https://jeongukdaeri.kr'));
+   assert.equal(links.length,2);
+   for(const [i,[from,to]] of [[r.departure,r.destination],[r.destination,r.departure]].entries()){
+    assert.equal(links[i].searchParams.get('service'),kind);assert.equal(links[i].searchParams.get('from'),from);assert.equal(links[i].searchParams.get('to'),to);
+   }
+   totalKm+=r.recordedDistanceKm;totalFare+=Number(r.fare.replace(/[^0-9]/g,''));
+  }
+  assert.ok(section.includes('표본 '+rows.length+'건 · 평균 기록거리 '+(totalKm/rows.length).toFixed(1)+'km · 평균 당시 요금 '+Math.round(totalFare/rows.length).toLocaleString('en-US')+'원'));
+  assert.ok(section.includes('전국 전체 평균이나 현재 확정요금이 아닙니다'));
+  assert.ok(section.includes('반대 방향 조회는 별도 예상 견적'));
+  assert.ok(page.includes('id="national-long-distance-records"'));
+  assert.equal((page.match(/rel="canonical"/g)||[]).length,1);
+ }
+ const home=read('index.html');const nav=home.match(/<nav id="homepage-long-distance-compare-149"[^>]*>[\s\S]*?<\/nav>/)?.[0]||'';
+ assert.ok(home.indexOf(nav)>home.indexOf('id="homepage-fare-form"'));
+ for(const kind of ['taksong','daeri'])assert.ok(nav.includes('href="/service/long-distance-'+kind+'/#long-distance-evidence-149"'));
+ assert.ok(home.includes('id="homepage-primary-services-20261106"'));
 });
