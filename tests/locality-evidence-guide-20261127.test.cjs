@@ -1067,3 +1067,14 @@ test('156th Gyeonggi guides preserve source identity and distinguish tourism, co
  }
  assert.equal(unique.pickup.size,5);assert.equal(unique.handover.size,5);
 });
+
+
+test('156th main-target regression retains tourism pickup and corporate receipt guidance',()=>{
+ for(const old of require('../data/locality-remediation-baseline-156.json')){
+  const row=rows.find(r=>r.id===old.id&&r.region===old.region&&r.kind===old.kind);
+  assert.ok(row,old.keyword);assert.notEqual(row.topic,old.topic);assert.equal(row.related,old.related);
+  if(row.region.endsWith('포곡읍')){assert.match(row.pickup,/에버랜드/);assert.match(row.handover,/관광 일정/);}
+  if(row.region.endsWith('심곡동'))assert.match(row.handover,/주차권 정산/);
+  if(row.region.endsWith('삼송동'))assert.match(row.handover,/회사 제출용 영수증/);
+ }
+});
