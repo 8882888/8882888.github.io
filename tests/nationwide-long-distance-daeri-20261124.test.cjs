@@ -138,6 +138,8 @@ test('Real HTTP responds with updated metadata, single WebPage, distinct route p
   assert.ok(body.includes('id="long-distance-evidence-149"'),'published daeri distance comparison');
   const taksongResponse=await fetch(base+'/service/long-distance-taksong/',{signal:AbortSignal.timeout(24000)});assert.equal(taksongResponse.status,200);
   const taksongBody=await taksongResponse.text();assert.ok(taksongBody.includes('id="long-distance-evidence-149"'));assert.ok(taksongBody.includes('data-evidence-case="193af2e40b8a462f"'));
+  assert.ok(taksongBody.includes('id="southeast-route-evidence-150"'));assert.ok(taksongBody.includes('data-southeast-case="a2a7e7fafde2f354"'));
+  assert.ok(body.includes('id="southeast-route-evidence-150"'));assert.ok(body.includes('data-southeast-case="b1fd02ada77c49f1"'));
   const homepageResponse=await fetch(base+'/',{signal:AbortSignal.timeout(24000)});assert.equal(homepageResponse.status,200);
   assert.ok((await homepageResponse.text()).includes('id="homepage-long-distance-compare-149"'));
   const docs=[...body.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)]
@@ -427,4 +429,37 @@ test('149 competitive distance and fare comparison uses only published source ri
  assert.ok(home.indexOf(nav)>home.indexOf('id="homepage-fare-form"'));
  for(const kind of ['taksong','daeri'])assert.ok(nav.includes('href="/service/long-distance-'+kind+'/#long-distance-evidence-149"'));
  assert.ok(home.includes('id="homepage-primary-services-20261106"'));
+});
+
+
+test('150 southeast service evidence preserves verified source facts and existing specialty destinations',()=>{
+ const selected={"taksong":["96477c64e57815e0","6541fc9545d57a7a","85a6adbba7a9f85e","a2a7e7fafde2f354","57e5dd2c00fb946a","9f38e3b618b768dc","6c92e219b9634855"],"daeri":["ec74a1e2713859f9","b1fd02ada77c49f1","293a95450dcb18e6","6225eeb07a965904","d09f9ce6526e3f85","df8a51b8d91f2c0a"]};
+ const {identifier,loadPublishedCases}=require('../lib/published-case-feed');
+ const records=[...JSON.parse(read('data/verified-ride-publication-queue.json')),...JSON.parse(read('data/public-reviewed-rides-202610.json'))];
+ const published=new Map(loadPublishedCases(root).map(x=>[x.id,x]));
+ const owners=JSON.parse(read('data/sitemap-url-owners.json'));
+ for(const kind of ['taksong','daeri']){
+  const page=read('service/long-distance-'+kind+'/index.html');
+  const block=page.match(/<section id="southeast-route-evidence-150"[^>]*>[\s\S]*?<\/section>/)?.[0]||'';
+  const rows=[...block.matchAll(/<article data-southeast-case="([a-f0-9]{16})"[^>]*>([\s\S]*?)<\/article>/g)];
+  assert.deepEqual(rows.map(x=>x[1]),selected[kind]);
+  assert.ok(block.includes('반대 방향은 별도 예상 견적이며 해당 방향 완료사례가 아닙니다'));
+  for(const [,id,body] of rows){
+   const r=records.find(x=>identifier(x)===id&&x.service===kind&&x.verified===true&&x.status==='completed');
+   assert.ok(r,id);assert.equal(published.get(id)?.service,kind);assert.equal(owners['/reviews/verified/'+id+'/'],'/sitemap-published.xml');
+   assert.match(r.departure+' '+r.destination,/부산|울산|경상남도|해운대/);
+   for(const v of [r.date,r.departure,r.destination,r.fare,Number.isFinite(r.recordedDistanceKm)?String(r.recordedDistanceKm)+'km':'기록거리 미기재'])assert.ok(body.includes(v),id+' '+v);
+   assert.ok(body.includes(r.conditions?.includes('통행료 포함')?'통행료 포함</small>':'통행료 포함 여부 미기재'));
+   const links=[...body.matchAll(/href="(\/fare\/\?[^"]+)"/g)].map(m=>new URL(m[1].replaceAll('&amp;','&'),'https://jeongukdaeri.kr'));
+   assert.equal(links.length,2);for(const [i,[from,to]] of [[r.departure,r.destination],[r.destination,r.departure]].entries()){
+    assert.equal(links[i].searchParams.get('service'),kind);assert.equal(links[i].searchParams.get('from'),from);assert.equal(links[i].searchParams.get('to'),to);
+   }
+  }
+  for(const url of {"taksong":[["부산","/taksong/busan/"],["해운대","/taksong/busan/haeundae-gu/"],["기장","/taksong/busan/gijang-gun/"],["울산","/taksong/ulsan/"],["경남","/taksong/gyeongnam/"],["창원","/taksong/gyeongnam/changwon-si/"],["진주","/taksong/gyeongnam/jinju-si/"]],"daeri":[["부산","/daeri/busan/"],["해운대","/daeri/busan/haeundae-gu/"],["기장","/daeri/busan/gijang-gun/"],["울산","/daeri/ulsan/"],["경남","/daeri/gyeongnam/"],["창원","/daeri/gyeongnam/changwon-si/"],["진주","/daeri/gyeongnam/jinju-si/"]]}[kind].map(x=>x[1])){assert.ok(owners[url]);assert.ok(block.includes('href="'+url+'"'));}
+  assert.ok(page.includes('id="long-distance-evidence-149"'));
+ }
+ const home=read('index.html');const card=home.match(/<article id="specialty-service-directory-150"[^>]*>[\s\S]*?<\/article>/)?.[0]||'';
+ for(const url of ["/service/heavy-truck-taksong/","/taksong/types/","/service/taksong-purpose/","/설악산탁송/","/지리산탁송/","/route-taksong/centers/","/special/national-cycling-tour/"]){assert.ok(owners[url]);assert.ok(card.includes('href="'+url+'"'));}
+ for(const kind of ['daeri','taksong'])assert.ok(card.includes('href="/service/long-distance-'+kind+'/#southeast-route-evidence-150"'));
+ assert.ok(home.includes('id="homepage-fare-form"')&&home.includes('id="homepage-long-distance-compare-149"'));
 });
