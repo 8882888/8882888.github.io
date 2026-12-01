@@ -3317,6 +3317,7 @@ function overnightDiscovery(html,route){
  const section='<section id="overnight-service-discovery-20261129"><h2>'+esc(region)+' 새벽·심야 장거리 이동 예약</h2><p>'+lead+' 상담 접수와 기사 배정은 다르며 즉시 배차를 보장하지 않습니다.</p><p><a href="/daeri/">24시간대리운전·24시대리 안내</a> · <a href="/service/long-distance-daeri/">새벽 장거리대리운전</a> · <a href="/special/24-hour-service/">24시탁송·새벽 차량탁송</a></p></section>';
  return html.includes('</main>')?html.replace('</main>',section+'</main>'):html.replace('</body>',section+'</body>');
 }
+let homepageGzip;
 function respond(res,status,body,type='text/html; charset=utf-8'){
  // Public conversion tracking works on every Cloudtype HTML route, not just
  // the homepage. Force HTML revalidation when the production version changes.
@@ -3492,15 +3493,24 @@ function respond(res,status,body,type='text/html; charset=utf-8'){
   const encoding=String(res.req?.headers['accept-encoding']||'');
   const acceptsGzip=/\bgzip\b/i.test(encoding)&&!/\bgzip\s*;\s*q=0(?:\.0*)?(?=\s*(?:,|$))/i.test(encoding);
   if(acceptsGzip){
+   const isHomepage=isHtml&&(res._smartPath==='/'||res._smartPath==='/index.html');
+   const sendGzip=packed=>{
+    headers['content-encoding']='gzip';
+    headers['content-length']=packed.length;
+    res.writeHead(status,headers);
+    res.end(packed);
+   };
+   if(isHomepage&&homepageGzip?.html===body)return sendGzip(homepageGzip.packed);
    const raw=Buffer.isBuffer(body)?body:Buffer.from(String(body),'utf8');
    if(raw.length>=4096){
-    return require('node:zlib').gzip(raw,{level:1},(error,packed)=>{
-     if(res.destroyed||res.writableEnded)return;
-     if(error){res.writeHead(status,headers);return res.end(raw)}
-     headers['content-encoding']='gzip';
-     headers['content-length']=packed.length;
-     res.writeHead(status,headers);
-     res.end(packed);
+    // Reuse the tighter homepage encoding only when the final HTML matches.
+    return require('node:zlib').gzip(raw,{level:isHomepage?6:1},(error,packed)=>{
+     if(error){
+      if(!res.destroyed&&!res.writableEnded){res.writeHead(status,headers);res.end(raw)}
+      return;
+     }
+     if(isHomepage)homepageGzip={html:body,packed};
+     if(!res.destroyed&&!res.writableEnded)sendGzip(packed);
     });
    }
   }
