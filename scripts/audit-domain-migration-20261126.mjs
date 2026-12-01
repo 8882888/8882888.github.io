@@ -15,7 +15,8 @@ export function legacyPageReferences(html,base=official){
  const links=new Set();
  const markup=String(html).replace(/<!--[^]*?-->/g,'').replace(/<script\b[^]*?<\/script\s*>/gi,'').replace(/<style\b[^]*?<\/style\s*>/gi,'');
  for(const match of markup.matchAll(/<(?:a|link)\b[^>]*>/gi)){
-  const href=attr(match[0],'href').trim().replace(/&amp;/g,'&');
+  const rawHref=match[0].match(/\s+href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+  const href=(rawHref?.[1]??rawHref?.[2]??rawHref?.[3]??'').trim().replace(/&amp;/g,'&');
   if(!href)continue;
   try{
    const url=new URL(href,base);
