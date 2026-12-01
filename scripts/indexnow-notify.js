@@ -679,13 +679,14 @@ function extendReviewedLocalities(map,owners){
  }
  return map;
 }
-function reviewedLocalityFeedUrls(targets,owners,feed,xml){
- const selected=reviewedLocalityTargets.filter(([,route])=>targets.includes(route)&&owners[route]===feed);
+function reviewedLocalityFeedUrls(targets,owners,feed,xml,changedSeoRoutes=[]){
+ const reviewedRoutes=new Set([...reviewedLocalityTargets.map(([,route])=>route),...changedSeoRoutes]);
+ const selected=targets.filter(route=>reviewedRoutes.has(route)&&owners[route]===feed);
  if(!selected.length)return [];
  if(!['/sitemap-daeri.xml','/sitemap-taksong.xml','/sitemap-localities-district.xml','/sitemap-verified-regions.xml','/sitemap-locality-evidence.xml'].includes(feed)||!/<urlset\b/i.test(xml))throw Error('Invalid reviewed locality sitemap');
  const urls=[...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>new URL(m[1]).href);
  if(new Set(urls).size!==urls.length||urls.some(url=>{const u=new URL(url);return u.origin!=='https://jeongukdaeri.kr'||u.search||u.hash;}))throw Error('Invalid or duplicate reviewed locality sitemap URL');
- return selected.map(([,route])=>{
+ return selected.map(route=>{
   const canonical=new URL(route,'https://jeongukdaeri.kr').href;
   if(!urls.includes(canonical))throw Error('Reviewed locality URL missing from live sitemap: '+canonical);
   return canonical;
@@ -1025,11 +1026,13 @@ async function main(){
  }
  if(!manual.trim()){
   const owners=require('../data/sitemap-url-owners.json');
+  const changedSeoRoutes=files.includes('data/seo-pages.json')?changedPaths(['data/seo-pages.json'],''):[];
+  const reviewedRoutes=new Set([...reviewedLocalityTargets.map(([,route])=>route),...changedSeoRoutes]);
   for(const feed of ['/sitemap-daeri.xml','/sitemap-taksong.xml','/sitemap-localities-district.xml','/sitemap-verified-regions.xml','/sitemap-locality-evidence.xml']){
-   if(!reviewedLocalityTargets.some(([,route])=>targets.includes(route)&&owners[route]===feed))continue;
+   if(!targets.some(route=>reviewedRoutes.has(route)&&owners[route]===feed))continue;
    const response=await get(feed);
    if(response.status!==200)throw Error('Reviewed locality sitemap HTTP '+response.status);
-   for(const url of reviewedLocalityFeedUrls(targets,owners,feed,await response.text()))accepted.add(url);
+   for(const url of reviewedLocalityFeedUrls(targets,owners,feed,await response.text(),changedSeoRoutes))accepted.add(url);
   }
  }
  const urls=targets.map(route=>new URL(route,'https://jeongukdaeri.kr').href);
