@@ -1036,3 +1036,15 @@ test('155th Incheon and Seongnam guides preserve source identity and distinguish
  }
  assert.equal(unique.pickup.size,5);assert.equal(unique.handover.size,5);
 });
+
+
+test('155th final main-target check keeps island transport distinct and local booking topic consistent',()=>{
+ for(const old of require('../data/locality-remediation-baseline-155.json')){
+  const row=rows.find(r=>r.id===old.id&&r.region===old.region&&r.kind===old.kind);
+  assert.ok(row,old.keyword);assert.equal(row.related,old.related);
+  assert.equal(row.bookingBody.topic,row.region+' 대리운전 | '+row.topic);
+  assert.notEqual(row.topic,old.topic);
+  if(row.region.endsWith('북도면')){assert.match(row.pickup,/신도리와 시도리/);assert.match(row.handover,/선박 비용과 대리운전 요금을 별도로/);}
+  if(row.region.endsWith('공촌동'))assert.match(row.pickup,/야간 보안 출입구/);
+ }
+});
