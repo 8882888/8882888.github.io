@@ -926,3 +926,17 @@ test('147th industrial, coastal cycling and golf service guides retain exact sou
  }
  assert.equal(unique.pickup.size,5);assert.equal(unique.handover.size,5);
 });
+
+
+test('147th port, cycling and golf source revisions retain local disambiguation and topic parity',()=>{
+ for(const old of require('../data/locality-remediation-baseline-147.json')){
+  const row=rows.find(r=>r.id===old.id&&r.region===old.region&&r.kind===old.kind);
+  assert.ok(row,old.keyword);
+  assert.equal(row.related,old.related);
+  assert.equal(row.bookingBody.topic,row.region+(row.kind==='daeri'?' 대리운전 | ':' 차량탁송 | ')+row.topic);
+  assert.notEqual(row.topic,old.topic);
+  for(const [suffix,terms] of [['대산읍',['대산리','대로리']],['후포면',['후포리','삼율리']],['강구면',['강구리','오포리']],['중앙동',['성산구','과천시 중앙동']]]){
+   if(row.region.endsWith(suffix))for(const term of terms)assert.ok(row.pickup.includes(term),row.keyword+' '+term);
+  }
+ }
+});
