@@ -235,7 +235,7 @@ console.log('PASS: published bookingBody changes and explicit evidence sitemap U
 
 const {reviewedLocalityTargets,extendReviewedLocalities,reviewedLocalityFeedUrls,assertReviewedLocalityBody}=require('../scripts/indexnow-notify');
 const approvedLocalMap=extendReviewedLocalities(new Map(),owners);
-assert.equal(approvedLocalMap.size,88);
+assert.equal(approvedLocalMap.size,89);
 assert.throws(()=>extendReviewedLocalities(new Map(),{}),/owner changed/);
 const localityOld={},localityNew={};
 for(const [identity,route,file,id] of reviewedLocalityTargets){
@@ -268,7 +268,7 @@ for(const feed of ['/sitemap-daeri.xml','/sitemap-taksong.xml','/sitemap-localit
  assert.throws(()=>reviewedLocalityFeedUrls(four,owners,feed,'<urlset/>'),/missing from live sitemap/);
  assert.throws(()=>reviewedLocalityFeedUrls(four,owners,feed,xml.replace('</urlset>','<url><loc>'+expected[0]+'</loc></url></urlset>')),/duplicate/);
 }
-console.log('PASS: eighty-eight individually reviewed non-priority locality mappings, bounded per revision, unchanged and off-sitemap candidates excluded, current booking body verified');
+console.log('PASS: eighty-nine individually reviewed non-priority locality mappings, bounded per revision, unchanged and off-sitemap candidates excluded, current booking body verified');
 
 // Revision 110: exactly three changed booking bodies; unchanged siblings excluded.
 const revision110File='data/naver-regional-focus-next-50.json';
@@ -454,3 +454,10 @@ assert.deepEqual(changedPaths(revision121Files,'',{previousDocuments:revision121
  const revision136Current=Object.fromEntries(revision136Files.map(f=>[f,require('../'+f)]));
  const revision136Before=Object.fromEntries(revision136Files.map(f=>[f,{...revision136Current[f],priority:revision136Current[f].priority.map(row=>revision136Ids.has(row.id)?{...row,bookingBody:{...row.bookingBody,pickup:'previous copy'}}:row)}]));
  assert.deepEqual(changedPaths(revision136Files,'',{previousDocuments:revision136Before,currentDocuments:revision136Current,priorityHrefMap:approvedLocalMap}).sort(),[]);
+
+ // Revision 137: only the existing reviewed Jichuk vehicle sitemap route.
+ const revision137Files=['data/naver-regional-focus-fourteenth-taksong-100.json'];
+ const revision137Ids=new Set([1343,1344,1345,1348,1360]);
+ const revision137Current=Object.fromEntries(revision137Files.map(f=>[f,require('../'+f)]));
+ const revision137Before=Object.fromEntries(revision137Files.map(f=>[f,{...revision137Current[f],priority:revision137Current[f].priority.map(row=>revision137Ids.has(row.id)?{...row,bookingBody:{...row.bookingBody,pickup:'previous copy'}}:row)}]));
+ assert.deepEqual(changedPaths(revision137Files,'',{previousDocuments:revision137Before,currentDocuments:revision137Current,priorityHrefMap:approvedLocalMap}).sort(),['/taksong/gyeonggi/goyang-si/deokyang-gu/jichuk-dong/']);
