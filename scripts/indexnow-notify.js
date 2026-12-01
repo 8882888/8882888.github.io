@@ -648,6 +648,27 @@ const reviewedLocalityTargets=Object.freeze([
     "data/naver-regional-focus-fourteenth-taksong-100.json",
     1345,
     "/sitemap-taksong.xml"
+  ],
+  [
+    "taksong|서울특별시 강남구 청담동",
+    "/taksong/seoul/gangnam-gu/cheongdam-dong/",
+    "data/naver-regional-focus-ninth-100.json",
+    601,
+    "/sitemap-taksong.xml"
+  ],
+  [
+    "taksong|서울특별시 강남구 신사동",
+    "/taksong/seoul/gangnam-gu/sinsa-dong/",
+    "data/naver-regional-focus-ninth-100.json",
+    602,
+    "/sitemap-taksong.xml"
+  ],
+  [
+    "taksong|서울특별시 강남구 대치동",
+    "/taksong/seoul/gangnam-gu/daechi-dong/",
+    "data/naver-regional-focus-ninth-100.json",
+    603,
+    "/sitemap-taksong.xml"
   ]
 ]);
 function extendReviewedLocalities(map,owners){
