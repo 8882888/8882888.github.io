@@ -895,3 +895,14 @@ test('146th regional daeri and taksong guides preserve identity and distinct cus
  }
  assert.equal(unique.pickup.size,5);assert.equal(unique.handover.size,5);
 });
+
+
+test('146th booking revisions retain the original service-specific route and local topic parity',()=>{
+ for(const old of require('../data/locality-remediation-baseline-146.json')){
+  const row=rows.find(r=>r.id===old.id&&r.region===old.region&&r.kind===old.kind);
+  assert.ok(row,old.keyword);
+  assert.equal(row.related,old.related);
+  assert.equal(row.bookingBody.topic,row.region+(row.kind==='daeri'?' 대리운전 | ':' 차량탁송 | ')+row.topic);
+  assert.ok(row.topic!==old.topic);
+ }
+});
