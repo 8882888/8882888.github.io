@@ -3429,7 +3429,7 @@ function respond(res,status,body,type='text/html; charset=utf-8'){
   const priorityMetaDescription=priorityFocus&&res._smartPath!=='/taksong/gangwon/gangreung-si/'?
     priorityFocus.region+' · '+priorityFocus.topic+'. '+metaFirstSentence+' 상담 '+PHONE:'';
   body=normalizeSeoHead(stripPersonVehicleImages(keywordExpansion.enhance(html,res._smartPath||'')),
-    {xRobotsTag:res.getHeader('x-robots-tag'),preferredDescription:priorityMetaDescription,
+    {xRobotsTag:res.getHeader('x-robots-tag'),preferredDescription:priorityFocus?(seoRules.get(res._smartPath)?.description||priorityMetaDescription):priorityMetaDescription,
      allowVerifiedRoute:verifiedRoutePagePaths.has(res._smartPath||''),
      // Factual page-level JSON-LD on all valid canonical HTML, including noindex.
      // This does NOT change noindex, sitemaps, or claim verified completed trips.
