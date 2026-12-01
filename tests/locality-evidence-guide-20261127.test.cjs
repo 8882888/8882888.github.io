@@ -34,10 +34,13 @@ test('complete exact existing backlog, not an arbitrary top-N or blanket index e
  assert.deepEqual([...renderedProvinces].sort(),[...new Set([...selectedProvinces,...evidenceProvinces])].sort(),'rendered guidance covers current backlog and retained historical evidence');
  assert.deepEqual([...allProvinces].filter(x=>!selectedProvinces.has(x)).sort(),['대구광역시','부산광역시','세종특별자치시'].sort(),'Daegu, Busan and Sejong pass current source-quality rules; retain their historical evidence');
  assert.equal(selectedProvinces.size,14);
- for(const province of ['대구광역시','부산광역시','세종특별자치시']){
+ for(const province of ['대구광역시','부산광역시']){
   assert(evidenceProvinces.has(province),province+' historical evidence is retained after source backlog completion');
   assert(renderedProvinces.has(province),province+' historical evidence remains rendered after backlog completion');
  }
+ // Sejong has no entries in the 858-key historical evidence cohort; it must not acquire invented evidence.
+ assert(!evidenceProvinces.has('세종특별자치시'),'Sejong has no archived evidence keys in this cohort');
+ assert(!renderedProvinces.has('세종특별자치시'),'Do not fabricate an evidence panel for a completed province without archived keys');
  for(const province of allProvinces){
   const source=rows.filter(x=>x.region.split(' ')[0]===province);
   const selected=source.filter(x=>g.plans.has(x.kind+'|'+x.region));
