@@ -634,6 +634,13 @@ const reviewedLocalityTargets=Object.freeze([
     "data/naver-regional-focus-eighth-100.json",
     593,
     "/sitemap-locality-evidence.xml"
+  ],
+  [
+    "daeri|경기도 고양시 일산서구 주엽동",
+    "/daeri/gyeonggi/goyang-si/ilsanseo-gu/juyeop-dong/",
+    "data/naver-regional-focus-fourteenth-daeri-100.json",
+    1444,
+    "/sitemap-locality-evidence.xml"
   ]
 ]);
 function extendReviewedLocalities(map,owners){
