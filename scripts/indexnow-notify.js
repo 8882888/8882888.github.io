@@ -613,6 +613,27 @@ const reviewedLocalityTargets=Object.freeze([
     "data/naver-regional-focus-eighth-100.json",
     584,
     "/sitemap-locality-evidence.xml"
+  ],
+  [
+    "daeri|경기도 파주시 야당동",
+    "/daeri/gyeonggi/paju-si/yadang-dong/",
+    "data/naver-regional-focus-eighth-100.json",
+    585,
+    "/sitemap-locality-evidence.xml"
+  ],
+  [
+    "daeri|대전광역시 서구 관저동",
+    "/daeri/daejeon/seo-gu/gwanjeo-dong/",
+    "data/naver-regional-focus-eighth-100.json",
+    591,
+    "/sitemap-daeri.xml"
+  ],
+  [
+    "daeri|충청남도 천안시 서북구 두정동",
+    "/daeri/chungnam/cheonan-si/seobuk-gu/dujeong-dong/",
+    "data/naver-regional-focus-eighth-100.json",
+    593,
+    "/sitemap-locality-evidence.xml"
   ]
 ]);
 function extendReviewedLocalities(map,owners){
