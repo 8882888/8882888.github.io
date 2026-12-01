@@ -2250,6 +2250,7 @@ async function servicePage(r,kind){
   const evidenceMeta=ownerReview.searchMeta(r,kind);
   if(evidenceMeta){searchTitle=evidenceMeta.title;searchDesc=evidenceMeta.description;}
  }
+ searchDesc=seoRules.get(servicePath(r,kind))?.description||searchDesc;
  const genericBookingTitle=kind==='taksong'?keyword+' | 차량 인수·인계·예상요금':daeriReviewTitle;
  if(focus50Info?.bookingBody && !priorityMeta && !historicalTitleTrip && !verifiedTitleTrip &&
     !verifiedDaeriTitleTrip && !innovationFocus && searchTitle===genericBookingTitle){
