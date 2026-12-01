@@ -1097,3 +1097,14 @@ test('157th Gyeonggi and Chuncheon guides retain source identity and distinguish
  }
  assert.equal(unique.pickup.size,5);assert.equal(unique.handover.size,5);
 });
+
+
+test('157th main-target regression preserves rail parking, corporate settlement and tourism return conditions',()=>{
+ for(const old of require('../data/locality-remediation-baseline-157.json')){
+  const row=rows.find(r=>r.id===old.id&&r.region===old.region&&r.kind===old.kind);
+  assert.ok(row,old.keyword);assert.notEqual(row.topic,old.topic);assert.equal(row.related,old.related);
+  if(row.region.endsWith('안양동')){assert.match(row.pickup,/안양일번가/);assert.match(row.handover,/주차장 영업 마감/);}
+  if(row.region.endsWith('신북읍'))assert.match(row.handover,/기사 접근과 복귀 여건/);
+  if(row.region.endsWith('사우동'))assert.match(row.handover,/회사 제출용 영수증/);
+ }
+});
