@@ -1128,3 +1128,14 @@ test('158th Gangwon and Chungcheong guides preserve identity and distinguish coa
  }
  assert.equal(unique.pickup.size,5);assert.equal(unique.handover.size,5);
 });
+
+
+test('158th main-target regression preserves distinct coastal pickup, daily-driver expenses and terminal meeting instructions',()=>{
+ for(const old of require('../data/locality-remediation-baseline-158.json')){
+  const row=rows.find(r=>r.id===old.id&&r.region===old.region&&r.kind===old.kind);
+  assert.ok(row,old.keyword);assert.notEqual(row.topic,old.topic);assert.equal(row.related,old.related);
+  if(row.region.endsWith('발한동'))assert.match(row.pickup,/항만 출입 제한 구역/);
+  if(row.region.endsWith('황지동'))assert.match(row.handover,/식대와 통행료/);
+  if(row.region.endsWith('가경동'))assert.match(row.handover,/시외버스 도착 지연/);
+ }
+});
