@@ -578,6 +578,41 @@ const reviewedLocalityTargets=Object.freeze([
     "data/naver-regional-focus-eighth-100.json",
     575,
     "/sitemap-locality-evidence.xml"
+  ],
+  [
+    "taksong|대구광역시 수성구 가천동",
+    "/taksong/daegu/suseong-gu/gacheon-dong/",
+    "data/naver-regional-focus-twentieth-taksong-100.json",
+    2523,
+    "/sitemap-locality-evidence.xml"
+  ],
+  [
+    "daeri|대구광역시 중구 수동",
+    "/daeri/daegu/jung-gu/su-dong/",
+    "data/naver-regional-focus-fifteenth-daeri-100.json",
+    1623,
+    "/sitemap-locality-evidence.xml"
+  ],
+  [
+    "taksong|대구광역시 중구 수동",
+    "/taksong/daegu/jung-gu/su-dong/",
+    "data/naver-regional-focus-fifteenth-taksong-100.json",
+    1523,
+    "/sitemap-locality-evidence.xml"
+  ],
+  [
+    "daeri|경기도 고양시 일산서구 대화동",
+    "/daeri/gyeonggi/goyang-si/ilsanseo-gu/daehwa-dong/",
+    "data/naver-regional-focus-eighth-100.json",
+    580,
+    "/sitemap-verified-regions.xml"
+  ],
+  [
+    "daeri|경기도 안양시 동안구 평촌동",
+    "/daeri/gyeonggi/anyang-si/dongan-gu/pyeongchon-dong/",
+    "data/naver-regional-focus-eighth-100.json",
+    584,
+    "/sitemap-locality-evidence.xml"
   ]
 ]);
 function extendReviewedLocalities(map,owners){
