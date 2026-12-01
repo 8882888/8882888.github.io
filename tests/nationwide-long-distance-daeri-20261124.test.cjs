@@ -140,6 +140,10 @@ test('Real HTTP responds with updated metadata, single WebPage, distinct route p
   const taksongBody=await taksongResponse.text();assert.ok(taksongBody.includes('id="long-distance-evidence-149"'));assert.ok(taksongBody.includes('data-evidence-case="193af2e40b8a462f"'));
   assert.ok(taksongBody.includes('id="southeast-route-evidence-150"'));assert.ok(taksongBody.includes('data-southeast-case="a2a7e7fafde2f354"'));
   assert.ok(body.includes('id="southeast-route-evidence-150"'));assert.ok(body.includes('data-southeast-case="b1fd02ada77c49f1"'));
+  for(const [route,marker] of [['/service/heavy-truck-taksong/','truck-quote-decision-151'],['/service/taksong-purpose/','service-center-decision-151'],['/설악산탁송/','seoraksan-handover-guide-151'],['/지리산탁송/','jirisan-handover-guide-151'],['/special/national-cycling-tour/','cycling-handover-guide-151']]){
+   const res=await fetch(base+route,{signal:AbortSignal.timeout(24000)});assert.equal(res.status,200,route);assert.ok((await res.text()).includes('id="'+marker+'"'),route);
+  }
+
   const homepageResponse=await fetch(base+'/',{signal:AbortSignal.timeout(24000)});assert.equal(homepageResponse.status,200);
   assert.ok((await homepageResponse.text()).includes('id="homepage-long-distance-compare-149"'));
   const docs=[...body.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)]
@@ -462,4 +466,20 @@ test('150 southeast service evidence preserves verified source facts and existin
  for(const url of ["/service/heavy-truck-taksong/","/taksong/types/","/service/taksong-purpose/","/설악산탁송/","/지리산탁송/","/route-taksong/centers/","/special/national-cycling-tour/"]){assert.ok(owners[url]);assert.ok(card.includes('href="'+url+'"'));}
  for(const kind of ['daeri','taksong'])assert.ok(card.includes('href="/service/long-distance-'+kind+'/#southeast-route-evidence-150"'));
  assert.ok(home.includes('id="homepage-fare-form"')&&home.includes('id="homepage-long-distance-compare-149"'));
+});
+
+
+test('151 specialty booking answers retain original canonical service ownership and source guides',()=>{
+ const owners=JSON.parse(read('data/sitemap-url-owners.json'));
+ const specs=[{"path":"service/heavy-truck-taksong/index.html","id":"truck-quote-decision-151","links":["/blog/guides/cargo-truck-road-delivery/","/service/taksong-purpose/#service-center-checklist","/service/long-distance-taksong/#long-distance-evidence-149"]},{"path":"service/taksong-purpose/index.html","id":"service-center-decision-151","links":["/blog/guides/service-center-car-transfer/","/service/heavy-truck-taksong/","/taksong/types/"]},{"path":"blog/guides/cargo-truck-road-delivery/index.html","id":"truck-booking-links-151","links":["/service/heavy-truck-taksong/#truck-booking-first-20261126","/service/heavy-truck-taksong/#special-truck-tonnage-20261126"]},{"path":"blog/guides/service-center-car-transfer/index.html","id":"service-center-booking-links-151","links":["/service/taksong-purpose/#service-center-checklist","/fare/?service=taksong"]},{"path":"설악산탁송/index.html","id":"seoraksan-handover-guide-151","links":["/blog/guides/seoraksan-handover/"]},{"path":"지리산탁송/index.html","id":"jirisan-handover-guide-151","links":["/blog/guides/jirisan-hiking-return/"]},{"path":"special/national-cycling-tour/index.html","id":"cycling-handover-guide-151","links":["/route-taksong/centers/","/blog/guides/bicycle-certification-pickup/"]}];
+ for(const spec of specs){
+  const page=read(spec.path);const route='/'+spec.path.replace(/index\.html$/,'');
+  assert.ok(owners[route],route);assert.equal((page.match(/rel="canonical"/g)||[]).length,1);
+  assert.equal(page.split('id="'+spec.id+'"').length,2,spec.id);
+  for(const href of spec.links){const target=href.split(/[?#]/)[0];assert.ok(owners[target]||target==='/fare/',target);assert.ok(page.includes('href="'+href+'"'),href);}
+ }
+ const heavy=read('service/heavy-truck-taksong/index.html');for(const term of ['66종','42개 톤급','truck-booking-first-20261126','truck-quote-decision-151'])assert.ok(heavy.includes(term));
+ const center=read('service/taksong-purpose/index.html');for(const term of ['현대 블루핸즈','기아 오토큐','벤츠·BMW·아우디','상용차·특장차','별도 문의'])assert.ok(center.includes(term));
+ for(const path of ['설악산탁송/index.html','지리산탁송/index.html'])assert.ok(read(path).includes('id="mountain-route-fare-table-202611"'));
+ assert.ok(read('special/national-cycling-tour/index.html').includes('id="national-grand-cross-bidirectional-20261124"'));
 });
