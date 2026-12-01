@@ -447,3 +447,10 @@ assert.deepEqual(changedPaths(revision121Files,'',{previousDocuments:revision121
  const revision135Current=Object.fromEntries(revision135Files.map(f=>[f,require('../'+f)]));
  const revision135Before=Object.fromEntries(revision135Files.map(f=>[f,{...revision135Current[f],priority:revision135Current[f].priority.map(row=>revision135Ids.has(row.id)?{...row,bookingBody:{...row.bookingBody,pickup:'previous copy'}}:row)}]));
  assert.deepEqual(changedPaths(revision135Files,'',{previousDocuments:revision135Before,currentDocuments:revision135Current,priorityHrefMap:approvedLocalMap}).sort(),['/daeri/gyeonggi/goyang-si/ilsanseo-gu/juyeop-dong/']);
+
+ // Revision 136: source-only improvements must not notify unreviewed sitemap routes.
+ const revision136Files=['data/naver-regional-focus-fourteenth-taksong-100.json'];
+ const revision136Ids=new Set([1305,1307,1309,1313,1342]);
+ const revision136Current=Object.fromEntries(revision136Files.map(f=>[f,require('../'+f)]));
+ const revision136Before=Object.fromEntries(revision136Files.map(f=>[f,{...revision136Current[f],priority:revision136Current[f].priority.map(row=>revision136Ids.has(row.id)?{...row,bookingBody:{...row.bookingBody,pickup:'previous copy'}}:row)}]));
+ assert.deepEqual(changedPaths(revision136Files,'',{previousDocuments:revision136Before,currentDocuments:revision136Current,priorityHrefMap:approvedLocalMap}).sort(),[]);
