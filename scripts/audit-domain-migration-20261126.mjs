@@ -8,7 +8,23 @@ const www='https://www.jeongukdaeri.kr';
 const http='http://jeongukdaeri.kr';
 export const hosts=[{kind:'official',base:official},{kind:'http',base:http},{kind:'www',base:www},{kind:'legacy',base:legacy},{kind:'cloudtype-direct',base:direct}];
 const paths=['/','/taksong/','/daeri/','/taksong/sejong/','/daeri/sejong/','/robots.txt','/sitemap.xml'];
+export const provinceHubPaths=['seoul','busan','daegu','incheon','gwangju','daejeon','ulsan','sejong','gyeonggi','gangwon','chungbuk','chungnam','jeonbuk','jeonnam','gyeongbuk','gyeongnam','jeju'].flatMap(p=>['/daeri/'+p+'/','/taksong/'+p+'/']);
 const attr=(tag,k)=>tag.match(new RegExp('\\b'+k+'\\s*=\\s*["\\x27]([^"\\x27]*)["\\x27]','i'))?.[1]||'';
+// Inspect actual navigation and canonical references, not plain text or GitHub source links.
+export function legacyPageReferences(html,base=official){
+ const links=new Set();
+ const markup=String(html).replace(/<!--[^]*?-->/g,'').replace(/<script\b[^]*?<\/script\s*>/gi,'').replace(/<style\b[^]*?<\/style\s*>/gi,'');
+ for(const match of markup.matchAll(/<(?:a|link)\b[^>]*>/gi)){
+  const rawHref=match[0].match(/\s+href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+  const href=(rawHref?.[1]??rawHref?.[2]??rawHref?.[3]??'').trim().replace(/&amp;/g,'&');
+  if(!href)continue;
+  try{
+   const url=new URL(href,base);
+   if(url.hostname==='8882888.github.io'&&['http:','https:'].includes(url.protocol))links.add(url.origin+url.pathname+url.search);
+  }catch{}
+ }
+ return [...links].sort();
+}
 export function classify({kind,status,location,url,canonical,robots,blockedHeader,body='',contentType='',targetOrigin=official}) {
  const p=new URL(url).pathname+new URL(url).search;
  const target=targetOrigin+p;
@@ -41,7 +57,7 @@ async function probe(h,p,agent='Smart24-Domain-Migration-ReadOnly/1.0'){
   const blockedHeader=x.split(/,|\n/).some(t=>/^\s*(?:(?:yeti|robots):\s*)?(?:noindex|none)(?:\s|$)/i.test(t));
   const location=res.headers.get('location')?new URL(res.headers.get('location'),url).href:null;
   const raw={kind:h.kind,url,agent,targetOrigin:h.target||official,status:res.status,location,canonical:canonical.length===1?canonical[0]:null,robots,blockedHeader,contentType:res.headers.get('content-type')||''};
-  return {...raw,result:classify({...raw,body}),title:body.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1]||null,ssrTextChars:p==='/'?body.replace(/<script\b[\s\S]*?<\/script>/gi,'').replace(/<style\b[\s\S]*?<\/style>/gi,'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().length:null,sitemapLocCount:p==='/sitemap.xml'?[...body.matchAll(/<loc>([^<]+)<\/loc>/gi)].length:null,sitemapLocHosts:p==='/sitemap.xml'?[...new Set([...body.matchAll(/<loc>([^<]+)<\/loc>/gi)].map(m=>{try{return new URL(m[1].trim()).hostname}catch{return 'invalid'}}))].slice(0,20):null,...(p==='/robots.txt'?{robotsRules:body.split(/\r?\n/).filter(l=>/^(User-agent|Allow|Disallow|Sitemap):/i.test(l)).slice(0,30)}:{})};
+  return {...raw,result:classify({...raw,body}),legacyPageReferences:h.kind==='official'&&res.status===200&&/text\/html/i.test(raw.contentType)?legacyPageReferences(body,url):[],title:body.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1]||null,ssrTextChars:p==='/'?body.replace(/<script\b[\s\S]*?<\/script>/gi,'').replace(/<style\b[\s\S]*?<\/style>/gi,'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().length:null,sitemapLocCount:p==='/sitemap.xml'?[...body.matchAll(/<loc>([^<]+)<\/loc>/gi)].length:null,sitemapLocHosts:p==='/sitemap.xml'?[...new Set([...body.matchAll(/<loc>([^<]+)<\/loc>/gi)].map(m=>{try{return new URL(m[1].trim()).hostname}catch{return 'invalid'}}))].slice(0,20):null,...(p==='/robots.txt'?{robotsRules:body.split(/\r?\n/).filter(l=>/^(User-agent|Allow|Disallow|Sitemap):/i.test(l)).slice(0,30)}:{})};
  }catch(e){return {kind:h.kind,url,result:'UNREACHABLE_UNVERIFIED',error:String(e.message)}}
 }
 async function dns(host){
@@ -81,11 +97,19 @@ export async function collectSitemapPages(origin, read, {maxMaps=12,maxDepth=2}=
 async function main(){
  const records=[];
  for(const p of paths)records.push(...await Promise.all(hosts.map(h=>probe(h,p))));
+ // Check every province/service pair on the official and retired hosts.
+ // Small batches keep the read-only check bounded without flooding production.
+ const extra=provinceHubPaths.filter(p=>!paths.includes(p));
+ for(let i=0;i<extra.length;i+=4){
+  records.push(...await Promise.all(extra.slice(i,i+4).flatMap(p=>hosts.filter(h=>h.kind==='official'||h.kind==='legacy').map(h=>probe(h,p)))));
+ }
+ const provinceRecords=records.filter(r=>provinceHubPaths.includes(new URL(r.url).pathname));
+ const legacyReferences=records.filter(r=>r.legacyPageReferences?.length).map(r=>({url:r.url,links:r.legacyPageReferences}));
  const dnsRecords=await Promise.all([...new Set(hosts.map(h=>new URL(h.base).hostname))].map(dns));
  const totals={};for(const row of records)totals[row.result]=(totals[row.result]||0)+1;
- const report={at:new Date().toISOString(),scope:'HTTP/DNS public read-only; NOT Naver index count',totals,dns:dnsRecords,records};
+ const report={at:new Date().toISOString(),scope:'HTTP/DNS public read-only; NOT Naver index count',totals,dns:dnsRecords,provinceHubCount:provinceHubPaths.length,provinceOfficialChecked:provinceRecords.filter(r=>r.kind==='official').length,provinceLegacyChecked:provinceRecords.filter(r=>r.kind==='legacy').length,legacyReferences,records};
  console.log(JSON.stringify(report,null,2));
  // Explicitly distinguish open technical issues from an unavailable alias.
- if(records.some(r=>/^(OFFICIAL_.*(?:ERROR|REVIEW|INVALID)|DUPLICATE_200|TEMPORARY_REDIRECT|WRONG_REDIRECT|ALIAS_SITEMAP_SERVED)/.test(r.result)))process.exitCode=1;
+ if(legacyReferences.length||records.some(r=>/^(UNREACHABLE_UNVERIFIED|ALIAS_HTTP_REVIEW|OFFICIAL_.*(?:ERROR|REVIEW|INVALID)|DUPLICATE_200|TEMPORARY_REDIRECT|WRONG_REDIRECT|ALIAS_SITEMAP_SERVED)/.test(r.result)))process.exitCode=1;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)main().catch(e=>{console.error(e);process.exitCode=1});
