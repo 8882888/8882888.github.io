@@ -235,7 +235,7 @@ console.log('PASS: published bookingBody changes and explicit evidence sitemap U
 
 const {reviewedLocalityTargets,extendReviewedLocalities,reviewedLocalityFeedUrls,assertReviewedLocalityBody}=require('../scripts/indexnow-notify');
 const approvedLocalMap=extendReviewedLocalities(new Map(),owners);
-assert.equal(approvedLocalMap.size,70);
+assert.equal(approvedLocalMap.size,75);
 assert.throws(()=>extendReviewedLocalities(new Map(),{}),/owner changed/);
 const localityOld={},localityNew={};
 for(const [identity,route,file,id] of reviewedLocalityTargets){
@@ -268,7 +268,7 @@ for(const feed of ['/sitemap-daeri.xml','/sitemap-taksong.xml','/sitemap-localit
  assert.throws(()=>reviewedLocalityFeedUrls(four,owners,feed,'<urlset/>'),/missing from live sitemap/);
  assert.throws(()=>reviewedLocalityFeedUrls(four,owners,feed,xml.replace('</urlset>','<url><loc>'+expected[0]+'</loc></url></urlset>')),/duplicate/);
 }
-console.log('PASS: seventy individually reviewed non-priority locality mappings, bounded per revision, unchanged and off-sitemap candidates excluded, current booking body verified');
+console.log('PASS: seventy-five individually reviewed non-priority locality mappings, bounded per revision, unchanged and off-sitemap candidates excluded, current booking body verified');
 
 // Revision 110: exactly three changed booking bodies; unchanged siblings excluded.
 const revision110File='data/naver-regional-focus-next-50.json';
@@ -412,3 +412,10 @@ assert.deepEqual(changedPaths(revision121Files,'',{previousDocuments:revision121
  const revision130Current=Object.fromEntries(revision130Files.map(f=>[f,require('../'+f)]));
  const revision130Before=Object.fromEntries(revision130Files.map(f=>[f,{...revision130Current[f],priority:revision130Current[f].priority.map(row=>revision130Ids.has(row.id)?{...row,bookingBody:{...row.bookingBody,pickup:'previous copy'}}:row)}]));
  assert.deepEqual(changedPaths(revision130Files,'',{previousDocuments:revision130Before,currentDocuments:revision130Current,priorityHrefMap:approvedLocalMap}).sort(),['/daeri/daegu/buk-gu/geomdan-dong/','/daeri/seoul/gangnam-gu/samseong-dong/','/daeri/seoul/seocho-gu/seocho-dong/','/taksong/daegu/dong-gu/do-dong/','/taksong/daegu/jung-gu/dowon-dong/']);
+
+ // Revision 131: five existing reviewed Daegu and Seoul routes only.
+ const revision131Files=['data/naver-regional-focus-sixteenth-taksong-100.json','data/naver-regional-focus-twentieth-daeri-100.json','data/naver-regional-focus-eighth-100.json'];
+ const revision131Ids=new Set([1724,1725,2622,553,554]);
+ const revision131Current=Object.fromEntries(revision131Files.map(f=>[f,require('../'+f)]));
+ const revision131Before=Object.fromEntries(revision131Files.map(f=>[f,{...revision131Current[f],priority:revision131Current[f].priority.map(row=>revision131Ids.has(row.id)?{...row,bookingBody:{...row.bookingBody,pickup:'previous copy'}}:row)}]));
+ assert.deepEqual(changedPaths(revision131Files,'',{previousDocuments:revision131Before,currentDocuments:revision131Current,priorityHrefMap:approvedLocalMap}).sort(),['/daeri/daegu/buk-gu/guku-dong/','/daeri/seoul/seocho-gu/yangjae-dong/','/daeri/seoul/songpa-gu/munjeong-dong/','/taksong/daegu/buk-gu/geomdan-dong/','/taksong/daegu/nam-gu/icheon-dong/']);
