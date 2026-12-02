@@ -351,14 +351,16 @@ test('national answer-first content is visible, useful and tied to real consulta
 });
 
 test('regional AEO direct answers cover all nationwide administrative levels without artificial indexability',()=>{
- assert.ok(server.includes("['시도','시','군','구','읍','면','동','리'].includes(r.level)"),'all existing administrative levels need visible region answers');
- assert.ok(server.includes("const regionalAnswerEditorial=priorityByKey.get(kind+'|'+r.full_name)")&&server.includes("const regionalAnswerFocus=focus50Info?.bookingBody || focus50Info"),'first-screen local answers must use reviewed regional content before fallbacks');
- assert.ok(server.includes("r.level==='시도'?'시·군·구별 출발 위치")&&server.includes("['시','군','구'].includes(r.level)"),'fallback answer text must still distinguish province city and neighborhood conditions');
- assert.ok(server.includes('외곽이나 심야에는 배차가 제한될 수 있습니다'),'sparse rural locality guidance must not promise instant dispatch');
- assert.ok(server.includes('id="regional-direct-answer"'),'indexable region answers should be visible in HTML');
+ const answer=fs.readFileSync(path.join(root,'lib/regional-answer-v2.cjs'),'utf8');
+ assert.ok(server.includes("require('./lib/regional-answer-v2.cjs').render("),'shared answer module must be wired into the real regional renderer');
+ assert.ok(answer.includes("['시도','시','군','구','읍','면','동','리'].includes(r.level)"),'all existing administrative levels need visible region answers');
+ assert.ok(answer.includes("const regionalAnswerEditorial=priorityByKey.get(kind+'|'+r.full_name)")&&answer.includes("const regionalAnswerFocus=focus50Info?.bookingBody || focus50Info"),'first-screen local answers must use reviewed regional content before fallbacks');
+ assert.ok(answer.includes("r.level==='시도'?'시·군·구별 출발 위치")&&answer.includes("['시','군','구'].includes(r.level)"),'fallback answer text must still distinguish province city and neighborhood conditions');
+ assert.ok(answer.includes('외곽이나 심야에는 배차가 제한될 수 있습니다'),'sparse rural locality guidance must not promise instant dispatch');
+ assert.ok(answer.includes('id="regional-direct-answer"'),'indexable region answers should be visible in HTML');
  assert.ok(server.includes("const rendered=layout(searchTitle,searchDesc,regionalAnswerFirst+"),'direct answer should lead the regional content');
- assert.ok(server.includes("' · 당시 '+esc(leadRide.fare)")&&server.includes('이 구간 현재 예상요금 조회'),'past completed ride fares cannot be presented as current quotes');
- assert.ok(server.includes('const regionalRideLead=leadRide?')&&server.includes('지역 비공개'),'show regional evidence only when a public ride exists');
+ assert.ok(answer.includes("' · 당시 '+esc(leadRide.fare)")&&answer.includes('이 구간 현재 예상요금 조회'),'past completed ride fares cannot be presented as current quotes');
+ assert.ok(answer.includes('const regionalRideLead=leadRide?')&&server.includes('지역 비공개'),'show regional evidence only when a public ride exists');
 });
 
 test('favicon is retained and served as a valid crawlable icon instead of deleting its URL',()=>{

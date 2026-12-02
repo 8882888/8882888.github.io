@@ -1,0 +1,45 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const {render,provinces}=require('../lib/homepage-v2.cjs');
+const original=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+const owners=require('../data/sitemap-url-owners.json');
+const html=render({original,publishedCases:[]});
+test('compact candidate preserves original exact head and canonical ownership',()=>{
+ assert.equal(html.slice(0,html.indexOf('<style>')),original.slice(0,original.indexOf('<style>')));
+ assert.equal((html.match(/<h1\b/g)||[]).length,1);
+ assert.equal((html.match(/rel="canonical"/g)||[]).length,1);
+ assert.ok(Buffer.byteLength(html)<Buffer.byteLength(original)*0.25);
+ assert.ok((html.match(/<a\b/g)||[]).length<100);
+ for(const [,p] of provinces)for(const kind of ['daeri','taksong']){
+ const route='/'+kind+'/'+p+'/';assert.equal(owners[route],'/sitemap-priority.xml');assert.ok(html.includes('href="'+route+'"'));}
+});
+test('keep working forms, both service choices and full evidence discovery',()=>{
+ for(const s of ['action="/fare/"','action="/region/"','name="from"','name="to"','name="service"','value="daeri"','value="taksong"','smart24_explicit_quote_submit','/reviews/history/','/reviews/verified/','/route-taksong/centers/'])assert.ok(html.includes(s),s);
+ assert.doesNotMatch(html,/<img\b|1670-3385|U전국서비스/);
+});
+test('only safe published ride links and historical amounts appear',()=>{
+ const row={service:'taksong',path:'/reviews/verified/example/',rideDate:'2026-11-30',departure:'지역 A',destination:'지역 B',fare:'50,000원'};
+ const out=render({original,publishedCases:[row,{...row,path:'https://example.com/',fare:'999,999원'},{...row,destination:'지역 비공개',fare:'888,888원'}],rideFareUrl:()=>'/fare/?service=taksong&from=A&to=B'});
+ assert.ok(out.includes(row.path));assert.ok(out.includes('당시 50,000원'));assert.ok(!out.includes('999,999원'));assert.ok(!out.includes('888,888원'));
+});
+test('production default unchanged until explicit opt-in',()=>{
+ const server=fs.readFileSync(path.join(__dirname,'../server.js'),'utf8');
+ assert.match(server,/process\.env\.HOMEPAGE_LAYOUT_V2==='1'/);
+ assert.ok(server.includes("if(pathname==='/'||pathname==='/index.html'){const homepageStat="));
+});
+
+
+test('preserve existing local suggestions and source-controlled card preview',()=>{
+ for(const token of ['data-card-preview-form','data-card-preview-output','nationwide-live-query-20261107','nationwide-live-kind-20261107','nationwide-live-results-20261107','/api/locality-suggest?','/assets/region-card-preview.js','/daeri/gangwon/gangreung-si/','/taksong/gangwon/gangreung-si/'])assert.ok(html.includes(token),token);
+});
+
+
+test('forward and reverse estimates keep the historical evidence in its actual direction',()=>{
+ const row={service:'taksong',path:'/reviews/verified/0123456789abcdef/',rideDate:'2026-11-30',departure:'검사 출발',destination:'검사 도착',fare:'50,000원'};
+ const quote=x=>'/fare/?'+new URLSearchParams({service:x.service,from:x.departure,to:x.destination});
+ const out=render({original,publishedCases:[row],rideFareUrl:quote});
+ assert.ok(out.includes(quote(row).replace(/&/g,'&amp;')));
+ assert.ok(out.includes(quote({...row,departure:row.destination,destination:row.departure}).replace(/&/g,'&amp;')));
+ assert.ok(out.includes('반대 방향은 별도 예상요금 조회'));
+ assert.equal((out.match(/당시 50,000원/g)||[]).length,1);
+});
