@@ -433,3 +433,18 @@ test('CTR read-only guard recognizes separate national fare and service-center h
  assert.equal(titleMatchesIntent('정비센터 홈페이지','service'),false);
  assert.equal(titleMatchesIntent('전국 자동차탁송 후기','national'),false,'national page still needs price intent');
 });
+
+
+test('regional lower evidence uses the same public sample as booking panel, not archive-only absence',()=>{
+ const {renderLocalityRideEvidence}=require('../lib/locality-evidence-guide-20261127.cjs');
+ const escapeHtml=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+ const rows=[{url:'/reviews/verified/example-case/',departure:'지역 A',destination:'지역 B',date:'2026-11-20',fare:'50,000원'}, {url:'/reviews/history/excel-0123/',departure:'지역 B',destination:'지역 C',date:'2026-11-19',fare:'40,000원'}];
+ const html=renderLocalityRideEvidence(rows,escapeHtml);
+ assert.ok(html.includes(rows[0].url)&&html.includes(rows[1].url));
+ assert.ok(html.includes('당시 요금 50,000원'));
+ assert.ok(!html.includes('현재 확인되지 않습니다'));
+ assert.ok(renderLocalityRideEvidence([],escapeHtml).includes('현재 확인되지 않습니다'));
+ assert.ok(!renderLocalityRideEvidence([{...rows[0],url:'https://other.example/'}],escapeHtml).includes('other.example'));
+ assert.ok(!renderLocalityRideEvidence([{...rows[0],destination:'지역 비공개'}],escapeHtml).includes(rows[0].url));
+ assert.ok(server.includes("publicEvidenceFor:(r,kind)=>regionalPublicEvidence(r,kind,cachedRegionalRideLookups(r,kind).matches,regionalServiceEvidence(r,kind))"));
+});
