@@ -704,7 +704,9 @@ const reviewedLocalityTargets=Object.freeze([
     "data/naver-regional-focus-ninth-100.json",
     603,
     "/sitemap-taksong.xml"
-  ]
+  ],
+  ["taksong|울산광역시 북구 진장동","/taksong/ulsan/buk-gu/jinjang-dong/","data/naver-regional-focus-twelfth-taksong-100.json",996,"/sitemap-taksong.xml"],
+  ["daeri|경상남도 창원시 마산합포구 월영동","/daeri/gyeongnam/changwon-si/masanhappo-gu/wolyeong-dong/","data/naver-regional-focus-thirteenth-daeri-100.json",1281,"/sitemap-locality-evidence.xml"]
 ]);
 function extendReviewedLocalities(map,owners){
  for(const [identity,route,,,owner] of reviewedLocalityTargets){
