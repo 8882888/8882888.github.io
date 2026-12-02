@@ -775,7 +775,17 @@ const reviewedLocalityTargets=Object.freeze([
   ["daeri|전북특별자치도 전주시 덕진구 금암동","/daeri/jeonbuk/jeonju-si/deokjin-gu/geumam-dong/","data/naver-regional-focus-twelfth-daeri-100.json",1073,"/sitemap-verified-regions.xml"],
   ["daeri|전라남도 광양시 광영동","/daeri/jeonnam/gwangyang-si/gwangyeong-dong/","data/naver-regional-focus-thirteenth-daeri-100.json",1273,"/sitemap-daeri.xml"],
   ["daeri|전라남도 목포시 상동","/daeri/jeonnam/mokpo-si/sang-dong/","data/naver-regional-focus-eighth-100.json",597,"/sitemap-locality-evidence.xml"],
-  ["daeri|전라남도 목포시 산정동","/daeri/jeonnam/mokpo-si/sanjeong-dong/","data/naver-regional-focus-twelfth-daeri-100.json",1075,"/sitemap-daeri.xml"]
+  ["daeri|전라남도 목포시 산정동","/daeri/jeonnam/mokpo-si/sanjeong-dong/","data/naver-regional-focus-twelfth-daeri-100.json",1075,"/sitemap-daeri.xml"],
+  ["daeri|전라남도 목포시 연산동","/daeri/jeonnam/mokpo-si/yeonsan-dong/","data/naver-regional-focus-thirteenth-daeri-100.json",1269,"/sitemap-daeri.xml"],
+  ["daeri|서울특별시 강남구 대치동","/daeri/seoul/gangnam-gu/daechi-dong/","data/naver-regional-focus-ninth-100.json",653,"/sitemap-daeri.xml"],
+  ["daeri|울산광역시 북구 송정동","/daeri/ulsan/buk-gu/songjeong-dong/","data/naver-regional-focus-thirteenth-daeri-100.json",1291,"/sitemap-daeri.xml"],
+  ["daeri|울산광역시 남구 옥동","/daeri/ulsan/nam-gu/ok-dong/","data/naver-regional-focus-tenth-100.json",779,"/sitemap-daeri.xml"],
+  ["daeri|울산광역시 남구 선암동","/daeri/ulsan/nam-gu/seonam-dong/","data/naver-regional-focus-thirteenth-daeri-100.json",1290,"/sitemap-daeri.xml"],
+  ["taksong|충청남도 천안시 서북구 두정동","/taksong/chungnam/cheonan-si/seobuk-gu/dujeong-dong/","data/naver-regional-focus-eighth-100.json",543,"/sitemap-locality-evidence.xml"],
+  ["taksong|충청남도 공주시 신관동","/taksong/chungnam/gongju-si/singwan-dong/","data/naver-regional-focus-thirteenth-taksong-100.json",1162,"/sitemap-taksong.xml"],
+  ["taksong|대전광역시 대덕구 송촌동","/taksong/daejeon/daedeok-gu/songchon-dong/","data/naver-regional-focus-tenth-100.json",734,"/sitemap-taksong.xml"],
+  ["taksong|대전광역시 동구 용전동","/taksong/daejeon/dong-gu/yongjeon-dong/","data/naver-regional-focus-ninth-100.json",638,"/sitemap-taksong.xml"],
+  ["taksong|대전광역시 서구 관저동","/taksong/daejeon/seo-gu/gwanjeo-dong/","data/naver-regional-focus-eighth-100.json",541,"/sitemap-taksong.xml"]
 ]);
 function extendReviewedLocalities(map,owners){
  for(const [identity,route,,,owner] of reviewedLocalityTargets){
