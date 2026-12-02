@@ -76,7 +76,8 @@ async function inspect(route){
       :firstSentence.slice(0,16);
     // Bespoke city/county summaries may use equivalent landmarks instead of
     // duplicating the first source-record sentence verbatim.
-    const bespokeFive=approvedSoutheastDescription(focus.region,focus.kind)||approvedLocalityDescription(focus.region,focus.kind);
+    const bespokeFive=rule.description||approvedSoutheastDescription(focus.region,focus.kind)||approvedLocalityDescription(focus.region,focus.kind);
+    // Explicit route config has the same precedence as production rendering.
     // Verify exact approved source copy for these independently reviewed city
     // snippets instead of forcing the obsolete, repeated priority topic text.
     if(bespokeFive
