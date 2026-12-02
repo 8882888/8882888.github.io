@@ -27,6 +27,27 @@ const changedServiceHtml=Object.freeze({
  // This is not a general sitemap allowlist. Keep unregistered candidates excluded.
 const reviewedLocalityTargets=Object.freeze([
   [
+    "daeri|제주특별자치도 제주시 오라이동",
+    "/daeri/jeju/jeju-si/orai-dong/",
+    "data/naver-regional-focus-fourteenth-daeri-100.json",
+    1493,
+    "/sitemap-daeri.xml"
+  ],
+  [
+    "taksong|제주특별자치도 제주시 오라이동",
+    "/taksong/jeju/jeju-si/orai-dong/",
+    "data/naver-regional-focus-fourteenth-taksong-100.json",
+    1393,
+    "/sitemap-taksong.xml"
+  ],
+  [
+    "taksong|인천광역시 서해구 가좌동",
+    "/taksong/incheon/seohae-gu/gajwa-dong/",
+    "data/naver-regional-focus-fourteenth-taksong-100.json",
+    1333,
+    "/sitemap-locality-evidence.xml"
+  ],
+  [
     "daeri|전북특별자치도 군산시 미장동",
     "/daeri/jeonbuk/gunsan-si/mijang-dong/",
     "data/naver-regional-focus-fourteenth-daeri-100.json",
