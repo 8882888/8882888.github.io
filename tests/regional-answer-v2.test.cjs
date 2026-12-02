@@ -1,0 +1,30 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{execFileSync}=require('node:child_process'),vm=require('node:vm');
+const {render}=require('../lib/regional-answer-v2.cjs');
+const root=path.join(__dirname,'..');
+// Freeze the prior source for output parity, not a second maintained production template.
+const baseline=execFileSync('git',['show','3928f1d2abcbfe4b56b63f17a08a416797333343:server.js'],{cwd:root,encoding:'utf8',maxBuffer:4*1024*1024});
+const start=baseline.indexOf(' const regionalAnswerEligible='),end=baseline.indexOf('\n const rendered=layout',start);
+assert.ok(start>=0&&end>start);
+const old=baseline.slice(start,end);
+const levels=['시도','시','군','구','읍','면','동','리','unknown'];
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let count=0;
+for(const kind of ['daeri','taksong'])for(const level of levels)for(const evidenceType of ['none','origin','destination','mixed'])for(const sourceType of ['none','editorial','focus','both'])for(const pickup of [false,true]){
+ const name='검사 지역 & 주소',r={level,full_name:name,slug:'test-region'};
+ const key=kind+'|'+name,priorityByKey=new Map();
+ if(['editorial','both'].includes(sourceType))priorityByKey.set(key,{detail:'검사 원문 & 상세',topic:'원문 안내'});
+ const focus50Info=['focus','both'].includes(sourceType)?{bookingBody:{pickup:'검사 위치',topic:'예약 안내'}}:undefined;
+ const row={url:'/reviews/history/excel-0123/',date:'2026-11-20',departure:'검사 출발',destination:'검사 도착',fare:'50,000원',tollIncluded:true,origin:evidenceType==='origin'};
+ const publicEvidence=evidenceType==='none'?[]:evidenceType==='mixed'?[{...row,origin:false},{...row,origin:true,fare:'60,000원'}]:[row];
+ const ctx={r,kind,keyword:name+kind,name,priorityByKey,focus50Info,localityEvidenceGuide:{plans:new Map(pickup?[[key,true]]:[])},bookingPlace:()=>pickup,pickupAnswer:()=>'<p>검사 위치 답변</p>',pickupAnswerId:'test-pickup',esc,publicEvidence,rideFareUrl:x=>'/fare/?service='+x.service+'&from=A',reviewedLocalMeta:pickup?{daytimeContext:'검사 낮대리'}:undefined,regionalPrimaryQuoteForm:()=>'<form action="/fare/"></form>'};
+ const expected=vm.runInNewContext(old+'\nregionalAnswerFirst;',ctx);
+ const actual=render(ctx);
+ assert.equal(actual,expected,[kind,level,evidenceType,sourceType,pickup].join('|'));
+ count++;
+}
+test('all regional answer variants match prior HTML byte for byte',()=>assert.equal(count,512));
+test('regional service function delegates to the shared module',()=>{
+ const server=fs.readFileSync(path.join(root,'server.js'),'utf8');
+ assert.ok(server.includes("require('./lib/regional-answer-v2.cjs').render("));
+});
