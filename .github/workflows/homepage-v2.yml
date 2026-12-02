@@ -31,7 +31,7 @@ jobs:
         with:
           node-version: '24'
       - run: node --check server.js && node --check lib/homepage-v2.cjs && node --check lib/national-hub-v2.cjs && node --test tests/homepage-v2.test.cjs tests/national-hub-v2.test.cjs tests/regional-answer-v2.test.cjs tests/priority-discovery-v2.test.cjs tests/homepage-v2-discovery.test.cjs
-      - run: npm ci --omit=dev
+      - run: npm install --no-save --no-package-lock --ignore-scripts --omit=dev
       - name: Check staged server output locally only
         run: |
           set -euo pipefail
