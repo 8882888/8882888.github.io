@@ -23,7 +23,7 @@ for(const kind of ['daeri','taksong'])for(const level of levels)for(const eviden
  assert.equal(actual,expected,[kind,level,evidenceType,sourceType,pickup].join('|'));
  count++;
 }
-test('all regional answer variants match prior HTML byte for byte',()=>assert.equal(count,512));
+test('all regional answer variants match prior HTML byte for byte',()=>assert.equal(count,576));
 test('regional service function delegates to the shared module',()=>{
  const server=fs.readFileSync(path.join(root,'server.js'),'utf8');
  assert.ok(server.includes("require('./lib/regional-answer-v2.cjs').render("));
