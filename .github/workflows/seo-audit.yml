@@ -137,3 +137,20 @@ jobs:
           path: |
             /tmp/homepage-v2-*.png
             /tmp/homepage-v2-discovery-report.json
+  locality-original-recovery:
+    if: github.event_name == 'pull_request' && github.head_ref == 'redesign/compact-homepage-v2-staged-20261203'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/audit-locality-original-recovery.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: recovered-locality-originals
+          path: /tmp/recovered-locality-originals.json
+          if-no-files-found: error
