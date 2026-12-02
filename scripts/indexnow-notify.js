@@ -865,6 +865,42 @@ async function locationReferenceBatchForRevision(files){
  const paths=new Map(regionsFromLegal(root).map(r=>[r.full_name,r.path]));
  return locationReferenceTargets(manifest,before,after,current,paths,owners);
 }
+// Explicit recovery for a previously skipped editorial revision. Never turn
+// a notifier-only change into a blanket submission.
+const editorialBatchPattern=/^data\/indexnow-editorial-recovery-\d{8}-\d{2}\.json$/;
+function editorialRecoveryTargets(manifest,load,owners){
+ if(!manifest||!/^[0-9a-f]{40}$/.test(manifest.sourceRevision||'')||
+  !Array.isArray(manifest.identities)||manifest.identities.length<1||manifest.identities.length>10||
+  new Set(manifest.identities).size!==manifest.identities.length)throw Error('Invalid editorial recovery batch');
+ const body=row=>JSON.stringify(row?[row.topic,row.pickup,row.handover,row.related,row.bookingBody?.topic,row.bookingBody?.pickup,row.bookingBody?.handover]:null);
+ const targets=new Map();
+ for(const identity of manifest.identities){
+  const target=reviewedLocalityTargets.find(x=>x[0]===identity);
+  if(!target)throw Error('Editorial recovery identity not individually reviewed: '+identity);
+  const [,route,file,id,owner]=target;
+  if(owner!=='/sitemap-priority.xml'||owners[route]!==owner||targets.has(route))throw Error('Editorial recovery requires unique priority sitemap owner: '+route);
+  const row=side=>load(file,side).priority.find(x=>x.id===id&&x.kind+'|'+x.region===identity);
+  const before=row('before'),after=row('after'),current=row('current');
+  if(!before||!after?.bookingBody?.pickup||!after.bookingBody.handover||body(before)===body(after)||body(current)!==body(after))throw Error('Editorial recovery source unchanged, missing or stale: '+identity);
+  targets.set(route,after);
+ }
+ return targets;
+}
+function editorialRecoveryForRevision(files){
+ const batches=files.filter(file=>editorialBatchPattern.test(file));
+ if(!batches.length)return new Map();
+ if(batches.length!==1||files.some(file=>locationBatchPattern.test(file)))throw Error('Only one intentional recovery batch per revision');
+ const deployed=process.env.INDEXNOW_DEPLOY_SHA||'HEAD';
+ const git=args=>execFileSync('git',args,{cwd:root,encoding:'utf8',timeout:10000}).trim();
+ const read=(revision,file)=>JSON.parse(git(['show',revision+':'+file]));
+ const file=batches[0];
+ if(git(['ls-tree','--name-only',deployed+'^','--',file]))throw Error('Editorial recovery manifests are immutable; refusing repeat submission');
+ const manifest=read(deployed,file);
+ if(!/^[0-9a-f]{40}$/.test(manifest.sourceRevision||''))throw Error('Invalid editorial source revision');
+ git(['merge-base','--is-ancestor',manifest.sourceRevision,deployed]);
+ const revisions={before:manifest.sourceRevision+'^',after:manifest.sourceRevision,current:deployed};
+ return editorialRecoveryTargets(manifest,(file,side)=>read(revisions[side],file),read(deployed,'data/sitemap-url-owners.json'));
+}
 function changedPaths(files,manual='',options={}){
  const explicit=String(manual||'').trim().split(/[\s,]+/).filter(Boolean);
  if(explicit.length){
@@ -896,6 +932,10 @@ function changedPaths(files,manual='',options={}){
  if(files.some(file=>locationBatchPattern.test(file))){
   if(!(options.locationReferenceBatch instanceof Map)||!options.locationReferenceBatch.size)throw Error('Verified location reference batch required');
   include([...options.locationReferenceBatch.keys()]);
+ }
+ if(files.some(file=>editorialBatchPattern.test(file))){
+  if(!(options.editorialRecovery instanceof Map)||!options.editorialRecovery.size)throw Error('Verified editorial recovery batch required');
+  include([...options.editorialRecovery.keys()]);
  }
  const getSnapshot=(filename,side)=>{
   const provided=side==='before'?options.previousDocuments?.[filename]:options.currentDocuments?.[filename];
@@ -1107,6 +1147,7 @@ async function main(){
  // with one unrelated fixed set of ten links.
  const locationReferenceBatch=(!dryRun&&!manual.trim())?await locationReferenceBatchForRevision(files):new Map();
  if(files.includes(locationReferenceFile)&&!locationReferenceBatch.size)console.log('Location references changed; use exact bounded recovery batches after checking live content. No blanket submission.');
+ const editorialRecovery=(!dryRun&&!manual.trim())?editorialRecoveryForRevision(files):new Map();
  let targets,accepted;
  if(needsPublishedMap){
   for(let attempt=0;attempt<16;attempt++){
@@ -1116,8 +1157,8 @@ async function main(){
     await pause(10000);
    }
   }
-  targets=changedPaths(files,manual,{priorityHrefMap:extendReviewedLocalities(await livePriorityHrefMap(),require('../data/sitemap-url-owners.json')),locationReferenceBatch});
- }else targets=changedPaths(files,manual,{locationReferenceBatch});
+  targets=changedPaths(files,manual,{priorityHrefMap:extendReviewedLocalities(await livePriorityHrefMap(),require('../data/sitemap-url-owners.json')),locationReferenceBatch,editorialRecovery});
+ }else targets=changedPaths(files,manual,{locationReferenceBatch,editorialRecovery});
  if(!dryRun&&!targets.length){console.log('No genuinely modified published URLs; skipping repeat IndexNow submission');return}
  if(!accepted){
   for(let attempt=0;attempt<(dryRun?1:16);attempt++){
@@ -1184,4 +1225,4 @@ async function main(){
  console.log('Submission acknowledgement only; '+urls.length+' URLs sent in '+batches.length+' batches. Real crawler requests, URL indexing and ranking are unconfirmed.');
 }
 if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1});
-module.exports={locationReferenceTargets,assertLocationReferenceBody,priorityPaths,blogHashtagPaths,changedPaths,filesInRevision,verify,batchUrls,notificationRequest,manualEvidenceUrls,reviewedLocalityTargets,extendReviewedLocalities,reviewedLocalityFeedUrls,assertReviewedLocalityBody,sitemapWindow:{focusCount,sparseVillageAllowance,minimumCount,maximumCount,requiredPaths}};
+module.exports={editorialRecoveryTargets,locationReferenceTargets,assertLocationReferenceBody,priorityPaths,blogHashtagPaths,changedPaths,filesInRevision,verify,batchUrls,notificationRequest,manualEvidenceUrls,reviewedLocalityTargets,extendReviewedLocalities,reviewedLocalityFeedUrls,assertReviewedLocalityBody,sitemapWindow:{focusCount,sparseVillageAllowance,minimumCount,maximumCount,requiredPaths}};
