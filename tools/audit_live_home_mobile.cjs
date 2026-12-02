@@ -10,15 +10,21 @@ const fingerprint=file=>crypto.createHash('sha256').update(fs.readFileSync(path.
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function verifyRelease(){
  const home=fingerprint('index.html'),server=fingerprint('server.js');
- for(let i=0;i<18;i++){
+ // The deploy workflow can take several minutes after the push audit starts.
+ // Retain exact hash checks and a bounded deadline; never test stale content.
+ const deadline=Date.now()+8*60*1000;
+ let attempt=0;
+ while(Date.now()<deadline){
+  attempt++;
   try{
    const r=await fetch(BASE+'/health/seo.json?mobile_audit='+home.slice(0,12),{signal:AbortSignal.timeout(13000),headers:{'cache-control':'no-cache'}});
    if(r.ok){
     const d=await r.json();
-    if(d.deployment_hashes?.['index.html']===home && d.deployment_hashes?.['server.js']===server)return;
+    if(d.deployment_hashes?.['index.html']===home && d.deployment_hashes?.['server.js']===server){console.log('Mobile release verified after',attempt,'probe(s)');return;}
+    console.log('Mobile release pending',attempt,'home match',d.deployment_hashes?.['index.html']===home,'server match',d.deployment_hashes?.['server.js']===server);
    }
   }catch(e){console.log('Mobile release probe:',String(e.message||e));}
-  if(i<17)await sleep(7000);
+  const remaining=deadline-Date.now();if(remaining>0)await sleep(Math.min(10000,remaining));
  }
  throw Error('Mobile audit blocked: verified homepage revision has not reached the Cloudtype production server');
 }
