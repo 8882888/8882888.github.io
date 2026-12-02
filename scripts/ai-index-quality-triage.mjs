@@ -260,6 +260,7 @@ function publicLocationCandidates(region, bookingReference){
  return refs;
 }
 const guideKey=new Map(judged.map(r=>[r.kind+'|'+r.region,r]));
+const sitemapBookingPlaces=JSON.parse(fs.readFileSync(path.join(dir,'sitemap-owned-location-references.json'),'utf8'));
 const sourceDossiers=nationalEntries.map(entry=>{
  const key=entry.kind+'|'+entry.region,region=officialByName.get(entry.region);
  if(!region)throw Error('Unknown original locality '+entry.region);
@@ -277,11 +278,16 @@ const sourceDossiers=nationalEntries.map(entry=>{
  const paired=guideKey.get((entry.kind==='daeri'?'taksong':'daeri')+'|'+entry.region);
  const own=guideKey.get(key);
  const original=rows.find(row=>row.id===entry.id&&row.kind===entry.kind&&row.region===entry.region);
+ const locations=publicLocationCandidates(entry.region,original?.bookingLocationReference);
+ const place=sitemapBookingPlaces[key];
+ if(place && !locations.some(ref=>ref.name===place.name && ref.source===place.source)){
+  locations.push({type:'address',name:place.name,area:entry.region,date:place.date??null,source:place.source,scope:'published-location-reference-not-trip'});
+ }
  return {...entry,archiveCandidates,titleCandidates,
   existingReviewedSources:own.originalSources,
   companionGuide:paired?{id:paired.id,kind:paired.kind,source:paired.source,position:paired.position,topic:paired.topic,scope:'same locality other service; validate before reuse'}:null,
   ownTopic:own.topic,
-  publicLocationCandidates:publicLocationCandidates(entry.region,original?.bookingLocationReference),
+  publicLocationCandidates:locations,
   curatedLocalGuide:hasCuratedLocalGuide(entry.region,entry.kind),
   sourceGuideReviewed:original?.localEvidenceReviewed===true,
   hasSourceCandidate:Boolean(archiveCandidates.length||titleCandidates.length||own.originalSources.length),

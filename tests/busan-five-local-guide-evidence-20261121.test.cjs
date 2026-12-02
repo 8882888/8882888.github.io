@@ -459,7 +459,10 @@ test('all 2900 source guides render exact administrative region searches and cor
  const names=fs.readdirSync(path.join(dir,'legal-regions')).filter(f=>/^\d{2}\.json$/.test(f)).flatMap(f=>JSON.parse(fs.readFileSync(path.join(dir,'legal-regions',f))).full_names);
  const regions=[...new Set(names)].map((full_name,i)=>({full_name,slug:'registry-'+i}));
  const localityEvidenceGuide=require('../lib/locality-evidence-guide-20261127.cjs').create({rows,regions,servicePath,esc});
- const render=vm.runInNewContext(server.slice(start,end)+';naverFocus50Guide',{focus50ByKey:keys,esc,servicePath,localityEvidenceGuide});
+ const sitemapBookingPlaces=require('../data/sitemap-owned-location-references.json');
+ assert.equal(Object.keys(sitemapBookingPlaces).length,912);
+ for(const key of Object.keys(sitemapBookingPlaces))assert.ok(keys.has(key),'Unknown location reference: '+key);
+ const render=vm.runInNewContext(server.slice(start,end)+';naverFocus50Guide',{focus50ByKey:keys,esc,servicePath,localityEvidenceGuide,sitemapBookingPlaces});
  const preservedOriginals=require('../data/locality-remediation-originals-20261128.json');
  assert.equal(preservedOriginals.length,237);
  assert.equal(new Set(preservedOriginals.map(row=>row.kind+'|'+row.region)).size,preservedOriginals.length);
@@ -477,6 +480,12 @@ test('all 2900 source guides render exact administrative region searches and cor
   }
   const slug='test-region-'+i;
   const html=render({full_name:row.region,slug},row.kind);
+  const place=sitemapBookingPlaces[row.kind+'|'+row.region];
+  if(place){
+   assert.ok(html.includes('class="booking-location-reference"'),row.keyword+' source location');
+   assert.ok(html.includes('href="'+esc(place.source)+'">'+esc(place.name)+'</a>'),row.keyword+' exact source link');
+   if(place.date)assert.ok(html.includes('자료 기준 '+esc(place.date)),row.keyword+' source date');
+  }else assert.ok(!html.includes('class="booking-location-reference"'),row.keyword+' no unmatched location reference');
   assert.ok(html.includes('region='+slug+'"'),row.keyword);
   assert.ok(html.includes('kind='+row.kind+'&amp;region='),row.keyword);
   assert.ok(html.includes('href="/recruit/'+row.kind+'/"'),row.keyword);
