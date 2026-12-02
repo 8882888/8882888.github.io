@@ -11,3 +11,14 @@ for(const kind of ['daeri','taksong'])test('national canonical '+kind+' preserve
  assert.ok((html.match(/<a\b/g)||[]).length<65);
  assert.doesNotMatch(html,/<img\b|1670-3385|U전국서비스/);
 });
+
+
+test('forward and reverse estimates keep the historical evidence in its actual direction',()=>{
+ const row={service:'taksong',path:'/reviews/verified/0123456789abcdef/',rideDate:'2026-11-30',departure:'검사 출발',destination:'검사 도착',fare:'50,000원'};
+ const quote=x=>'/fare/?'+new URLSearchParams({service:x.service,from:x.departure,to:x.destination});
+ const out=render({legacy:'<html><head><title>test</title></head><body></body></html>',kind:'taksong',cases:[row],rideFareUrl:quote});
+ assert.ok(out.includes(quote(row).replace(/&/g,'&amp;')));
+ assert.ok(out.includes(quote({...row,departure:row.destination,destination:row.departure}).replace(/&/g,'&amp;')));
+ assert.ok(out.includes('반대 방향은 별도 예상요금 조회'));
+ assert.equal((out.match(/당시 50,000원/g)||[]).length,1);
+});
