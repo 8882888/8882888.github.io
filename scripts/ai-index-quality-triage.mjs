@@ -287,6 +287,42 @@ const sourceDossiers=nationalEntries.map(entry=>{
 const dossierByKey=new Map(sourceDossiers.map(x=>[x.kind+'|'+x.region,x]));
 const pendingDossiers=nationwideQueue.map(x=>dossierByKey.get(x.kind+'|'+x.region));
 const readyLocalityQueue=pendingDossiers.filter(x=>x.publicLocationCandidates.length&&!x.curatedLocalGuide&&!x.sourceGuideReviewed);
+// Separate editorial priorities that already have a source-declared canonical
+// sitemap owner from the remaining source-only backlog. This is NOT a live
+// sitemap check, permission to submit IndexNow, or a real indexing result.
+const {regionsFromLegal}=await import('./dynamic-url-inventory.mjs');
+const canonicalRegionPaths=new Map(regionsFromLegal(root).map(r=>[r.full_name,r.path]));
+const sitemapOwners=JSON.parse(fs.readFileSync(path.join(dir,'sitemap-url-owners.json'),'utf8'));
+const sitemapOwnedQueue=pendingDossiers.flatMap(item=>{
+ const localityPath=canonicalRegionPaths.get(item.region);
+ if(!localityPath)throw Error('Missing canonical region path: '+item.region);
+ const route='/'+item.kind+'/'+localityPath+'/';
+ if(!Object.hasOwn(sitemapOwners,route))return [];
+ const sitemapOwner=sitemapOwners[route];
+ if(!/^\/sitemap(?:-[a-z0-9-]+)?\.xml$/.test(sitemapOwner))throw Error('Invalid owner for '+route);
+ return [{id:item.id,region:item.region,province:item.province,kind:item.kind,keyword:item.keyword,
+  source:item.source,position:item.position,route,sitemapOwner,issues:item.issues,
+  reviewPriority:item.reviewPriority,evidenceTier:item.evidenceTier,
+  publicLocationCandidates:item.publicLocationCandidates,hasSourceCandidate:item.hasSourceCandidate,
+  archiveCandidateCount:item.archiveCandidates.length,naverIndexed:null,
+  action:'Review exact locality evidence and deployed content before any change notification'}];
+}).sort((a,b)=>Number(b.sitemapOwner==='/sitemap-priority.xml')-Number(a.sitemapOwner==='/sitemap-priority.xml')||
+ Number(b.publicLocationCandidates.length>0)-Number(a.publicLocationCandidates.length>0)||
+ Number(b.hasSourceCandidate)-Number(a.hasSourceCandidate)||
+ b.reviewPriority-a.reviewPriority||a.route.localeCompare(b.route));
+const sitemapOwnedRoutes=new Set(sitemapOwnedQueue.map(x=>x.route));
+if(sitemapOwnedRoutes.size!==sitemapOwnedQueue.length)throw Error('Duplicate canonical sitemap-owned review route');
+const sitemapOwnedReview={
+ scope:'source sitemap ownership only; no live coverage, crawl, index, dispatch or notification claim',
+ pending:pendingDossiers.length,withSitemapOwner:sitemapOwnedQueue.length,
+ withoutSitemapOwner:pendingDossiers.length-sitemapOwnedQueue.length,
+ withPublicLocationReference:sitemapOwnedQueue.filter(x=>x.publicLocationCandidates.length).length,
+ prioritySitemap:sitemapOwnedQueue.filter(x=>x.sitemapOwner==='/sitemap-priority.xml').length,
+ byService:Object.fromEntries(['daeri','taksong'].map(kind=>[kind,sitemapOwnedQueue.filter(x=>x.kind===kind).length])),
+ naverIndexed:null
+};
+console.log('NATIONWIDE_SITEMAP_OWNED_REVIEW '+JSON.stringify({...sitemapOwnedReview,top:sitemapOwnedQueue.slice(0,12).map(x=>({id:x.id,keyword:x.keyword,route:x.route,source:x.source,sitemapOwner:x.sitemapOwner,referenceCount:x.publicLocationCandidates.length}))}));
+
 const publicLocationReview={
  pending:pendingDossiers.length,
  pendingWithLocalReference:pendingDossiers.filter(x=>x.publicLocationCandidates.length).length,
@@ -332,6 +368,7 @@ const nationalAudit={
  originalEvidenceCrosswalk:sourceCandidateSummary,
  publicLocationReview,
  publicLocationReviewQueue:readyLocalityQueue,
+ sitemapOwnedReview,sitemapOwnedQueue,
  sharedNavigationCoverage,
  originalEvidenceQueue:pendingDossiers,
  balancedQueue:nationwideQueue,
@@ -359,6 +396,7 @@ const nationalMd=[
  '- 원본 파일 '+files.length+'개 / 공식 시·도 '+legalProvinces.length+'개 / 출처 없음·지역 표시 불명확 건 별도 추적',
  '- 전수 검토 대기열은 상위 100건으로 자르지 않습니다. 매 차례 17개 시·도 × 대리·탁송 두 서비스에서 순환 선택합니다.',
  '- 실제 네이버 공식 색인·노출·클릭·CTR는 모두 미확인입니다. 보고서 수치를 색인 증가로 표시하지 않습니다.',
+ '- 기존 사이트맵 소유권이 확인된 원본 개선 대기 '+sitemapOwnedReview.withSitemapOwner+'건 / 미등록 후보 '+sitemapOwnedReview.withoutSitemapOwner+'건 (소스 기준, 운영 및 실제 색인 별도 검증)',
  '',
  '| 시·도 | 대리운전 | 자동차탁송 | 품질 통과 | 재검토 |',
  '|---|---:|---:|---:|---:|',
