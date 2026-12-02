@@ -530,3 +530,31 @@ assert.deepEqual(changedPaths(revision121Files,'',{previousDocuments:revision121
  }
  console.log('PASS: bounded recovery of ten changed priority location links, without blanket or code-only submissions');
 }
+
+{
+ const {locationReferenceTargets,assertLocationReferenceBody}=require('../scripts/indexnow-notify');
+ const first=require('../data/indexnow-location-reference-batch-20261202-01.json');
+ const second=require('../data/indexnow-location-reference-batch-20261202-02.json');
+ const places=require('../data/sitemap-owned-location-references.json');
+ const owners=require('../data/sitemap-url-owners.json');
+ assert.equal(second.sourceRevision,first.sourceRevision);
+ assert.equal(new Set([...first.identities,...second.identities]).size,20);
+ const expected=[
+  '/daeri/gwangju/seo-gu/chipyeong-dong/',
+  '/taksong/gwangju/seo-gu/chipyeong-dong/',
+  '/daeri/incheon/yeonsu-gu/songdo-dong/',
+  '/taksong/incheon/yeonsu-gu/songdo-dong/',
+  '/daeri/chungnam/cheonan-si/seobuk-gu/buldang-dong/',
+  '/taksong/chungnam/cheonan-si/seobuk-gu/buldang-dong/',
+  '/daeri/gangwon/yeongwol-gun/',
+  '/taksong/gangwon/yeongwol-gun/',
+  '/daeri/gangwon/gangreung-si/jumunjin-eup/',
+  '/taksong/jeonnam/mokpo-si/sanjeong-dong/'
+ ];
+ const paths=new Map(second.identities.map((id,i)=>[id.split('|')[1],expected[i].split('/').slice(2,-1).join('/')]));
+ const selected=locationReferenceTargets(second,{},places,places,paths,owners);
+ assert.deepEqual([...selected.keys()],expected);
+ assert.ok([...selected.values()].every(p=>/^\d{4}-\d{2}-\d{2}$/.test(p.date)));
+ assert.deepEqual(changedPaths(['data/indexnow-location-reference-batch-20261202-02.json'],'',{locationReferenceBatch:selected}),expected);
+ console.log('PASS: second ten priority location notifications are distinct from first batch and carry dated source references');
+}
