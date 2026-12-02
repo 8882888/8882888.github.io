@@ -32,3 +32,14 @@ test('production default unchanged until explicit opt-in',()=>{
 test('preserve existing local suggestions and source-controlled card preview',()=>{
  for(const token of ['data-card-preview-form','data-card-preview-output','nationwide-live-query-20261107','nationwide-live-kind-20261107','nationwide-live-results-20261107','/api/locality-suggest?','/assets/region-card-preview.js','/daeri/gangwon/gangreung-si/','/taksong/gangwon/gangreung-si/'])assert.ok(html.includes(token),token);
 });
+
+
+test('forward and reverse estimates keep the historical evidence in its actual direction',()=>{
+ const row={service:'taksong',path:'/reviews/verified/0123456789abcdef/',rideDate:'2026-11-30',departure:'검사 출발',destination:'검사 도착',fare:'50,000원'};
+ const quote=x=>'/fare/?'+new URLSearchParams({service:x.service,from:x.departure,to:x.destination});
+ const out=render({original,publishedCases:[row],rideFareUrl:quote});
+ assert.ok(out.includes(quote(row).replace(/&/g,'&amp;')));
+ assert.ok(out.includes(quote({...row,departure:row.destination,destination:row.departure}).replace(/&/g,'&amp;')));
+ assert.ok(out.includes('반대 방향은 별도 예상요금 조회'));
+ assert.equal((out.match(/당시 50,000원/g)||[]).length,1);
+});
