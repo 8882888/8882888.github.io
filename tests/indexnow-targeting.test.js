@@ -235,7 +235,24 @@ console.log('PASS: published bookingBody changes and explicit evidence sitemap U
 
 const {reviewedLocalityTargets,extendReviewedLocalities,reviewedLocalityFeedUrls,assertReviewedLocalityBody}=require('../scripts/indexnow-notify');
 const approvedLocalMap=extendReviewedLocalities(new Map(),owners);
-assert.equal(approvedLocalMap.size,92);
+assert.equal(approvedLocalMap.size,94);
+assert.equal(new Set(reviewedLocalityTargets.map(x=>x[0])).size,94,'unique reviewed identities');
+assert.equal(new Set(reviewedLocalityTargets.map(x=>x[1])).size,94,'unique reviewed canonical URLs');
+const dec2File='data/naver-regional-focus-fourteenth-daeri-100.json';
+const dec2Current=require('../'+dec2File);
+const dec2ChangedIds=new Set([1474,1475,1483,1488,1489]);
+const dec2Before={...dec2Current,priority:dec2Current.priority.map(row=>dec2ChangedIds.has(row.id)?{...row,bookingBody:{...row.bookingBody,pickup:'previous copy'}}:row)};
+assert.deepEqual(changedPaths([dec2File],'',{previousDocuments:{[dec2File]:dec2Before},currentDocuments:{[dec2File]:dec2Current},priorityHrefMap:approvedLocalMap}).sort(),['/daeri/gyeongnam/gimhae-si/eobang-dong/','/daeri/jeonbuk/gunsan-si/mijang-dong/'],'only two mapped sitemap-owned URLs out of five changed rows');
+for(const id of [1475,1489]){
+ const target=reviewedLocalityTargets.find(x=>x[2]===dec2File&&x[3]===id);
+ assert.ok(target);
+ assert.equal(owners[target[1]],'/sitemap-daeri.xml');
+ const row=dec2Current.priority.find(x=>x.id===id);
+ assert.equal(row.pickup,row.bookingBody.pickup);
+ assert.equal(row.handover,row.bookingBody.handover);
+ assert.throws(()=>assertReviewedLocalityBody(target[1],row.pickup,f=>require('../'+f)),/not deployed/);
+}
+
 assert.throws(()=>extendReviewedLocalities(new Map(),{}),/owner changed/);
 const localityOld={},localityNew={};
 for(const [identity,route,file,id] of reviewedLocalityTargets){
@@ -268,7 +285,7 @@ for(const feed of ['/sitemap-daeri.xml','/sitemap-taksong.xml','/sitemap-localit
  assert.throws(()=>reviewedLocalityFeedUrls(four,owners,feed,'<urlset/>'),/missing from live sitemap/);
  assert.throws(()=>reviewedLocalityFeedUrls(four,owners,feed,xml.replace('</urlset>','<url><loc>'+expected[0]+'</loc></url></urlset>')),/duplicate/);
 }
-console.log('PASS: ninety-two individually reviewed non-priority locality mappings, bounded per revision, unchanged and off-sitemap candidates excluded, current booking body verified');
+console.log('PASS: ninety-four individually reviewed non-priority locality mappings, bounded per revision, unchanged and off-sitemap candidates excluded, current booking body verified');
 
 // Revision 110: exactly three changed booking bodies; unchanged siblings excluded.
 const revision110File='data/naver-regional-focus-next-50.json';
