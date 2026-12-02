@@ -42,6 +42,21 @@ jobs:
           node scripts/check-homepage-v2-discovery.cjs baseline 39876 /tmp/homepage-v2-baseline.json
           kill "$pid"
           wait "$pid" || true
+          # Check the intended first rollout: homepage compact by default, national hubs remain legacy.
+          env -u HOMEPAGE_LAYOUT_V2 NATIONAL_HUB_LAYOUT_V2=0 PORT=39876 node server.js > /tmp/homepage-v2-default.log 2>&1 &
+          pid=$!
+          for i in $(seq 1 60); do if curl -fsS http://127.0.0.1:39876/health >/dev/null; then break; fi; sleep 1; done
+          curl -fsS http://127.0.0.1:39876/health | node -e 'let s="";process.stdin.on("data",x=>s+=x);process.stdin.on("end",()=>{const m=JSON.parse(s).layoutModes;if(m?.homepage!=="compact"||m?.nationalHubs!=="legacy")process.exit(1);console.log("ROLLOUT_MODE "+JSON.stringify(m));})'
+          curl -fsS http://127.0.0.1:39876/ -o /tmp/homepage-v2-default.html
+          grep -F 'id="core-services-v2"' /tmp/homepage-v2-default.html >/dev/null
+          grep -F 'id="mobile-direct-image-priority"' /tmp/homepage-v2-default.html >/dev/null
+          for kind in daeri taksong; do
+            curl -fsS "http://127.0.0.1:39876/$kind/" -o "/tmp/homepage-legacy-$kind.html"
+            if grep -F 'id="national-hub-v2"' "/tmp/homepage-legacy-$kind.html"; then exit 1; fi
+          done
+          node scripts/check-homepage-v2-discovery.cjs candidate 39876 /tmp/homepage-v2-baseline.json
+          kill "$pid"
+          wait "$pid" || true
           PORT=39876 HOMEPAGE_LAYOUT_V2=1 NATIONAL_HUB_LAYOUT_V2=1 node server.js > /tmp/homepage-v2.log 2>&1 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true' EXIT

@@ -2730,7 +2730,10 @@ const regionalEvidenceJourneys=require('./lib/regional-evidence-journeys.cjs').c
 const REGIONAL_EVIDENCE_REVISION='sha256-'+require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(ROOT,'lib/regional-evidence-journeys.cjs'))).digest('hex').slice(0,16);
 const NATIONAL_SEO_RELEASE=require('./lib/national-seo-release-proof.cjs').seoRelease(ROOT);
 const publishedCaseByPath=new Map(publishedCaseEntries.map(ride=>[ride.path,ride]));
-function nationalRideReviewLead(kind){
+function nationalRideReviewLead(kind,{reverseQuote=false}={}){
+ // Compact HTML may write Hangul directly in an href; browsers percent-encode it on navigation.
+ // Never decode reserved ASCII, percent signs, or other query delimiters.
+ const compactQuote=ride=>reverseQuote?rideFareUrl(ride).replace(/(?:%[0-9A-F]{2}){3}/gi,encoded=>{try{const value=decodeURIComponent(encoded);return /^[\uAC00-\uD7A3]$/.test(value)?value:encoded;}catch{return encoded;}}):rideFareUrl(ride);
  const rides=publishedCaseEntries.filter(ride=>ride.service===kind).slice(0,4);
  if(!rides.length)return ownerReview.national(kind);
  const label=kind==='taksong'?'자동차탁송':'대리운전';
@@ -2741,7 +2744,7 @@ function nationalRideReviewLead(kind){
   '<p>공개된 완료 기록에서 출발지·도착지와 당시 요금을 확인하고, 같은 구간의 현재 예상요금을 조회할 수 있습니다.</p>'+
   rides.map(ride=>'<article><h3><a href="'+esc(ride.path)+'">'+esc(ride.departure+' → '+ride.destination)+'</a></h3>'+
    '<p><time datetime="'+esc(ride.rideDate)+'">'+esc(ride.rideDate)+'</time> 완료 · 당시 요금 <strong>'+esc(ride.fare)+'</strong>'+
-   (ride.tollIncluded?' (통행료 포함)':'')+' · <a href="'+esc(rideFareUrl(ride))+'">이 구간 현재 예상요금</a></p></article>').join('')+
+   (ride.tollIncluded?' (통행료 포함)':'')+' · <a href="'+esc(compactQuote(ride))+'">이 구간 현재 예상요금</a>'+(reverseQuote?' · <a href="'+esc(compactQuote({...ride,departure:ride.destination,destination:ride.departure}))+'">반대 방향 예상요금</a>':'')+'</p></article>').join('')+
   '<p><a href="/reviews/history/?kind='+kind+'">'+label+' 완료기록 더 보기</a> · <a href="tel:18114294">예약 상담 1811-4294</a></p>'+
   '<script type="application/ld+json">'+JSON.stringify(list).replace(/</g,'\\u003c')+'</script></section>'+ownerReview.national(kind);
 }
@@ -3720,6 +3723,8 @@ if(process.env.NATIONAL_HUB_LAYOUT_V2==='1'){
  const render=require('./lib/national-hub-v2.cjs').render;
  for(const kind of ['daeri','taksong'])cachedNationalServiceHubHtml.set(kind,render({legacy:cachedNationalServiceHubHtml.get(kind),kind,cases:publishedCaseEntries,rideFareUrl}));
 }
+// Root-only first rollout. Explicit 0 or any unrecognized value keeps the legacy layout.
+const compactHomepageEnabled=process.env.HOMEPAGE_LAYOUT_V2===undefined||process.env.HOMEPAGE_LAYOUT_V2==='1';
 let cachedHomepageHtml=null;
 let cachedHomepageSignature='';
 // Read-only quality diagnostics: no advertising claims, no customer data.
@@ -4284,7 +4289,7 @@ const innovationKind=u.searchParams.get('service');
 if(innovationQuery&&(!innovationKind||innovationKind===innovationQuery.kind)){
  res.writeHead(302,{location:servicePath(regionByFullName.get(innovationQuery.region),innovationQuery.kind),'cache-control':'no-store'});return res.end();
 }
-if((pathname==='/'||pathname==='/index.html')&&process.env.HOMEPAGE_LAYOUT_V2==='1'){const original=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');return respond(res,200,applySeo(require('./lib/homepage-v2.cjs').render({original,publishedCases:publishedCaseEntries,rideFareUrl}),'/'));}
+if((pathname==='/'||pathname==='/index.html')&&compactHomepageEnabled){const original=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');return respond(res,200,applySeo(require('./lib/homepage-v2.cjs').render({original,publishedCases:publishedCaseEntries,rideFareUrl,priorityLinks:homepageFocusTenLinks(),completedLeads:nationalRideReviewLead('daeri',{reverseQuote:true})+nationalRideReviewLead('taksong',{reverseQuote:true})}),'/'));}
 if(pathname==='/'||pathname==='/index.html'){const homepageStat=fs.statSync(path.join(ROOT,'index.html'));const signature=homepageStat.size+':'+homepageStat.mtimeMs;if(!cachedHomepageHtml||cachedHomepageSignature!==signature){cachedHomepageSignature=signature;const home=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');const ticker=publicRides.slice(-18).reverse().map(x=>'<a class="trip-flow-card" href="'+rideUrl(x)+'"><span>'+esc(x.date)+'</span><strong>'+esc(x.departure)+' → '+esc(x.destination)+'</strong><span>'+esc(x.fare||'요금 문의')+'</span></a>').join('');const homepage=home.replace('<!-- HOMEPAGE_VERIFIED_DAERI -->',nationalRideReviewLead('daeri')).replace('<!-- HOMEPAGE_VERIFIED_TAKSONG -->',nationalRideReviewLead('taksong')).replace(/href="#ride-history"/g,'href="/reviews/"').replace('<span class="trip-flow-card">확인된 운행 기록을 불러오는 중입니다.</span>',ticker||'<a class="trip-flow-card" href="/reviews/">완료 운행 후기 보기</a>');cachedHomepageHtml=applySeo(homepage.replace('<!-- DYNAMIC_REGION_LINKS -->','<section id="hiking-transport-quicklinks" aria-label="산행 종주 차량탁송 바로가기"><h2>설악산·지리산 종주 차량탁송</h2><p>설악산탁송은 오색·한계령·소공원·백담사 등 산행 출발지와 하산지 사이 차량 이동을 안내합니다. 일반 대리운전과 구분해 산행 코스, 차량 인수·인계, 주차장 위치 및 요금을 확인하세요.</p><p><a class="cta" href="/설악산탁송/">설악산탁송 코스·요금 자세히 보기</a> <a href="/지리산탁송/">지리산 종주탁송 안내</a></p></section>'+serviceTopicDiscoveryLinks()+nationwideLinks()+homepagePriorityLinks()+homepageReviewedRegionalGuides()+'<section><h2>전국 기사 모집</h2><p><a href="/recruit/taksong/">전국 탁송기사 모집</a> · <a href="/recruit/daeri/">전국 대리운전기사 모집</a></p></section><section><h2>장소·활동으로 찾기</h2><p><a href="/activities/">맛집·여행지·산행·자전거·행사 후 귀가와 차량 이동 안내</a> · <a href="/daeri/tourist-spots/">전국 유명 관광지·전통시장 대리운전·대리 검색</a></p></section>'),'/');}return respond(res,200,cachedHomepageHtml)}
 // Redirect regional search clicks to a single service-specific, image-first landing page.
 if(pathname==='/go/region-service/'||pathname==='/go/region-service'){
@@ -4641,7 +4646,7 @@ if(pathname==='/api/legal-region-index'){
 if(pathname==='/health'){
  res.setHeader('cache-control','no-store, max-age=0, must-revalidate');
  res.setHeader('x-robots-tag','noindex, nofollow');
- return respond(res,200,JSON.stringify({ok:true,regions:regions.length,source:'public legal-dong hierarchy',release:'sha256-'+DEPLOY_SHA256.slice(0,16),publishedCases:{count:publishedCaseEntries.length,latestId:publishedCaseEntries[0]?.id||null,latestPublishedAt:publishedCaseEntries[0]?.publishedAt||null},trafficAnalytics:TRAFFIC_ANALYTICS_SHA256,nationalSeoRelease:NATIONAL_SEO_RELEASE,regionalEvidence:{revision:REGIONAL_EVIDENCE_REVISION,activeRegionServicePages:regionalEvidenceJourneys.size},localitySearch:{revision:LOCALITY_EXPLORER_REVISION,regionCount:nationwideExplorer.regionCount},regionalGuideAreas:regionalIntentAreas.length,regionalGuides:regionalIntentAreas.length*4,innovationCity:{guideCount:innovationCity100.length,regionServiceGroups:innovationCity100ByRegionKind.size,uniqueRegions:new Set(innovationCity100.map(x=>x.region)).size,guideRevision:require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(ROOT,'data/innovation-city-100.json'))).digest('hex').slice(0,16)},keywordAutomation:{stored:keywordEngine.summary.stored,collected:keywordEngine.summary.collected,updatedAt:keywordEngine.summary.updatedAt},features:{keywordAutoLinking:true,pngBusinessCards:true,cardClickToCall:true,publicRideHistory:true,hideDepartureTime:true}}), 'application/json; charset=utf-8');
+ return respond(res,200,JSON.stringify({ok:true,regions:regions.length,source:'public legal-dong hierarchy',release:'sha256-'+DEPLOY_SHA256.slice(0,16),publishedCases:{count:publishedCaseEntries.length,latestId:publishedCaseEntries[0]?.id||null,latestPublishedAt:publishedCaseEntries[0]?.publishedAt||null},trafficAnalytics:TRAFFIC_ANALYTICS_SHA256,nationalSeoRelease:NATIONAL_SEO_RELEASE,layoutModes:{homepage:compactHomepageEnabled?'compact':'legacy',nationalHubs:process.env.NATIONAL_HUB_LAYOUT_V2==='1'?'compact':'legacy'},regionalEvidence:{revision:REGIONAL_EVIDENCE_REVISION,activeRegionServicePages:regionalEvidenceJourneys.size},localitySearch:{revision:LOCALITY_EXPLORER_REVISION,regionCount:nationwideExplorer.regionCount},regionalGuideAreas:regionalIntentAreas.length,regionalGuides:regionalIntentAreas.length*4,innovationCity:{guideCount:innovationCity100.length,regionServiceGroups:innovationCity100ByRegionKind.size,uniqueRegions:new Set(innovationCity100.map(x=>x.region)).size,guideRevision:require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(ROOT,'data/innovation-city-100.json'))).digest('hex').slice(0,16)},keywordAutomation:{stored:keywordEngine.summary.stored,collected:keywordEngine.summary.collected,updatedAt:keywordEngine.summary.updatedAt},features:{keywordAutoLinking:true,pngBusinessCards:true,cardClickToCall:true,publicRideHistory:true,hideDepartureTime:true}}), 'application/json; charset=utf-8');
 }
 if(pathname==='/rss.xml'||pathname==='/feed.xml'){
  const base='https://'+(process.env.PUBLIC_HOST||'jeongukdaeri.kr');

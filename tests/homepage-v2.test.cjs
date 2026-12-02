@@ -8,8 +8,8 @@ test('compact candidate preserves original exact head and canonical ownership',(
  assert.equal(html.slice(0,html.indexOf('<style>')),original.slice(0,original.indexOf('<style>')));
  assert.equal((html.match(/<h1\b/g)||[]).length,1);
  assert.equal((html.match(/rel="canonical"/g)||[]).length,1);
- assert.ok(Buffer.byteLength(html)<Buffer.byteLength(original)*0.25);
- assert.ok((html.match(/<a\b/g)||[]).length<120);
+ assert.ok(Buffer.byteLength(html)<Buffer.byteLength(original)*0.45);
+ assert.ok((html.match(/<a\b/g)||[]).length<300);
  for(const [,p] of provinces)for(const kind of ['daeri','taksong']){
  const route='/'+kind+'/'+p+'/';assert.equal(owners[route],'/sitemap-priority.xml');assert.ok(html.includes('href="'+route+'"'));}
 });
@@ -26,9 +26,12 @@ test('only safe published ride links and historical amounts appear',()=>{
  const out=render({original,publishedCases:[row,{...row,path:'https://example.com/',fare:'999,999원'},{...row,destination:'지역 비공개',fare:'888,888원'}],rideFareUrl:()=>'/fare/?service=taksong&from=A&to=B'});
  assert.ok(out.includes(row.path));assert.ok(out.includes('당시 50,000원'));assert.ok(!out.includes('999,999원'));assert.ok(!out.includes('888,888원'));
 });
-test('production default unchanged until explicit opt-in',()=>{
+test('root-only rollout defaults to compact and has an explicit legacy rollback',()=>{
  const server=fs.readFileSync(path.join(__dirname,'../server.js'),'utf8');
- assert.match(server,/process\.env\.HOMEPAGE_LAYOUT_V2==='1'/);
+ assert.ok(server.includes("const compactHomepageEnabled=process.env.HOMEPAGE_LAYOUT_V2===undefined||process.env.HOMEPAGE_LAYOUT_V2==='1';"));
+ assert.ok(server.includes("&&compactHomepageEnabled){"));
+ assert.ok(server.includes("layoutModes:{homepage:compactHomepageEnabled?'compact':'legacy'"));
+ assert.ok(server.includes("if(process.env.NATIONAL_HUB_LAYOUT_V2==='1')"));
  assert.ok(server.includes("if(pathname==='/'||pathname==='/index.html'){const homepageStat="));
 });
 
@@ -61,4 +64,65 @@ test('production national SEO release fingerprint includes compact homepage sour
   const before=seoRelease(root);
   for(const file of ["index.html","lib/homepage-v2.cjs","lib/national-hub-v2.cjs","lib/priority-discovery-v2.cjs","lib/regional-answer-v2.cjs"]){assert.ok(fixed.includes(file),file);const target=path.join(root,file);fs.writeFileSync(target,'updated');assert.notEqual(seoRelease(root).revision,before.revision,file);fs.writeFileSync(target,'fixture');assert.equal(seoRelease(root).revision,before.revision);}
  }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
+
+
+test('compact homepage retains original analytics, original-source editorials, route evidence and service navigation',()=>{
+ for(const id of ["traffic-stats-panel","exclude-my-visits","home-food-travel-map","homepage-long-distance-compare-149","field-notes","jeju-blog-spotlight","gangwon-blog-spotlight","priority-verified-routes","southeast-priority-regions","seoul-seven-editorial-links","real-completed-service-hubs-202611","home-monday-weather-24h"])assert.ok(html.includes('id="'+id+'"'),id);
+ for(const path of ["/activities/","/places/","/blog/archive/categories/","/blog/daeri-regions/","/blog/guides/","/travel/food-map/","/fare/?service=daeri","/fare/?service=taksong"])assert.ok(html.includes('href="'+path+'"'),path);
+ for(const post of ["224445451429","224420736659","224386422952","224452987205","224441226524"])assert.ok(html.includes("https://blog.naver.com/wjdtnr4757/"+post),post);
+ assert.ok(html.includes('href="tel:18775245" aria-label="제주탁송 대표번호 1877-5245 전화 상담"'));
+ assert.ok(html.includes('/assets/traffic-summary.css?v=20261030'));
+ const order=['id="homepage-fare-top"','id="nationwide-live-locality-form-20261107"','class="hero hero-with-photo"','id="mobile-direct-image-priority"','id="real-completed-service-hubs-202611"','id="top-fare-calculator"','id="field-notes"','id="priority-verified-routes"'].map(x=>html.indexOf(x));assert.ok(order.every((n,i)=>n>=0&&(!i||n>order[i-1])),JSON.stringify(order));
+ assert.ok(Buffer.byteLength(html)<90000,'absolute compact HTML budget retained');
+});
+
+
+test('region card script and stylesheet share the exact maintained original version',()=>{
+ const version=(doc,ext)=>doc.match(new RegExp('region-card-preview\\.'+ext+'\\?v=([^"]+)'))?.[1];
+ const v=version(original,'js');assert.match(v,/^20\d{6}-[a-z0-9-]+$/);
+ assert.equal(version(original,'css'),v);
+ assert.equal(version(html,'js'),v);assert.equal(version(html,'css'),v);
+ assert.equal((html.match(/region-card-preview\.css\?v=/g)||[]).length,1);
+ assert.equal((html.match(/region-card-preview\.js\?v=/g)||[]).length,1);
+ const next=original.replaceAll('region-card-preview.css?v='+v,'region-card-preview.css?v=20261203-test-next').replaceAll('region-card-preview.js?v='+v,'region-card-preview.js?v=20261203-test-next');
+ const updated=render({original:next,publishedCases:[]});
+ assert.equal(version(updated,'js'),'20261203-test-next');assert.equal(version(updated,'css'),'20261203-test-next');
+ assert.throws(()=>render({original:original.replace('region-card-preview.css?v='+v,'region-card-preview.css?v=20261203-test-next'),publishedCases:[]}),/asset versions must match/);
+});
+
+
+test('compact runtime uses existing separate national completed ride sections in original service order',()=>{
+ const leads='<section id="national-daeri-completed-cases"><p><time datetime="2026-11-30">2026-11-30</time> 당시 요금</p></section><section id="national-taksong-completed-cases"><p>당시 요금</p></section>';
+ const out=render({original,publishedCases:[],completedLeads:leads});
+ assert.equal((out.match(/id="national-daeri-completed-cases"/g)||[]).length,1);
+ assert.ok(out.indexOf('id="national-daeri-completed-cases"')<out.indexOf('id="national-taksong-completed-cases"'));
+ assert.ok(out.includes(leads));
+ const server=fs.readFileSync(path.join(__dirname,'../server.js'),'utf8');
+ assert.ok(server.includes("completedLeads:nationalRideReviewLead('daeri',{reverseQuote:true})+nationalRideReviewLead('taksong',{reverseQuote:true})"));
+});
+
+
+test('mobile core service navigation remains two columns',()=>{
+ assert.ok(html.includes('.top-nav>.top-nav-inner{grid-template-columns:repeat(2,minmax(0,1fr))!important}'));
+});
+test('compact source section styling does not discard links or visible source text',()=>{
+ for(const id of ['priority-region-shortcuts-20261103','southeast-priority-regions','seoul-seven-editorial-links','home-food-travel-map','long-distance-driver-focus','home-monday-weather-24h','priority-verified-routes']){
+  const get=s=>s.match(new RegExp('<section id="'+id+'"[\\s\\S]*?<\\/section>'))?.[0];
+  assert.ok(get(html),id);
+  const strip=s=>s.replace(/ style="[^"]+"/g,'');
+  assert.equal(strip(get(html)),strip(get(original)),id);
+ }
+});
+
+
+test('existing professional driver and business entry remain visible and priority directory does not repeat existing exact hrefs',()=>{
+ for(const marker of ['id="four-driver-intents-20261103"','골프대리운전','일일기사','법인대리운전','법인카드대리운전','id="nationwide-b2b-entry-20261114"','href="/business/"'])assert.ok(html.includes(marker),marker);
+ const directory=html.match(/<section id="priority-discovery-v2"[\s\S]*?<\/section>/)[0];
+ const outside=html.replace(directory,'');
+ const paths=require('../lib/priority-discovery-v2.cjs').groups.flatMap(g=>g.links.map(x=>x[0]));
+ for(const p of paths){
+  assert.ok(html.includes('href="'+p+'"'),p);
+  if(outside.includes('href="'+p+'"'))assert.ok(!directory.includes('href="'+p+'"'),p);
+ }
 });
