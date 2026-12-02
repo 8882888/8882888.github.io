@@ -2429,35 +2429,7 @@ async function servicePage(r,kind){
  const jejuContact=jejuSearchPage?'<section id="jeju-dedicated-contact"><h2>제주탁송 대표번호 1877-5245</h2><p>제주도 차량 선적·항구 인계 및 육지 연계 탁송은 제주탁송 전용 번호로 상담해 주세요.</p><p><a class="cta" href="tel:18775245">제주탁송 전화 상담 1877-5245</a></p></section>':'';
  // GEO/AEO: nationwide answer-first guidance for every valid administrative region.
  // Keep sparse neighborhood pages' existing noindex rules and avoid fabricated rides, mileage or dispatch promises.
- const regionalAnswerEligible=['시도','시','군','구','읍','면','동','리'].includes(r.level);
- // Ground the answer-first section in 59 source-reviewed editorials or 150
- // separately curated locality guides. Do not generate claims about live
- // staffing, completed rides, fixed prices or AI platform endorsement.
- const regionalAnswerEditorial=priorityByKey.get(kind+'|'+r.full_name);
- const regionalAnswerFocus=focus50Info?.bookingBody || focus50Info;
- const regionalAnswerContext=regionalAnswerEditorial?.detail||regionalAnswerFocus?.pickup||
-  (r.level==='시도'?'시·군·구별 출발 위치가 다르므로 목적지와 인수 장소를 먼저 확인합니다.':(['시','군','구'].includes(r.level)?'지역 내 정확한 주차 위치와 진입·출입 조건을 확인한 뒤 기사 접근 및 복귀 동선을 상담합니다.':'읍·면·동·리 출발은 주소·주차장·주변 기준점을 정확히 알려주세요. 외곽이나 심야에는 배차가 제한될 수 있습니다.'));
- const regionalAnswerTopic=regionalAnswerEditorial?.topic||regionalAnswerFocus?.topic||'';
- const regionalPickupAnswer=regionalAnswerEligible&&focus50Info&&localityEvidenceGuide.plans.has(kind+'|'+r.full_name)&&bookingPlace(r.full_name)
-  ?pickupAnswer(r.full_name,kind,esc):'';
- const regionalPickupLink=regionalPickupAnswer
-  ?'<p><a href="#'+pickupAnswerId+'">'+(kind==='taksong'?'차량 인수 위치와 열쇠 전달 안내':'대리기사와 만날 위치 안내')+'</a></p>':'';
- const leadRide=publicEvidence.find(ride=>ride.origin)||publicEvidence[0];
- const regionalRideLead=leadRide?
-  '<p class="regional-ride-lead">실제 완료 기록 · 이 지역 '+(leadRide.origin?'출발':'도착')+' <a href="'+esc(leadRide.url)+'">'+
-  esc(leadRide.departure+' → '+leadRide.destination)+'</a> · '+esc(leadRide.date)+
-  (leadRide.fare?' · 당시 '+esc(leadRide.fare)+(leadRide.tollIncluded?' (통행료 포함)':''):'')+
-  ' · <a href="'+esc(rideFareUrl({...leadRide,service:kind}))+'">이 구간 현재 예상요금 조회</a></p>':
-  '<p>이 지역의 공개 완료 운행기록은 아래 검색에서 확인할 수 있습니다.</p>';
- const regionalAnswerFirst=regionalAnswerEligible
-  ?'<section id="regional-direct-answer" aria-labelledby="regional-direct-question"><h2 id="regional-direct-question">'+esc(keyword)+' 요금과 예약은 어떻게 확인하나요?</h2>'+
-   (kind==='taksong'?regionalRideLead:'')+
-   (regionalAnswerTopic?'<h3>'+esc(regionalAnswerTopic)+'</h3>':'')+
-   '<p>'+esc(name)+'에서 '+(kind==='taksong'?'자동차탁송을 이용하려면 차량 인수 장소와 목적지, 차종, 주행 가능 상태 및 희망 인계 시각을':'대리운전을 이용하려면 출발지와 목적지, 희망 출발 시각 및 경유·대기 여부를')+' 알려주세요. '+esc(regionalAnswerContext)+' 도로거리와 시간대, 기사 접근·복귀 여건에 따라 예상요금과 배차 가능 여부가 달라집니다. 최종 금액과 실제 기사 배정은 상담으로 확인합니다.</p>'+
-   (reviewedLocalMeta?.daytimeContext?'<p id="reviewed-daytime-local-context-20261129">'+esc(reviewedLocalMeta.daytimeContext)+' <a href="/service/daily-driver/#daytime-commute-guide-20261129">출퇴근·낮대리운전 예약 안내</a></p>':'')+
-   regionalPickupLink+regionalPickupAnswer+(kind==='daeri'?regionalRideLead:'')+
-   regionalPrimaryQuoteForm(r,kind)+
-   '<p><a href="/fare/?service='+kind+'&amp;from='+encodeURIComponent(name)+'">지역 예상요금 조회</a> · <a href="/reviews/history/?region='+encodeURIComponent(r.slug)+'&amp;kind='+kind+'">실제 운행기록 검색</a> · <a href="/'+kind+'/">전국 '+(kind==='taksong'?'자동차탁송':'대리운전')+' 안내</a> · <a href="tel:18114294">예약 상담 1811-4294</a></p></section>':'';
+ const regionalAnswerFirst=require('./lib/regional-answer-v2.cjs').render({r,kind,keyword,name,priorityByKey,focus50Info,localityEvidenceGuide,bookingPlace,pickupAnswer,pickupAnswerId,esc,publicEvidence,rideFareUrl,reviewedLocalMeta,regionalPrimaryQuoteForm});
  const rendered=layout(searchTitle,searchDesc,regionalAnswerFirst+(busanReviewPage?'':ownerReview.regional(r,kind))+regionalEvidenceJourneys.render(r,kind)+gangwonLocalSeo.section(r,kind)+gijangDeepSeo.section(r,kind)+haeundaeLocalSeo.section(r,kind)+reviewFirstSummary+busanReviewLead+(busanReviewPage?ownerReview.regional(r,kind):'')+regionalAreaIdentity(r,kind)+southeastLocalSeo.section(r,kind,{hasVerifiedRide:publicEvidence.length>0})+southeastFiveSeo.section(r,kind,{hasEvidence:southeastHasEvidence})+priorityOriginalSourceMarkup(r.full_name,kind)+prioritySearchQuestionMarkup(r.full_name,kind)+'<script type="application/ld+json">'+(jejuSearchPage?jejuPageSchema:imageData)+'</script>'+innovationCityPanel(r,kind)+innovationCity100Panel(r,kind)+metroLongDistancePanel(r,kind,publicEvidence)+(r.level==='시도'?metroLongDistanceDirectory(kind,r.full_name):municipalFocusDiscovery(r,kind))+routeRecoveryRegionalDiscovery(r,kind)+regionalDecisionPanel(r,kind,publicEvidence)+reviewedProvinceMunicipalDiscovery(r,kind)+nationwideExplorer.localServiceMenu(r,kind)+(ganghwaReviewPage?'':ganghwaLocalIntent.section(r,kind)) +ganghwaReviewLead+ganghwaArchiveTable+regionHistoryAllLink+(busanReviewPage||ganghwaReviewPage?'':nationwideVerifiedFirst)+(ganghwaReviewPage?ganghwaLocalIntent.section(r,kind):'')+visibleCard+(jejuSearchPage?jejuContact:'')+(compactLocalTemplate?'':(priorityOriginalsByKey.has(kind+'|'+r.full_name)&&r.full_name!=='부산광역시 기장군'?blogKeywordGuide:companySection+blogKeywordGuide))+priorityKeywordGuide+body.replace('</section>','</section>'+jejuLead+gangwonArchiveLead)+(kind==='taksong'&&!compactLocalTemplate?'<section><h2>'+esc(name)+' 자동차 정비·관리 업체 차량탁송</h2><p>공업사·모터스·정비소 입고와 출고, 자동차검사소 방문, 디테일링·손세차·광택·유리막코팅 업체 방문, 썬팅·블랙박스·내비게이션·PPF·랩핑 시공업체 방문을 위한 운행 가능한 차량의 이동을 상담합니다. 해당 정비·검사·시공을 직접 제공하거나 특정 업체와 제휴한다는 의미는 아닙니다.</p><p>차량 인수 장소, 업체 주소, 예약 시각, 차종, 차량 키 인계 방법을 알려주세요. 운행할 수 없는 차량은 별도 견인이 필요할 수 있습니다.</p><p><a href="/fare/?service=taksong">자동차탁송 예상요금 조회</a> · <a href="/taksong/">전국 자동차탁송 안내</a></p></section>':'')+verifiedScrapyardSection(r,kind)+verifiedRepairShopSection(r,kind)+(compactLocalTemplate?'':keywordEngine.regionSection(r,kind))+(kind==='taksong'&&r.name==='제주특별자치도'?'<section><h2>서울·대구 출발 제주탁송 예상요금</h2><p>아반떼급·월~토·목포항 경유·제주항 인수 기준 계산 예시: 서울역 출발 약 275,000원, 대구시청 출발 약 220,000~250,000원. 2026년 10월 25일 조회 기준 참고금액이며, 제주항 이후 이동과 주유·통행·대기 등 비용은 상담으로 확인합니다.</p><p><a class="cta" href="/fare/jeju/">육지 탁송료 + 차량 선적비 합산 계산 →</a></p></section>':''),pageUrl,imageUrl,regionalFooterIdentity(r,kind));
  // The shared site footer and regional template use the national phone. Change only the Jeju taksong response;
  // do not edit any saved trip records, other provinces, or original Naver post titles.
@@ -2758,7 +2730,10 @@ const regionalEvidenceJourneys=require('./lib/regional-evidence-journeys.cjs').c
 const REGIONAL_EVIDENCE_REVISION='sha256-'+require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(ROOT,'lib/regional-evidence-journeys.cjs'))).digest('hex').slice(0,16);
 const NATIONAL_SEO_RELEASE=require('./lib/national-seo-release-proof.cjs').seoRelease(ROOT);
 const publishedCaseByPath=new Map(publishedCaseEntries.map(ride=>[ride.path,ride]));
-function nationalRideReviewLead(kind){
+function nationalRideReviewLead(kind,{reverseQuote=false}={}){
+ // Compact HTML may write Hangul directly in an href; browsers percent-encode it on navigation.
+ // Never decode reserved ASCII, percent signs, or other query delimiters.
+ const compactQuote=ride=>reverseQuote?rideFareUrl(ride).replace(/(?:%[0-9A-F]{2}){3}/gi,encoded=>{try{const value=decodeURIComponent(encoded);return /^[\uAC00-\uD7A3]$/.test(value)?value:encoded;}catch{return encoded;}}):rideFareUrl(ride);
  const rides=publishedCaseEntries.filter(ride=>ride.service===kind).slice(0,4);
  if(!rides.length)return ownerReview.national(kind);
  const label=kind==='taksong'?'자동차탁송':'대리운전';
@@ -2769,7 +2744,7 @@ function nationalRideReviewLead(kind){
   '<p>공개된 완료 기록에서 출발지·도착지와 당시 요금을 확인하고, 같은 구간의 현재 예상요금을 조회할 수 있습니다.</p>'+
   rides.map(ride=>'<article><h3><a href="'+esc(ride.path)+'">'+esc(ride.departure+' → '+ride.destination)+'</a></h3>'+
    '<p><time datetime="'+esc(ride.rideDate)+'">'+esc(ride.rideDate)+'</time> 완료 · 당시 요금 <strong>'+esc(ride.fare)+'</strong>'+
-   (ride.tollIncluded?' (통행료 포함)':'')+' · <a href="'+esc(rideFareUrl(ride))+'">이 구간 현재 예상요금</a></p></article>').join('')+
+   (ride.tollIncluded?' (통행료 포함)':'')+' · <a href="'+esc(compactQuote(ride))+'">이 구간 현재 예상요금</a>'+(reverseQuote?' · <a href="'+esc(compactQuote({...ride,departure:ride.destination,destination:ride.departure}))+'">반대 방향 예상요금</a>':'')+'</p></article>').join('')+
   '<p><a href="/reviews/history/?kind='+kind+'">'+label+' 완료기록 더 보기</a> · <a href="tel:18114294">예약 상담 1811-4294</a></p>'+
   '<script type="application/ld+json">'+JSON.stringify(list).replace(/</g,'\\u003c')+'</script></section>'+ownerReview.national(kind);
 }
@@ -3743,6 +3718,13 @@ const cachedNationalServiceHubHtml=new Map([
  ['taksong',applySeo(serviceHub('taksong'),'/taksong/')],
  ['daeri',applySeo(serviceHub('daeri'),'/daeri/')]
 ]);
+// Stable national hub layouts are rendered once per boot for both modes.
+if(process.env.NATIONAL_HUB_LAYOUT_V2==='1'){
+ const render=require('./lib/national-hub-v2.cjs').render;
+ for(const kind of ['daeri','taksong'])cachedNationalServiceHubHtml.set(kind,render({legacy:cachedNationalServiceHubHtml.get(kind),kind,cases:publishedCaseEntries,rideFareUrl}));
+}
+// Root-only first rollout. Explicit 0 or any unrecognized value keeps the legacy layout.
+const compactHomepageEnabled=process.env.HOMEPAGE_LAYOUT_V2===undefined||process.env.HOMEPAGE_LAYOUT_V2==='1';
 let cachedHomepageHtml=null;
 let cachedHomepageSignature='';
 // Read-only quality diagnostics: no advertising claims, no customer data.
@@ -4307,6 +4289,7 @@ const innovationKind=u.searchParams.get('service');
 if(innovationQuery&&(!innovationKind||innovationKind===innovationQuery.kind)){
  res.writeHead(302,{location:servicePath(regionByFullName.get(innovationQuery.region),innovationQuery.kind),'cache-control':'no-store'});return res.end();
 }
+if((pathname==='/'||pathname==='/index.html')&&compactHomepageEnabled){const original=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');return respond(res,200,applySeo(require('./lib/homepage-v2.cjs').render({original,publishedCases:publishedCaseEntries,rideFareUrl,priorityLinks:homepageFocusTenLinks(),completedLeads:nationalRideReviewLead('daeri',{reverseQuote:true})+nationalRideReviewLead('taksong',{reverseQuote:true})}),'/'));}
 if(pathname==='/'||pathname==='/index.html'){const homepageStat=fs.statSync(path.join(ROOT,'index.html'));const signature=homepageStat.size+':'+homepageStat.mtimeMs;if(!cachedHomepageHtml||cachedHomepageSignature!==signature){cachedHomepageSignature=signature;const home=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');const ticker=publicRides.slice(-18).reverse().map(x=>'<a class="trip-flow-card" href="'+rideUrl(x)+'"><span>'+esc(x.date)+'</span><strong>'+esc(x.departure)+' → '+esc(x.destination)+'</strong><span>'+esc(x.fare||'요금 문의')+'</span></a>').join('');const homepage=home.replace('<!-- HOMEPAGE_VERIFIED_DAERI -->',nationalRideReviewLead('daeri')).replace('<!-- HOMEPAGE_VERIFIED_TAKSONG -->',nationalRideReviewLead('taksong')).replace(/href="#ride-history"/g,'href="/reviews/"').replace('<span class="trip-flow-card">확인된 운행 기록을 불러오는 중입니다.</span>',ticker||'<a class="trip-flow-card" href="/reviews/">완료 운행 후기 보기</a>');cachedHomepageHtml=applySeo(homepage.replace('<!-- DYNAMIC_REGION_LINKS -->','<section id="hiking-transport-quicklinks" aria-label="산행 종주 차량탁송 바로가기"><h2>설악산·지리산 종주 차량탁송</h2><p>설악산탁송은 오색·한계령·소공원·백담사 등 산행 출발지와 하산지 사이 차량 이동을 안내합니다. 일반 대리운전과 구분해 산행 코스, 차량 인수·인계, 주차장 위치 및 요금을 확인하세요.</p><p><a class="cta" href="/설악산탁송/">설악산탁송 코스·요금 자세히 보기</a> <a href="/지리산탁송/">지리산 종주탁송 안내</a></p></section>'+serviceTopicDiscoveryLinks()+nationwideLinks()+homepagePriorityLinks()+homepageReviewedRegionalGuides()+'<section><h2>전국 기사 모집</h2><p><a href="/recruit/taksong/">전국 탁송기사 모집</a> · <a href="/recruit/daeri/">전국 대리운전기사 모집</a></p></section><section><h2>장소·활동으로 찾기</h2><p><a href="/activities/">맛집·여행지·산행·자전거·행사 후 귀가와 차량 이동 안내</a> · <a href="/daeri/tourist-spots/">전국 유명 관광지·전통시장 대리운전·대리 검색</a></p></section>'),'/');}return respond(res,200,cachedHomepageHtml)}
 // Redirect regional search clicks to a single service-specific, image-first landing page.
 if(pathname==='/go/region-service/'||pathname==='/go/region-service'){
@@ -4663,7 +4646,7 @@ if(pathname==='/api/legal-region-index'){
 if(pathname==='/health'){
  res.setHeader('cache-control','no-store, max-age=0, must-revalidate');
  res.setHeader('x-robots-tag','noindex, nofollow');
- return respond(res,200,JSON.stringify({ok:true,regions:regions.length,source:'public legal-dong hierarchy',release:'sha256-'+DEPLOY_SHA256.slice(0,16),publishedCases:{count:publishedCaseEntries.length,latestId:publishedCaseEntries[0]?.id||null,latestPublishedAt:publishedCaseEntries[0]?.publishedAt||null},trafficAnalytics:TRAFFIC_ANALYTICS_SHA256,nationalSeoRelease:NATIONAL_SEO_RELEASE,regionalEvidence:{revision:REGIONAL_EVIDENCE_REVISION,activeRegionServicePages:regionalEvidenceJourneys.size},localitySearch:{revision:LOCALITY_EXPLORER_REVISION,regionCount:nationwideExplorer.regionCount},regionalGuideAreas:regionalIntentAreas.length,regionalGuides:regionalIntentAreas.length*4,innovationCity:{guideCount:innovationCity100.length,regionServiceGroups:innovationCity100ByRegionKind.size,uniqueRegions:new Set(innovationCity100.map(x=>x.region)).size,guideRevision:require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(ROOT,'data/innovation-city-100.json'))).digest('hex').slice(0,16)},keywordAutomation:{stored:keywordEngine.summary.stored,collected:keywordEngine.summary.collected,updatedAt:keywordEngine.summary.updatedAt},features:{keywordAutoLinking:true,pngBusinessCards:true,cardClickToCall:true,publicRideHistory:true,hideDepartureTime:true}}), 'application/json; charset=utf-8');
+ return respond(res,200,JSON.stringify({ok:true,regions:regions.length,source:'public legal-dong hierarchy',release:'sha256-'+DEPLOY_SHA256.slice(0,16),publishedCases:{count:publishedCaseEntries.length,latestId:publishedCaseEntries[0]?.id||null,latestPublishedAt:publishedCaseEntries[0]?.publishedAt||null},trafficAnalytics:TRAFFIC_ANALYTICS_SHA256,nationalSeoRelease:NATIONAL_SEO_RELEASE,layoutModes:{homepage:compactHomepageEnabled?'compact':'legacy',nationalHubs:process.env.NATIONAL_HUB_LAYOUT_V2==='1'?'compact':'legacy'},regionalEvidence:{revision:REGIONAL_EVIDENCE_REVISION,activeRegionServicePages:regionalEvidenceJourneys.size},localitySearch:{revision:LOCALITY_EXPLORER_REVISION,regionCount:nationwideExplorer.regionCount},regionalGuideAreas:regionalIntentAreas.length,regionalGuides:regionalIntentAreas.length*4,innovationCity:{guideCount:innovationCity100.length,regionServiceGroups:innovationCity100ByRegionKind.size,uniqueRegions:new Set(innovationCity100.map(x=>x.region)).size,guideRevision:require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(ROOT,'data/innovation-city-100.json'))).digest('hex').slice(0,16)},keywordAutomation:{stored:keywordEngine.summary.stored,collected:keywordEngine.summary.collected,updatedAt:keywordEngine.summary.updatedAt},features:{keywordAutoLinking:true,pngBusinessCards:true,cardClickToCall:true,publicRideHistory:true,hideDepartureTime:true}}), 'application/json; charset=utf-8');
 }
 if(pathname==='/rss.xml'||pathname==='/feed.xml'){
  const base='https://'+(process.env.PUBLIC_HOST||'jeongukdaeri.kr');

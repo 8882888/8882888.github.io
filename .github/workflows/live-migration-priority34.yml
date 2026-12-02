@@ -4,6 +4,8 @@ on:
     paths:
       - 'scripts/audit-live-migration-priority34.cjs'
       - '.github/workflows/live-migration-priority34.yml'
+  schedule:
+    - cron: '25 0 * * 1'
   workflow_dispatch:
 permissions:
   contents: read
