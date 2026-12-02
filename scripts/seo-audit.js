@@ -76,7 +76,8 @@ async function inspect(route){
       :firstSentence.slice(0,16);
     // Bespoke city/county summaries may use equivalent landmarks instead of
     // duplicating the first source-record sentence verbatim.
-    const bespokeFive=approvedSoutheastDescription(focus.region,focus.kind)||approvedLocalityDescription(focus.region,focus.kind);
+    const bespokeFive=rule.description||approvedSoutheastDescription(focus.region,focus.kind)||approvedLocalityDescription(focus.region,focus.kind);
+    // Explicit route config has the same precedence as production rendering.
     // Verify exact approved source copy for these independently reviewed city
     // snippets instead of forcing the obsolete, repeated priority topic text.
     if(bespokeFive
@@ -242,8 +243,10 @@ async function inspect(route){
  const descriptions=new Map();
  for(const page of pages){
   if(!priorityByPath.has(page.route)||!page.description)continue;
-  if(descriptions.has(page.description))pages.push({route:page.route+'#description',passed:false,issues:['Duplicate priority meta description with '+descriptions.get(page.description)]});
-  descriptions.set(page.description,page.route);
+  // A configured priority route is inspected twice; only distinct URLs can duplicate each other.
+  const firstRoute=descriptions.get(page.description);
+  if(firstRoute&&firstRoute!==page.route)pages.push({route:page.route+'#description',passed:false,issues:['Duplicate priority meta description with '+firstRoute]});
+  if(!firstRoute)descriptions.set(page.description,page.route);
  }
  const report={site:base.href,checkedAt:new Date().toISOString(),priorityCount:priorityByPath.size,passed:pages.every(p=>p.passed),pages};
  console.log(JSON.stringify(report,null,2));

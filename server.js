@@ -2256,6 +2256,13 @@ async function servicePage(r,kind){
     !verifiedDaeriTitleTrip && !innovationFocus && searchTitle===genericBookingTitle){
   searchTitle=focus50Info.bookingBody.topic;
  }
+ // Explicit regional SEO titles must also reach the visible heading and WebPage schema.
+ const explicitRegionalTitle=seoRules.get(servicePath(r,kind))?.title;
+ if(explicitRegionalTitle){
+  // layout() already appends the site name to the document title.
+  const siteSuffix=' | '+SITE_NAME;
+  searchTitle=explicitRegionalTitle.endsWith(siteSuffix)?explicitRegionalTitle.slice(0,-siteSuffix.length):explicitRegionalTitle;
+ }
  const hierarchyNote='행정구역 경로: '+regionAncestors(r).map(a=>a.name).join(' → ')+'. '+(r.level==='리'?'마을 단위 상세 위치와 차량 인수 지점을 확인합니다.':r.level==='동'?'건물 출입구와 주차 위치를 확인합니다.':r.level==='면'?'면 소재지와 외곽의 기사 이동 여건을 확인합니다.':'지역별 출발지와 목적지의 이동 조건을 확인합니다.');
  const aliasTerms=[...new Set(regionAliases(r).map(x=>x+service))].filter(x=>x!==name+' '+service&&x!==keyword);const aliasSection=aliasTerms.length?'<section><h2>지역명별 '+service+' 검색 안내</h2><p>'+esc(aliasTerms.join(' · '))+'은(는) '+esc(name)+' 지역의 동일한 서비스 안내를 가리킵니다. 지역별 별도 업체나 기사 상주를 뜻하지 않습니다.</p></section>':'';
  const intro=kind==='taksong'?'자동차탁송은 고객이 지정한 출발지에서 차량을 인수해 목적지로 이동시키는 서비스입니다. 차량 인수·인계 장소와 차종, 도로거리, 시간대, 기사 접근·복귀 동선, 통행료에 따라 요금이 달라집니다.':'대리운전은 고객 차량을 기사에게 맡겨 목적지까지 이동하는 서비스입니다. 고객의 동승 여부와 이용 조건을 상담 시 확인하며, 출발지·도착지·시간대·장거리 여부·기사 복귀 여건에 따라 요금과 배차가 달라집니다.';
