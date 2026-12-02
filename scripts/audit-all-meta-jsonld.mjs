@@ -5,6 +5,7 @@ import {writeFileSync,renameSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {focusLinkObservation,focusLinkCoverage,reviewLinkCoverage,regionalGuideCoverage,hasDirectRideRecordLink,blockedMetaIndexAgents,blockedXRobotsIndexAgents} from './indexability-scope.mjs';
 import {fetchWithRetry} from './indexability-retry.mjs';
+import {legacyPageReferences} from './audit-domain-migration-20261126.mjs';
 const origin=(process.argv[2]||'https://jeongukdaeri.kr').replace(/\/$/,'');
 const transportOrigin=process.env.AUDIT_TRANSPORT_ORIGIN||origin;
 const sitemapPaths=['/sitemap-all.xml','/sitemap-history.xml','/sitemap.xml','/sitemap-priority.xml','/sitemap-reviewed-routes.xml','/sitemap-published.xml','/sitemap-taksong.xml','/sitemap-daeri.xml'];
@@ -74,7 +75,7 @@ async function worker(){
  while(true){
   const i=current++;if(i>=list.length)return;
   const item=list[i];let status=0,finalUrl='',canonical='',robots='',title='',bodyHash='',hasRideLink=false,fetchAttempts=0,problem=[],otherBotNoindex=[];
-  let focusObservation={};
+  let focusObservation={},legacyReferences=[];
   let metaDescription='',metaLength=0,metaCount=0,ogDescriptionLength=0,jsonldBlocks=0,jsonldTypes=[],metadataWarnings=[];
   try{
    const fetched=await fetchWithRetry(item.url,get);fetchAttempts=fetched.attempts;
@@ -91,6 +92,8 @@ async function worker(){
    }
    if(/text\/html/i.test(type)){
     const html=await r.text();
+    legacyReferences=legacyPageReferences(html,item.url);
+    if(legacyReferences.length)problem.push('retired_domain_reference');
     // Inspect the FINAL HTML, including JSON-LD embedded in body as well as head.
     // Count Unicode code points after decoding HTML entities, not HTML source bytes.
     const head=html.split(/<\/head>/i)[0];
@@ -155,7 +158,7 @@ async function worker(){
    problem.push((e?.name==='AbortError'||e?.name==='TimeoutError')?'timeout':'fetch_error:'+String(e).slice(0,100))}
   results[i]={...item,status,finalUrl,canonical,robots,title,bodyHash,hasRideLink,fetchAttempts,...focusObservation,
    description:metaDescription,descriptionLength:metaLength,descriptionTags:metaCount,ogDescriptionLength,
-   jsonldBlocks,jsonldTypes,metadataWarnings:[...new Set(metadataWarnings)],
+   jsonldBlocks,jsonldTypes,legacyReferences,metadataWarnings:[...new Set(metadataWarnings)],
    otherBotNoindex:[...new Set(otherBotNoindex)],problems:problem};
   done++;
   if(done%500===0){saveCheckpoint();console.log('Checked',done,'/',list.length);}
@@ -180,6 +183,10 @@ const guideCoverage=regionalGuideCoverage(results);
 const technicallyClean=results.filter(r=>r.status===200&&r.problems.length===0).length;
 const counts={discovered:inventory.length,checked:results.length,scope:transportOrigin===origin?'production-live':'local-source-not-deployed',
  sitemapOnly: true,
+ retiredDomainReferencePages:results.filter(r=>r.legacyReferences.length>0).length,
+ retiredDomainDistinctTargets:new Set(results.flatMap(r=>r.legacyReferences)).size,
+ duplicateTitlePages:results.filter(r=>r.problems.includes('duplicate_title')).length,
+ duplicateExactBodyPages:results.filter(r=>r.problems.includes('duplicate_exact_body')).length,
  descriptionOver80:results.filter(r=>r.descriptionLength>80).length,
  descriptionMissing:results.filter(r=>r.problems.includes('seo_missing_meta_description')).length,
  descriptionDuplicates:duplicateDescriptionUrls,
@@ -204,8 +211,8 @@ const counts={discovered:inventory.length,checked:results.length,scope:transport
  byType:Object.fromEntries([...new Set(results.flatMap(r=>r.problems))].sort().map(k=>[k,results.filter(r=>r.problems.includes(k)).length]))};
 const csv=s=>'"'+String(s??'').replace(/"/g,'""')+'"';
 writeFileSync('full-meta-jsonld-audit.json',JSON.stringify({generatedAt:new Date().toISOString(),origin,transportOrigin,complete:true,duplicateAnalysisComplete:true,scope:transportOrigin===origin?'production HTTP':'local source responses; not production verification',counts,duplicateDescriptions:duplicateDescriptionGroups.map(([description,group])=>({description,count:group.length,urls:group.map(r=>r.url)})),results},null,2));
-writeFileSync('full-meta-jsonld-audit.csv',['url,status,final_url,canonical,title,description,description_length,og_description_length,description_tag_count,jsonld_blocks,jsonld_types,metadata_warnings,body_hash,has_ride_link,other_bot_noindex,problems,listed_in',
- ...results.map(r=>[r.url,r.status,r.finalUrl,r.canonical,r.title,r.description,r.descriptionLength,r.ogDescriptionLength,r.descriptionTags,r.jsonldBlocks,r.jsonldTypes.join(';'),r.metadataWarnings.join(';'),r.bodyHash,r.hasRideLink,r.otherBotNoindex.join(';'),r.problems.join(';'),r.listedIn.join(';')].map(csv).join(','))].join('\n'));
+writeFileSync('full-meta-jsonld-audit.csv',['url,status,final_url,canonical,title,description,description_length,og_description_length,description_tag_count,jsonld_blocks,jsonld_types,metadata_warnings,body_hash,has_ride_link,other_bot_noindex,problems,listed_in,retired_domain_references',
+ ...results.map(r=>[r.url,r.status,r.finalUrl,r.canonical,r.title,r.description,r.descriptionLength,r.ogDescriptionLength,r.descriptionTags,r.jsonldBlocks,r.jsonldTypes.join(';'),r.metadataWarnings.join(';'),r.bodyHash,r.hasRideLink,r.otherBotNoindex.join(';'),r.problems.join(';'),r.listedIn.join(';'),r.legacyReferences.join(';')].map(csv).join(','))].join('\n'));
 const criticalTypes=new Set(['http_error','x_robots_noindex','meta_noindex','meta_yeti_noindex','x_robots_yeti_noindex','missing_canonical','canonical_mismatch','timeout','not_html']);
 const critical=results.filter(r=>r.problems.some(p=>criticalTypes.has(p)||p.startsWith('fetch_error')));
 const review=results.filter(r=>(r.problems.length&&!critical.includes(r))||r.metadataWarnings.includes('duplicate_meta_description_across_urls'));
@@ -217,6 +224,10 @@ const lines=[
  '| 항목 | 발견된 URL |',
  '|---|---:|',
  '| 실제 점검 URL | '+counts.checked+' |',
+ '| 이전 도메인 참조 페이지 | '+counts.retiredDomainReferencePages+' |',
+ '| 이전 도메인 참조 대상 (고유 URL) | '+counts.retiredDomainDistinctTargets+' |',
+ '| 동일 제목 페이지 | '+counts.duplicateTitlePages+' |',
+ '| 완전 동일 본문 페이지 | '+counts.duplicateExactBodyPages+' |',
  '| 전체 발견 URL | '+counts.discovered+' |',
  '| description 80자 초과 | '+counts.descriptionOver80+' |',
  '| description 누락 | '+counts.descriptionMissing+' |',
@@ -276,4 +287,5 @@ if(counts.descriptionOver80||counts.descriptionMissing||counts.descriptionDuplic
   ', invalid JSON-LD='+counts.jsonldInvalid+'. JSON-LD absent='+counts.jsonldMissing+' (advisory).');
  process.exitCode=1;
 }
+if(counts.retiredDomainReferencePages){console.error('::error::Retired domain references require review: '+counts.retiredDomainReferencePages+' pages');process.exitCode=1;}
 if(counts.sitemapErrors.length||counts.crawlerDiagnostics.length||counts.discovered===0||counts.checked!==list.length)process.exitCode=1;
