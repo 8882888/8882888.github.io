@@ -90,3 +90,14 @@ test('region card script and stylesheet share the exact maintained original vers
  assert.equal(version(updated,'js'),'20261203-test-next');assert.equal(version(updated,'css'),'20261203-test-next');
  assert.throws(()=>render({original:original.replace('region-card-preview.css?v='+v,'region-card-preview.css?v=20261203-test-next'),publishedCases:[]}),/asset versions must match/);
 });
+
+
+test('compact runtime uses existing separate national completed ride sections in original service order',()=>{
+ const leads='<section id="national-daeri-completed-cases"><p><time datetime="2026-11-30">2026-11-30</time> 당시 요금</p></section><section id="national-taksong-completed-cases"><p>당시 요금</p></section>';
+ const out=render({original,publishedCases:[],completedLeads:leads});
+ assert.equal((out.match(/id="national-daeri-completed-cases"/g)||[]).length,1);
+ assert.ok(out.indexOf('id="national-daeri-completed-cases"')<out.indexOf('id="national-taksong-completed-cases"'));
+ assert.ok(out.includes(leads));
+ const server=fs.readFileSync(path.join(__dirname,'../server.js'),'utf8');
+ assert.ok(server.includes("completedLeads:nationalRideReviewLead('daeri',{reverseQuote:true})+nationalRideReviewLead('taksong',{reverseQuote:true})"));
+});
