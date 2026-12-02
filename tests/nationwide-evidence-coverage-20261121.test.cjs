@@ -53,6 +53,27 @@ test('all 17 provinces and all 2900 original region-service guides are included 
  assert.deepEqual([...first].sort(),[...occupied].sort());
  for(const field of ['naverRealIndexed','naverRealImpressions','naverRealClicks','naverRealCtr'])
   assert.equal(national[field],null,'Do not substitute editorial counts for official Naver measurements');
+ // Sitemap ownership is a source-only crosswalk, not an index measurement.
+ const owners=read('data/sitemap-url-owners.json');
+ const q=national.sitemapOwnedQueue,summary=national.sitemapOwnedReview;
+ assert.equal(summary.pending,national.totals.needsReview);
+ assert.equal(summary.withSitemapOwner,q.length);
+ assert.equal(summary.withSitemapOwner+summary.withoutSitemapOwner,summary.pending);
+ assert.equal(summary.naverIndexed,null);
+ assert.equal(summary.byService.daeri+summary.byService.taksong,q.length);
+ assert.equal(new Set(q.map(x=>x.route)).size,q.length);
+ assert.ok(q.length>0,'Existing sitemap pages must be represented in review backlog');
+ const pendingByKey=new Map(national.records.filter(x=>x.issues.length).map(x=>[x.kind+'|'+x.region,x]));
+ for(const item of q){
+  assert.equal(item.sitemapOwner,owners[item.route]);
+  assert.ok(item.route.startsWith('/'+item.kind+'/'));
+  assert.ok(pendingByKey.has(item.kind+'|'+item.region));
+  assert.equal(item.naverIndexed,null);
+  assert(!Object.hasOwn(item,'customer'));
+ }
+ assert.equal(summary.prioritySitemap,q.filter(x=>x.sitemapOwner==='/sitemap-priority.xml').length);
+ assert.equal(summary.withPublicLocationReference,q.filter(x=>x.publicLocationCandidates.length).length);
+ assert(q.slice(0,summary.prioritySitemap).every(x=>x.sitemapOwner==='/sitemap-priority.xml'));
  const csv=fs.readFileSync(path.join(root,'ai-index-nationwide-queue.csv'),'utf8');
  assert(csv.startsWith('province,kind,region,keyword,'));
  assert.equal(csv.trimEnd().split('\n').length,national.totals.needsReview+1);
