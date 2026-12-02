@@ -697,3 +697,31 @@ assert.deepEqual(changedPaths(revision121Files,'',{previousDocuments:revision121
  assert.deepEqual(changedPaths(files,'',{previousDocuments:currentDocuments,currentDocuments,priorityHrefMap}),[]);
  console.log('PASS: six additional priority originals with preserved location references and exact changed-only canonical notification targets');
 }
+
+{
+ const {editorialRecoveryTargets}=require('../scripts/indexnow-notify');
+ const manifest=require('../data/indexnow-editorial-recovery-20261202-01.json');
+ const filename='data/indexnow-editorial-recovery-20261202-01.json';
+ const keys=new Set(manifest.identities);
+ const load=(file,side)=>{
+  const doc=require('../'+file);
+  if(side==='before')return {...doc,priority:doc.priority.map(row=>keys.has(row.kind+'|'+row.region)?{...row,bookingBody:{...row.bookingBody,handover:'prior booking body'}}:row)};
+  return doc;
+ };
+ const recovered=editorialRecoveryTargets(manifest,load,owners);
+ const expected=['/taksong/chungbuk/cheongju-si/heungdeok-gu/bokdae-dong/','/daeri/gyeonggi/hwaseong-si/dongtan-gu/bansong-dong/','/daeri/chungbuk/cheongju-si/heungdeok-gu/bokdae-dong/','/daeri/incheon/yeonsu-gu/okryeon-dong/','/daeri/gangwon/pyeongchang-gun/bongpyeong-myeon/','/daeri/jeonnam/suncheon-si/jorye-dong/'];
+ assert.deepEqual([...recovered.keys()],expected);
+ assert.deepEqual(changedPaths([filename],'',{editorialRecovery:recovered}),expected);
+ assert.deepEqual(changedPaths(['scripts/indexnow-notify.js'],'',{editorialRecovery:recovered}),[]);
+ assert.throws(()=>changedPaths([filename]),/Verified editorial recovery batch/);
+ assert.throws(()=>editorialRecoveryTargets(manifest,(file)=>load(file,'after'),owners),/unchanged, missing or stale/);
+ assert.throws(()=>editorialRecoveryTargets(manifest,(file,side)=>load(file,side==='current'?'before':side),owners),/unchanged, missing or stale/);
+ assert.throws(()=>editorialRecoveryTargets(manifest,load,{}),/unique priority sitemap owner/);
+ assert.throws(()=>editorialRecoveryTargets({...manifest,identities:[manifest.identities[0],manifest.identities[0]]},load,owners),/Invalid editorial recovery batch/);
+ assert.throws(()=>editorialRecoveryTargets({...manifest,identities:['daeri|unknown']},load,owners),/not individually reviewed/);
+ for(const [route,row] of recovered){
+  assert.doesNotThrow(()=>assertReviewedLocalityBody(route,row.bookingBody.pickup+row.bookingBody.handover,f=>require('../'+f)));
+  assert.throws(()=>assertReviewedLocalityBody(route,'previous guide',f=>require('../'+f)),/not deployed/);
+ }
+ console.log('PASS: recover six skipped editorial revisions only after exact historical change, current source, canonical owner and live booking body checks');
+}
