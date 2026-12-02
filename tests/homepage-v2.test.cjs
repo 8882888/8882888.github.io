@@ -27,3 +27,8 @@ test('production default unchanged until explicit opt-in',()=>{
  assert.match(server,/process\.env\.HOMEPAGE_LAYOUT_V2==='1'/);
  assert.ok(server.includes("if(pathname==='/'||pathname==='/index.html'){const homepageStat="));
 });
+
+
+test('preserve existing local suggestions and source-controlled card preview',()=>{
+ for(const token of ['data-card-preview-form','data-card-preview-output','nationwide-live-query-20261107','nationwide-live-kind-20261107','nationwide-live-results-20261107','/api/locality-suggest?','/assets/region-card-preview.js','/daeri/gangwon/gangreung-si/','/taksong/gangwon/gangreung-si/'])assert.ok(html.includes(token),token);
+});
