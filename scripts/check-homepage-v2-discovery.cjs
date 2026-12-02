@@ -69,6 +69,7 @@ async function main(){
  const missing=[...before].filter(p=>!reached.has(p)).sort();
  const missingPriority=missing.filter(p=>owners[p]==='/sitemap-priority.xml');
  if(missingPriority.length)failures.push('priority owned legacy links no longer found within two link steps: '+missingPriority.length);
+ if(missing.length)failures.push('existing sitemap-owned legacy links no longer found within two link steps: '+missing.length);
  // A link at depth two is a discovery signal, not proof of HTTP success or index.
  const report={metadataPages:priority.length,legacyDirectOwned:before.size,candidateDirectOwned:direct.size,firstHopChecked:crawl.length,oldOwnedMissingAtDepthTwo:missing,missingPriority,failures,naverIndexed:null};
  fs.writeFileSync('/tmp/homepage-v2-discovery-report.json',JSON.stringify(report,null,2));

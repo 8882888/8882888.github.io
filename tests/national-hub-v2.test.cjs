@@ -1,5 +1,5 @@
 'use strict';
-const {test}=require('node:test'),assert=require('node:assert/strict'),{render}=require('../lib/national-hub-v2.cjs'),{provinces}=require('../lib/homepage-v2.cjs'),owners=require('../data/sitemap-url-owners.json');
+const {test}=require('node:test'),assert=require('node:assert/strict'),{render,preservedDiscovery}=require('../lib/national-hub-v2.cjs'),{provinces}=require('../lib/homepage-v2.cjs'),owners=require('../data/sitemap-url-owners.json');
 for(const kind of ['daeri','taksong'])test('national canonical '+kind+' preserves exact head, province links and booking functions',()=>{
  const head='<html><head><title>existing title</title><link rel="canonical" href="https://jeongukdaeri.kr/'+kind+'/"><meta name="robots" content="index,follow">';
  const html=render({legacy:head+'</head><body>old</body></html>',kind});
@@ -8,7 +8,7 @@ for(const kind of ['daeri','taksong'])test('national canonical '+kind+' preserve
  assert.ok(html.includes('action="/fare/"')&&html.includes('action="/region/"'));
  assert.ok(html.includes('/reviews/history/?kind='+kind)&&html.includes('id="reservation-guide"'));
  for(const [,p] of provinces){const route='/'+kind+'/'+p+'/';assert.ok(owners[route]);assert.ok(html.includes('href="'+route+'"'));}
- assert.ok((html.match(/<a\b/g)||[]).length<65);
+ assert.ok((html.match(/<a\b/g)||[]).length<90);
  assert.doesNotMatch(html,/<img\b|1670-3385|U전국서비스/);
 });
 
@@ -21,4 +21,13 @@ test('forward and reverse estimates keep the historical evidence in its actual d
  assert.ok(out.includes(quote({...row,departure:row.destination,destination:row.departure}).replace(/&/g,'&amp;')));
  assert.ok(out.includes('반대 방향은 별도 예상요금 조회'));
  assert.equal((out.match(/당시 50,000원/g)||[]).length,1);
+});
+
+// Preserve all exact links missing from the staged depth-two audit.
+test('existing sitemap-owned regional and public ride links remain reachable via national hubs',()=>{
+ const expected=["/activities/","/daeri/jeonbuk/jeonju-si/wansan-gu/","/daeri/route/changwon-woryeong-busan-busanjin/","/daeri/route/gwangju-chowol-gonjiam/","/daeri/route/incheon-samsan-goyang-juyeop/","/daeri/route/seoul-gangseo-incheon-gyeyang/","/places/","/reviews/0fcd530e9e13a4d9/","/reviews/39d4e263e3edd9ea/","/reviews/804482fc3a3b052b/","/reviews/80595cf6f57fb714/","/reviews/a8674b9b49eeee7e/","/reviews/a95d963305cac0ca/","/reviews/c5c878c06e314fd2/","/reviews/c6d9798fef7730a0/","/reviews/history/excel-0051/","/reviews/history/excel-0160/","/reviews/history/excel-0220/","/reviews/history/excel-0238/","/reviews/history/excel-0434/","/reviews/history/excel-0774/","/reviews/history/excel-0988/","/reviews/history/excel-1070/","/reviews/history/excel-1077/","/reviews/history/excel-1126/","/reviews/history/excel-1179/","/reviews/history/excel-1404/","/reviews/history/excel-1429/","/reviews/history/excel-1824/","/taksong/route/busan-gijang-gyeongsan/","/taksong/route/daegu-daemyeong-busan/","/taksong/seoul/gangnam-gu/suseo-dong/"];
+ const paths=Object.values(preservedDiscovery).flatMap(group=>group.map(([p])=>p));
+ assert.deepEqual([...paths].sort(),[...expected].sort());
+ assert.equal(new Set(paths).size,paths.length);
+ for(const kind of ['daeri','taksong']){const out=render({legacy:'<html><head><title>test</title></head><body></body></html>',kind});for(const [p] of preservedDiscovery[kind]){assert.ok(owners[p],p);assert.ok(out.includes('href="'+p+'"'),p);}}
 });
