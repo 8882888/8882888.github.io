@@ -492,3 +492,41 @@ assert.deepEqual(changedPaths(revision121Files,'',{previousDocuments:revision121
  const revision138Current=Object.fromEntries(revision138Files.map(f=>[f,require('../'+f)]));
  const revision138Before=Object.fromEntries(revision138Files.map(f=>[f,{...revision138Current[f],priority:revision138Current[f].priority.map(row=>revision138Ids.has(row.id)?{...row,bookingBody:{...row.bookingBody,pickup:'previous copy'}}:row)}]));
  assert.deepEqual(changedPaths(revision138Files,'',{previousDocuments:revision138Before,currentDocuments:revision138Current,priorityHrefMap:approvedLocalMap}).sort(),['/taksong/seoul/gangnam-gu/cheongdam-dong/','/taksong/seoul/gangnam-gu/daechi-dong/','/taksong/seoul/gangnam-gu/sinsa-dong/']);
+
+{
+ const {locationReferenceTargets,assertLocationReferenceBody}=require('../scripts/indexnow-notify');
+ const manifest=require('../data/indexnow-location-reference-batch-20261202-01.json');
+ const places=require('../data/sitemap-owned-location-references.json');
+ const owners=require('../data/sitemap-url-owners.json');
+ const expected=[
+  '/daeri/chungbuk/cheongju-si/heungdeok-gu/bokdae-dong/',
+  '/daeri/gangwon/pyeongchang-gun/bongpyeong-myeon/',
+  '/daeri/gyeonggi/hwaseong-si/dongtan-gu/bansong-dong/',
+  '/daeri/incheon/yeonsu-gu/okryeon-dong/',
+  '/daeri/jeonnam/suncheon-si/jorye-dong/',
+  '/taksong/chungbuk/cheongju-si/heungdeok-gu/bokdae-dong/',
+  '/taksong/chungbuk/jincheon-gun/deoksan-eup/',
+  '/daeri/incheon/seohae-gu/yeonhui-dong/',
+  '/daeri/gangwon/taebaek-si/',
+  '/taksong/gangwon/gangreung-si/jumunjin-eup/'
+ ];
+ const regionPaths=new Map(manifest.identities.map((identity,i)=>[identity.split('|')[1],expected[i].split('/').slice(2,-1).join('/')]));
+ const selected=locationReferenceTargets(manifest,{},places,places,regionPaths,owners);
+ assert.deepEqual([...selected.keys()],expected);
+ const file='data/indexnow-location-reference-batch-20261202-01.json';
+ assert.deepEqual(changedPaths([file],'',{locationReferenceBatch:selected}),expected);
+ assert.deepEqual(changedPaths(['scripts/indexnow-notify.js'],'',{locationReferenceBatch:selected}),[]);
+ assert.throws(()=>changedPaths([file]),/Verified location reference batch/);
+ assert.throws(()=>locationReferenceTargets(manifest,places,places,places,regionPaths,owners),/unchanged/);
+ assert.throws(()=>locationReferenceTargets(manifest,{},places,{},regionPaths,owners),/no longer current/);
+ assert.throws(()=>locationReferenceTargets(manifest,{},places,places,regionPaths,{}),/priority sitemap owner/);
+ assert.throws(()=>locationReferenceTargets({...manifest,identities:[...manifest.identities,manifest.identities[0]]},{},places,places,regionPaths,owners),/Invalid location-reference batch/);
+ const escape=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+ for(const [route,place] of selected){
+  const html='<p class="booking-location-reference">위치 확인 자료 · <a href="'+escape(place.source)+'">'+escape(place.name)+'</a>'+
+   (place.address?' · '+escape(place.address):'')+(place.date?' (자료 기준 '+escape(place.date)+')':'')+'</p>';
+  assert.doesNotThrow(()=>assertLocationReferenceBody(route,html,place));
+  assert.throws(()=>assertLocationReferenceBody(route,'<p>'+escape(place.name)+'</p>',place),/not deployed/);
+ }
+ console.log('PASS: bounded recovery of ten changed priority location links, without blanket or code-only submissions');
+}
