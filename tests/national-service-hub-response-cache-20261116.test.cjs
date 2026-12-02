@@ -6,6 +6,8 @@ const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 test('two stable national hubs are rendered once per Node boot, not per request',()=>{
  const s=fs.readFileSync(path.join(root,'server.js'),'utf8');
  assert(s.includes("const cachedNationalServiceHubHtml=new Map(["));
+ assert(s.includes("if(process.env.NATIONAL_HUB_LAYOUT_V2==='1'){"));
+ assert(s.includes("cachedNationalServiceHubHtml.set(kind,render({legacy:cachedNationalServiceHubHtml.get(kind),kind,cases:publishedCaseEntries,rideFareUrl}))"));
  for(const kind of ['daeri','taksong']){
   assert(s.includes("['"+kind+"',applySeo(serviceHub('"+kind+"'),'/" +kind+"/')]"));
   assert(s.includes("if(pathname==='/" +kind+"/')return respond(res,200,cachedNationalServiceHubHtml.get('"+kind+"'));"));

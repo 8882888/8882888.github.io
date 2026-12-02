@@ -1,0 +1,57 @@
+'use strict';
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const base='http://127.0.0.1:39876';
+(async()=>{
+ const browser=await chromium.launch({headless:true});
+ try{
+ for(const width of [360,390,1280]){
+  const page=await browser.newPage({viewport:{width,height:844}});
+  let historyCalls=0;
+  await page.route('**/api/public-rides',route=>{historyCalls++;const today=new Date().toISOString().slice(0,10);return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(Array.from({length:90},(_,i)=>({date:today,departure:'테스트 출발 '+i,destination:'테스트 도착',fare:'10,000원'})).concat([{date:today,departure:'010-1234-5678',destination:'비공개 검증',fare:'10,000원'}]))});});
+  const response=await page.goto(base+'/',{waitUntil:'domcontentloaded'});
+  assert.equal(response.status(),200);
+  assert.equal(await page.locator('h1').count(),1);
+  assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'),'https://jeongukdaeri.kr/');
+  const layout=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,viewport:innerWidth,links:document.querySelectorAll('a').length,headings:document.querySelectorAll('h1,h2,h3').length}));
+  assert.ok(layout.scroll<=layout.viewport+2,JSON.stringify(layout));
+  console.log('MOBILE_LAYOUT '+JSON.stringify({width,...layout}));
+  assert.equal(await page.locator('.mobile-consult-actions a[href="tel:18114294"]').isVisible(),true);
+  assert.equal(await page.locator('#mobile-direct-image-priority img').count(),3);
+  if(width<=767)assert.equal(await page.locator('.top-nav-inner').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(/\s+/).length),2);
+  assert.equal(await page.locator('#ride-history-rows tr').count(),1);
+  assert.equal(historyCalls,0,'history must not load at first paint');
+  await page.locator('#ride-history').scrollIntoViewIfNeeded();
+  await page.waitForFunction(()=>document.getElementById('ride-search-status')?.textContent.includes('검색 결과'));
+  assert.equal(historyCalls,1);
+  assert.equal(await page.locator('#ride-history-rows tr').count(),80);
+  assert.ok(!(await page.locator('#ride-history-rows').textContent()).includes('010-1234-5678'));
+  await page.locator('#ride-search').fill('테스트 출발 89');
+  assert.equal(await page.locator('#ride-history-rows tr').count(),1);
+  assert.ok((await page.locator('#ride-history-rows').textContent()).includes('테스트 출발 89'));
+  await page.locator('#ride-search-clear').click();
+  assert.equal(await page.locator('#ride-history-rows tr').count(),80);
+  await page.screenshot({path:'/tmp/homepage-v2-'+width+'.png',fullPage:true});
+  await page.locator('#homepage-fare-form [name=from]').fill('서울특별시');
+  await page.locator('#homepage-fare-form [name=to]').fill('부산광역시');
+  for(const service of ['daeri','taksong']){
+   await page.locator('#homepage-fare-form [name=service]').selectOption(service);
+   // Intercept navigation before external fare calculation; verify the actual submitted URL.
+   await page.route('**/fare/?**',route=>route.fulfill({status:200,contentType:'text/html',body:'<html><body>local submission test</body></html>'}));
+   await Promise.all([page.waitForURL(u=>u.pathname==='/fare/'&&u.searchParams.get('service')===service),page.locator('#homepage-fare-form button').click()]);
+   const u=new URL(page.url());assert.equal(u.searchParams.get('from'),'서울특별시');assert.equal(u.searchParams.get('to'),'부산광역시');assert.equal(u.searchParams.get('auto'),'1');
+   assert.ok(await page.evaluate(()=>sessionStorage.getItem('smart24_explicit_quote_submit')));
+   await page.goto(base+'/',{waitUntil:'domcontentloaded'});
+   await page.locator('#homepage-fare-form [name=from]').fill('서울특별시');
+   await page.locator('#homepage-fare-form [name=to]').fill('부산광역시');
+  }
+  const locality=page.locator('#nationwide-live-query-20261107');
+  await locality.fill('부산광역시 해운대구');
+  const suggestions=page.locator('#nationwide-live-results-20261107 a');
+  await suggestions.first().waitFor({timeout:15000});
+  assert.ok(await suggestions.count()>0);
+  console.log('REGION_SUGGEST '+JSON.stringify({width,count:await suggestions.count()}));
+  await page.close();
+ }
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});
