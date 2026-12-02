@@ -173,20 +173,5 @@
     "name": "에덴동산 기독교 묘원",
     "type": "시설",
     "source": "https://ydbb.yd21.go.kr/mayor/html/sub02/0208.html?file_id=153576&mode=D&no=821219f4f24f341f475cfec28ab3d617"
-  },
-  "경기도 화성시 동탄구 반송동": {
-    "name": "동탄복합문화센터",
-    "type": "시설",
-    "source": "https://www.law.go.kr/자치법규/화성시동탄복합문화센터설치및운영에관한조례"
-  },
-  "충청북도 청주시 흥덕구 복대동": {
-    "name": "현대백화점 충청점",
-    "type": "시설",
-    "source": "https://www.ehyundai.com/newPortal/DP/WC/WC000000_V.do?branchCd=B00147000&n=2"
-  },
-  "강원특별자치도 평창군 봉평면": {
-    "name": "이효석문학관",
-    "type": "시설",
-    "source": "https://access.visitkorea.or.kr/ms/detail.do?cotId=e84371f3-00c6-4b8c-a5bf-0729837edafa"
   }
 }
