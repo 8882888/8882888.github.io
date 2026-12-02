@@ -8,8 +8,8 @@ test('compact candidate preserves original exact head and canonical ownership',(
  assert.equal(html.slice(0,html.indexOf('<style>')),original.slice(0,original.indexOf('<style>')));
  assert.equal((html.match(/<h1\b/g)||[]).length,1);
  assert.equal((html.match(/rel="canonical"/g)||[]).length,1);
- assert.ok(Buffer.byteLength(html)<Buffer.byteLength(original)*0.25);
- assert.ok((html.match(/<a\b/g)||[]).length<120);
+ assert.ok(Buffer.byteLength(html)<Buffer.byteLength(original)*0.45);
+ assert.ok((html.match(/<a\b/g)||[]).length<300);
  for(const [,p] of provinces)for(const kind of ['daeri','taksong']){
  const route='/'+kind+'/'+p+'/';assert.equal(owners[route],'/sitemap-priority.xml');assert.ok(html.includes('href="'+route+'"'));}
 });
@@ -64,4 +64,15 @@ test('production national SEO release fingerprint includes compact homepage sour
   const before=seoRelease(root);
   for(const file of ["index.html","lib/homepage-v2.cjs","lib/national-hub-v2.cjs","lib/priority-discovery-v2.cjs","lib/regional-answer-v2.cjs"]){assert.ok(fixed.includes(file),file);const target=path.join(root,file);fs.writeFileSync(target,'updated');assert.notEqual(seoRelease(root).revision,before.revision,file);fs.writeFileSync(target,'fixture');assert.equal(seoRelease(root).revision,before.revision);}
  }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
+
+
+test('compact homepage retains original analytics, original-source editorials, route evidence and service navigation',()=>{
+ for(const id of ["traffic-stats-panel","exclude-my-visits","home-food-travel-map","homepage-long-distance-compare-149","field-notes","jeju-blog-spotlight","gangwon-blog-spotlight","priority-verified-routes","southeast-priority-regions","seoul-seven-editorial-links","real-completed-service-hubs-202611","home-monday-weather-24h"])assert.ok(html.includes('id="'+id+'"'),id);
+ for(const path of ["/activities/","/places/","/blog/archive/categories/","/blog/daeri-regions/","/blog/guides/","/travel/food-map/","/fare/?service=daeri","/fare/?service=taksong"])assert.ok(html.includes('href="'+path+'"'),path);
+ for(const post of ["224445451429","224420736659","224386422952","224452987205","224441226524"])assert.ok(html.includes("https://blog.naver.com/wjdtnr4757/"+post),post);
+ assert.ok(html.includes('href="tel:18775245" aria-label="제주탁송 대표번호 1877-5245 전화 상담"'));
+ assert.ok(html.includes('/assets/traffic-summary.css?v=20261030'));
+ const order=['id="homepage-fare-top"','id="nationwide-live-locality-form-20261107"','class="hero hero-with-photo"','id="mobile-direct-image-priority"','id="real-completed-service-hubs-202611"','id="top-fare-calculator"','id="field-notes"','id="priority-verified-routes"'].map(x=>html.indexOf(x));assert.ok(order.every((n,i)=>n>=0&&(!i||n>order[i-1])),JSON.stringify(order));
+ assert.ok(Buffer.byteLength(html)<90000,'absolute compact HTML budget retained');
 });
