@@ -16,7 +16,7 @@ const ctx={
  servicePath:(r,kind)=>'/'+kind+'/region/'
 };
 const {primary,panel}=vm.runInNewContext(server.slice(begin,end)+'\n({primary:regionalPrimaryQuoteForm,panel:regionalDecisionPanel})',ctx);
-assert(server.includes('regionalPrimaryQuoteForm(r,kind)+'), 'Primary form must be mounted in the regional answer-first section');
+assert(server.includes("require('./lib/regional-answer-v2.cjs').render(")&&read('lib/regional-answer-v2.cjs').includes('regionalPrimaryQuoteForm(r,kind)+'), 'Primary form must be mounted in the regional answer-first section');
 const samples=[
  {name:'부산광역시',full_name:'부산광역시',slug:'busan'},
  {name:'강남구',full_name:'서울특별시 강남구',slug:'gangnam'},
