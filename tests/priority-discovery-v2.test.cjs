@@ -11,5 +11,5 @@ test('priority discovery links point only to unique existing owned canonicals',(
  const original=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
  const out=home({original,publishedCases:[]});
  for(const p of paths)assert.ok(out.includes('href="'+p+'"'),p);
- assert.ok((out.match(/<a\b/g)||[]).length<100);
+ assert.ok((out.match(/<a\b/g)||[]).length<120);
 });

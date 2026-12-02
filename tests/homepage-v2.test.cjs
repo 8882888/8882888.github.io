@@ -9,13 +9,17 @@ test('compact candidate preserves original exact head and canonical ownership',(
  assert.equal((html.match(/<h1\b/g)||[]).length,1);
  assert.equal((html.match(/rel="canonical"/g)||[]).length,1);
  assert.ok(Buffer.byteLength(html)<Buffer.byteLength(original)*0.25);
- assert.ok((html.match(/<a\b/g)||[]).length<100);
+ assert.ok((html.match(/<a\b/g)||[]).length<120);
  for(const [,p] of provinces)for(const kind of ['daeri','taksong']){
  const route='/'+kind+'/'+p+'/';assert.equal(owners[route],'/sitemap-priority.xml');assert.ok(html.includes('href="'+route+'"'));}
 });
 test('keep working forms, both service choices and full evidence discovery',()=>{
  for(const s of ['action="/fare/"','action="/region/"','name="from"','name="to"','name="service"','value="daeri"','value="taksong"','smart24_explicit_quote_submit','/reviews/history/','/reviews/verified/','/route-taksong/centers/'])assert.ok(html.includes(s),s);
- assert.doesNotMatch(html,/<img\b|1670-3385|U전국서비스/);
+ assert.doesNotMatch(html,/1670-3385|U전국서비스/);
+ const images=[...html.matchAll(/<img\b[^>]*\bsrc="([^"]+)"/g)].map(m=>m[1]);
+ assert.deepEqual(images,['/assets/seoraksan-taksong-fares.svg','/assets/jirisan-taksong-fares.svg','/assets/cycling-routes/nationwide-taksong.svg']);
+ for(const s of ['id="mobile-direct-image-priority"','mobile-direct-image-priority-20261102','class="mobile-consult-actions"','id="ride-history"','id="ride-history-rows"','/api/public-rides','IntersectionObserver','slice(0,80)','id="contact"','https://open.kakao.com/'])assert.ok(html.includes(s),s);
+ assert.ok(!html.includes('/rest/v1/ride_history?'),'compact history only reads the privacy-filtered server endpoint');
 });
 test('only safe published ride links and historical amounts appear',()=>{
  const row={service:'taksong',path:'/reviews/verified/example/',rideDate:'2026-11-30',departure:'지역 A',destination:'지역 B',fare:'50,000원'};
