@@ -47,3 +47,18 @@ test('forward and reverse estimates keep the historical evidence in its actual d
  assert.ok(out.includes('반대 방향은 별도 예상요금 조회'));
  assert.equal((out.match(/당시 50,000원/g)||[]).length,1);
 });
+
+
+test('production national SEO release fingerprint includes compact homepage source files',()=>{
+ const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),os=require('node:os');
+ const {seoRelease}=require('../lib/national-seo-release-proof.cjs');
+ const source=fs.readFileSync(path.join(__dirname,'../lib/national-seo-release-proof.cjs'),'utf8');
+ const fixed=[...source.match(/const fixed=\[([^\]]+)\]/)[1].matchAll(/'([^']+)'/g)].map(m=>m[1]);
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'compact-release-proof-'));
+ try{
+  const files=[...fixed,...Array.from({length:17},(_,i)=>'data/legal-regions/'+String(i+1).padStart(2,'0')+'.json'),'data/naver-regional-focus-fixture.json'];
+  for(const file of files){const target=path.join(root,file);fs.mkdirSync(path.dirname(target),{recursive:true});fs.writeFileSync(target,'fixture');}
+  const before=seoRelease(root);
+  for(const file of ["index.html","lib/homepage-v2.cjs","lib/national-hub-v2.cjs","lib/priority-discovery-v2.cjs","lib/regional-answer-v2.cjs"]){assert.ok(fixed.includes(file),file);const target=path.join(root,file);fs.writeFileSync(target,'updated');assert.notEqual(seoRelease(root).revision,before.revision,file);fs.writeFileSync(target,'fixture');assert.equal(seoRelease(root).revision,before.revision);}
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
