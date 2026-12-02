@@ -785,7 +785,17 @@ const reviewedLocalityTargets=Object.freeze([
   ["taksong|충청남도 공주시 신관동","/taksong/chungnam/gongju-si/singwan-dong/","data/naver-regional-focus-thirteenth-taksong-100.json",1162,"/sitemap-taksong.xml"],
   ["taksong|대전광역시 대덕구 송촌동","/taksong/daejeon/daedeok-gu/songchon-dong/","data/naver-regional-focus-tenth-100.json",734,"/sitemap-taksong.xml"],
   ["taksong|대전광역시 동구 용전동","/taksong/daejeon/dong-gu/yongjeon-dong/","data/naver-regional-focus-ninth-100.json",638,"/sitemap-taksong.xml"],
-  ["taksong|대전광역시 서구 관저동","/taksong/daejeon/seo-gu/gwanjeo-dong/","data/naver-regional-focus-eighth-100.json",541,"/sitemap-taksong.xml"]
+  ["taksong|대전광역시 서구 관저동","/taksong/daejeon/seo-gu/gwanjeo-dong/","data/naver-regional-focus-eighth-100.json",541,"/sitemap-taksong.xml"],
+  ["taksong|강원특별자치도 동해시 송정동","/taksong/gangwon/donghae-si/songjeong-dong/","data/naver-regional-focus-fourteenth-taksong-100.json",1361,"/sitemap-locality-evidence.xml"],
+  ["taksong|강원특별자치도 강릉시 포남동","/taksong/gangwon/gangreung-si/ponam-dong/","data/naver-regional-focus-tenth-100.json",738,"/sitemap-taksong.xml"],
+  ["taksong|광주광역시 동구 산수동","/taksong/gwangju/dong-gu/sansu-dong/","data/naver-regional-focus-thirteenth-taksong-100.json",1195,"/sitemap-taksong.xml"],
+  ["taksong|광주광역시 광산구 월곡동","/taksong/gwangju/gwangsan-gu/wolgok-dong/","data/naver-regional-focus-tenth-100.json",732,"/sitemap-taksong.xml"],
+  ["taksong|광주광역시 남구 봉선동","/taksong/gwangju/nam-gu/bongseon-dong/","data/naver-regional-focus-ninth-100.json",635,"/sitemap-taksong.xml"],
+  ["taksong|광주광역시 서구 쌍촌동","/taksong/gwangju/seo-gu/ssangchon-dong/","data/naver-regional-focus-ninth-100.json",636,"/sitemap-locality-evidence.xml"],
+  ["taksong|경상북도 경주시 충효동","/taksong/gyeongbuk/gyeongju-si/chunghyo-dong/","data/naver-regional-focus-fourteenth-taksong-100.json",1384,"/sitemap-taksong.xml"],
+  ["taksong|경상북도 경주시 황성동","/taksong/gyeongbuk/gyeongju-si/hwangseong-dong/","data/naver-regional-focus-tenth-100.json",745,"/sitemap-taksong.xml"],
+  ["taksong|경상북도 경주시 용강동","/taksong/gyeongbuk/gyeongju-si/yonggang-dong/","data/naver-regional-focus-thirteenth-taksong-100.json",1176,"/sitemap-taksong.xml"],
+  ["taksong|경상북도 경산시 중산동","/taksong/gyeongbuk/gyeongsan-si/jungsan-dong/","data/naver-regional-focus-thirteenth-taksong-100.json",1177,"/sitemap-taksong.xml"]
 ]);
 function extendReviewedLocalities(map,owners){
  for(const [identity,route,,,owner] of reviewedLocalityTargets){
