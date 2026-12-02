@@ -235,9 +235,9 @@ console.log('PASS: published bookingBody changes and explicit evidence sitemap U
 
 const {reviewedLocalityTargets,extendReviewedLocalities,reviewedLocalityFeedUrls,assertReviewedLocalityBody}=require('../scripts/indexnow-notify');
 const approvedLocalMap=extendReviewedLocalities(new Map(),owners);
-assert.equal(approvedLocalMap.size,158);
-assert.equal(new Set(reviewedLocalityTargets.map(x=>x[0])).size,158,'unique reviewed identities');
-assert.equal(new Set(reviewedLocalityTargets.map(x=>x[1])).size,158,'unique reviewed canonical URLs');
+assert.equal(approvedLocalMap.size,168);
+assert.equal(new Set(reviewedLocalityTargets.map(x=>x[0])).size,168,'unique reviewed identities');
+assert.equal(new Set(reviewedLocalityTargets.map(x=>x[1])).size,168,'unique reviewed canonical URLs');
 const dec2File='data/naver-regional-focus-fourteenth-daeri-100.json';
 const dec2Current=require('../'+dec2File);
 const dec2ChangedIds=new Set([1474,1475,1483,1488,1489]);
@@ -292,7 +292,7 @@ for(const feed of ['/sitemap-daeri.xml','/sitemap-taksong.xml','/sitemap-localit
  assert.throws(()=>reviewedLocalityFeedUrls(four,owners,feed,'<urlset/>'),/missing from live sitemap/);
  assert.throws(()=>reviewedLocalityFeedUrls(four,owners,feed,xml.replace('</urlset>','<url><loc>'+expected[0]+'</loc></url></urlset>')),/duplicate/);
 }
-console.log('PASS: 158 individually reviewed non-priority locality mappings, bounded per revision, unchanged and off-sitemap candidates excluded, current booking body verified');
+console.log('PASS: 168 individually reviewed non-priority locality mappings, bounded per revision, unchanged and off-sitemap candidates excluded, current booking body verified');
 
 // Revision 110: exactly three changed booking bodies; unchanged siblings excluded.
 const revision110File='data/naver-regional-focus-next-50.json';
@@ -846,4 +846,28 @@ assert.deepEqual(changedPaths(revision121Files,'',{previousDocuments:revision121
  assert.deepEqual(changedPaths(files,'',{previousDocuments,currentDocuments,priorityHrefMap:map}).sort(),entries.map(e=>e[1]).sort());
  assert.deepEqual(changedPaths(files,'',{previousDocuments:currentDocuments,currentDocuments,priorityHrefMap:map}),[]);
  console.log('PASS: ten Gyeonggi, Incheon and Gyeongsang locality originals with exact sitemap and live-body checks');
+}
+
+{
+ const entries=[["daeri|제주특별자치도 제주시 노형동","/daeri/jeju/jeju-si/nohyeong-dong/","data/naver-regional-focus-eighth-100.json",600,"/sitemap-daeri.xml"],["daeri|제주특별자치도 제주시 삼도이동","/daeri/jeju/jeju-si/samdoi-dong/","data/naver-regional-focus-twelfth-daeri-100.json",1090,"/sitemap-daeri.xml"],["daeri|제주특별자치도 서귀포시 동홍동","/daeri/jeju/seogwipo-si/donghong-dong/","data/naver-regional-focus-thirteenth-daeri-100.json",1288,"/sitemap-daeri.xml"],["daeri|제주특별자치도 서귀포시 성산읍","/daeri/jeju/seogwipo-si/seongsan-eup/","data/naver-regional-focus-twelfth-daeri-100.json",1093,"/sitemap-daeri.xml"],["daeri|전북특별자치도 군산시 조촌동","/daeri/jeonbuk/gunsan-si/jochon-dong/","data/naver-regional-focus-thirteenth-daeri-100.json",1267,"/sitemap-daeri.xml"],["daeri|전북특별자치도 군산시 수송동","/daeri/jeonbuk/gunsan-si/susong-dong/","data/naver-regional-focus-tenth-100.json",792,"/sitemap-daeri.xml"],["daeri|전북특별자치도 전주시 덕진구 금암동","/daeri/jeonbuk/jeonju-si/deokjin-gu/geumam-dong/","data/naver-regional-focus-twelfth-daeri-100.json",1073,"/sitemap-verified-regions.xml"],["daeri|전라남도 광양시 광영동","/daeri/jeonnam/gwangyang-si/gwangyeong-dong/","data/naver-regional-focus-thirteenth-daeri-100.json",1273,"/sitemap-daeri.xml"],["daeri|전라남도 목포시 상동","/daeri/jeonnam/mokpo-si/sang-dong/","data/naver-regional-focus-eighth-100.json",597,"/sitemap-locality-evidence.xml"],["daeri|전라남도 목포시 산정동","/daeri/jeonnam/mokpo-si/sanjeong-dong/","data/naver-regional-focus-twelfth-daeri-100.json",1075,"/sitemap-daeri.xml"]];
+ const files=[...new Set(entries.map(e=>e[2]))];
+ const currentDocuments=Object.fromEntries(files.map(f=>[f,require('../'+f)]));
+ const keys=new Set(entries.map(e=>e[0]));
+ const previousDocuments=Object.fromEntries(files.map(f=>[f,{...currentDocuments[f],priority:currentDocuments[f].priority.map(row=>keys.has(row.kind+'|'+row.region)?{...row,bookingBody:{...row.bookingBody,handover:'earlier guide'}}:row)}]));
+ const map=extendReviewedLocalities(new Map(),owners);
+ const places=require('../data/sitemap-owned-location-references.json');
+ for(const [identity,route,file,id,owner] of entries){
+  const row=currentDocuments[file].priority.find(x=>x.id===id&&x.kind+'|'+x.region===identity);
+  assert.ok(row);
+  assert.equal(row.pickup,row.bookingBody.pickup);
+  assert.equal(row.handover,row.bookingBody.handover);
+  assert.ok(row.topic.length>=13&&row.pickup.length>=80&&row.handover.length>=75);
+  assert.ok(places[identity]?.source);
+  assert.equal(map.get(identity),route);
+  assert.equal(owners[route],owner);
+  assert.doesNotThrow(()=>assertReviewedLocalityBody(route,row.pickup+row.handover,f=>require('../'+f)));
+ }
+ assert.deepEqual(changedPaths(files,'',{previousDocuments,currentDocuments,priorityHrefMap:map}).sort(),entries.map(e=>e[1]).sort());
+ assert.deepEqual(changedPaths(files,'',{previousDocuments:currentDocuments,currentDocuments,priorityHrefMap:map}),[]);
+ console.log('PASS: ten Jeju and Jeolla locality originals with exact sitemap and live-body checks');
 }

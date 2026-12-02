@@ -765,7 +765,17 @@ const reviewedLocalityTargets=Object.freeze([
   ["daeri|경상남도 김해시 진영읍","/daeri/gyeongnam/gimhae-si/jinyeong-eup/","data/naver-regional-focus-twelfth-daeri-100.json",1087,"/sitemap-daeri.xml"],
   ["daeri|경상남도 김해시 삼계동","/daeri/gyeongnam/gimhae-si/samgye-dong/","data/naver-regional-focus-thirteenth-daeri-100.json",1283,"/sitemap-daeri.xml"],
   ["daeri|인천광역시 미추홀구 도화동","/daeri/incheon/michuhol-gu/dohwa-dong/","data/naver-regional-focus-thirteenth-daeri-100.json",1226,"/sitemap-locality-evidence.xml"],
-  ["daeri|인천광역시 미추홀구 용현동","/daeri/incheon/michuhol-gu/yonghyeon-dong/","data/naver-regional-focus-ninth-100.json",673,"/sitemap-verified-regions.xml"]
+  ["daeri|인천광역시 미추홀구 용현동","/daeri/incheon/michuhol-gu/yonghyeon-dong/","data/naver-regional-focus-ninth-100.json",673,"/sitemap-verified-regions.xml"],
+  ["daeri|제주특별자치도 제주시 노형동","/daeri/jeju/jeju-si/nohyeong-dong/","data/naver-regional-focus-eighth-100.json",600,"/sitemap-daeri.xml"],
+  ["daeri|제주특별자치도 제주시 삼도이동","/daeri/jeju/jeju-si/samdoi-dong/","data/naver-regional-focus-twelfth-daeri-100.json",1090,"/sitemap-daeri.xml"],
+  ["daeri|제주특별자치도 서귀포시 동홍동","/daeri/jeju/seogwipo-si/donghong-dong/","data/naver-regional-focus-thirteenth-daeri-100.json",1288,"/sitemap-daeri.xml"],
+  ["daeri|제주특별자치도 서귀포시 성산읍","/daeri/jeju/seogwipo-si/seongsan-eup/","data/naver-regional-focus-twelfth-daeri-100.json",1093,"/sitemap-daeri.xml"],
+  ["daeri|전북특별자치도 군산시 조촌동","/daeri/jeonbuk/gunsan-si/jochon-dong/","data/naver-regional-focus-thirteenth-daeri-100.json",1267,"/sitemap-daeri.xml"],
+  ["daeri|전북특별자치도 군산시 수송동","/daeri/jeonbuk/gunsan-si/susong-dong/","data/naver-regional-focus-tenth-100.json",792,"/sitemap-daeri.xml"],
+  ["daeri|전북특별자치도 전주시 덕진구 금암동","/daeri/jeonbuk/jeonju-si/deokjin-gu/geumam-dong/","data/naver-regional-focus-twelfth-daeri-100.json",1073,"/sitemap-verified-regions.xml"],
+  ["daeri|전라남도 광양시 광영동","/daeri/jeonnam/gwangyang-si/gwangyeong-dong/","data/naver-regional-focus-thirteenth-daeri-100.json",1273,"/sitemap-daeri.xml"],
+  ["daeri|전라남도 목포시 상동","/daeri/jeonnam/mokpo-si/sang-dong/","data/naver-regional-focus-eighth-100.json",597,"/sitemap-locality-evidence.xml"],
+  ["daeri|전라남도 목포시 산정동","/daeri/jeonnam/mokpo-si/sanjeong-dong/","data/naver-regional-focus-twelfth-daeri-100.json",1075,"/sitemap-daeri.xml"]
 ]);
 function extendReviewedLocalities(map,owners){
  for(const [identity,route,,,owner] of reviewedLocalityTargets){
