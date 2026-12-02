@@ -114,3 +114,15 @@ test('compact source section styling does not discard links or visible source te
   assert.equal(strip(get(html)),strip(get(original)),id);
  }
 });
+
+
+test('existing professional driver and business entry remain visible and priority directory does not repeat existing exact hrefs',()=>{
+ for(const marker of ['id="four-driver-intents-20261103"','골프대리운전','일일기사','법인대리운전','법인카드대리운전','id="nationwide-b2b-entry-20261114"','href="/business/"'])assert.ok(html.includes(marker),marker);
+ const directory=html.match(/<section id="priority-discovery-v2"[\s\S]*?<\/section>/)[0];
+ const outside=html.replace(directory,'');
+ const paths=require('../lib/priority-discovery-v2.cjs').groups.flatMap(g=>g.links.map(x=>x[0]));
+ for(const p of paths){
+  assert.ok(html.includes('href="'+p+'"'),p);
+  if(outside.includes('href="'+p+'"'))assert.ok(!directory.includes('href="'+p+'"'),p);
+ }
+});
