@@ -76,3 +76,17 @@ test('compact homepage retains original analytics, original-source editorials, r
  const order=['id="homepage-fare-top"','id="nationwide-live-locality-form-20261107"','class="hero hero-with-photo"','id="mobile-direct-image-priority"','id="real-completed-service-hubs-202611"','id="top-fare-calculator"','id="field-notes"','id="priority-verified-routes"'].map(x=>html.indexOf(x));assert.ok(order.every((n,i)=>n>=0&&(!i||n>order[i-1])),JSON.stringify(order));
  assert.ok(Buffer.byteLength(html)<90000,'absolute compact HTML budget retained');
 });
+
+
+test('region card script and stylesheet share the exact maintained original version',()=>{
+ const version=(doc,ext)=>doc.match(new RegExp('region-card-preview\\.'+ext+'\\?v=([^"]+)'))?.[1];
+ const v=version(original,'js');assert.match(v,/^20\d{6}-[a-z0-9-]+$/);
+ assert.equal(version(original,'css'),v);
+ assert.equal(version(html,'js'),v);assert.equal(version(html,'css'),v);
+ assert.equal((html.match(/region-card-preview\.css\?v=/g)||[]).length,1);
+ assert.equal((html.match(/region-card-preview\.js\?v=/g)||[]).length,1);
+ const next=original.replaceAll('region-card-preview.css?v='+v,'region-card-preview.css?v=20261203-test-next').replaceAll('region-card-preview.js?v='+v,'region-card-preview.js?v=20261203-test-next');
+ const updated=render({original:next,publishedCases:[]});
+ assert.equal(version(updated,'js'),'20261203-test-next');assert.equal(version(updated,'css'),'20261203-test-next');
+ assert.throws(()=>render({original:original.replace('region-card-preview.css?v='+v,'region-card-preview.css?v=20261203-test-next'),publishedCases:[]}),/asset versions must match/);
+});
