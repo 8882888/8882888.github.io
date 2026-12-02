@@ -708,7 +708,19 @@ const reviewedLocalityTargets=Object.freeze([
   ["taksong|울산광역시 북구 진장동","/taksong/ulsan/buk-gu/jinjang-dong/","data/naver-regional-focus-twelfth-taksong-100.json",996,"/sitemap-taksong.xml"],
   ["daeri|경상남도 창원시 마산합포구 월영동","/daeri/gyeongnam/changwon-si/masanhappo-gu/wolyeong-dong/","data/naver-regional-focus-thirteenth-daeri-100.json",1281,"/sitemap-locality-evidence.xml"],
   ["daeri|경상남도 거제시 연초면","/daeri/gyeongnam/geoje-si/yeoncho-myeon/","data/naver-regional-focus-twentieth-daeri-100.json",2695,"/sitemap-daeri.xml"],
-  ["taksong|경상남도 거제시 연초면","/taksong/gyeongnam/geoje-si/yeoncho-myeon/","data/naver-regional-focus-twentieth-taksong-100.json",2595,"/sitemap-taksong.xml"]
+  ["taksong|경상남도 거제시 연초면","/taksong/gyeongnam/geoje-si/yeoncho-myeon/","data/naver-regional-focus-twentieth-taksong-100.json",2595,"/sitemap-taksong.xml"],
+  ["taksong|충청북도 청주시 흥덕구 복대동","/taksong/chungbuk/cheongju-si/heungdeok-gu/bokdae-dong/","data/naver-regional-focus-eighth-100.json",545,"/sitemap-priority.xml"],
+  ["daeri|경기도 화성시 동탄구 반송동","/daeri/gyeonggi/hwaseong-si/dongtan-gu/bansong-dong/","data/naver-regional-focus-eighth-100.json",583,"/sitemap-priority.xml"],
+  ["daeri|충청북도 청주시 흥덕구 복대동","/daeri/chungbuk/cheongju-si/heungdeok-gu/bokdae-dong/","data/naver-regional-focus-eighth-100.json",595,"/sitemap-priority.xml"],
+  ["daeri|인천광역시 연수구 옥련동","/daeri/incheon/yeonsu-gu/okryeon-dong/","data/naver-regional-focus-ninth-100.json",671,"/sitemap-priority.xml"],
+  ["daeri|강원특별자치도 평창군 봉평면","/daeri/gangwon/pyeongchang-gun/bongpyeong-myeon/","data/naver-regional-focus-ninth-100.json",692,"/sitemap-priority.xml"],
+  ["daeri|전라남도 순천시 조례동","/daeri/jeonnam/suncheon-si/jorye-dong/","data/naver-regional-focus-ninth-100.json",696,"/sitemap-priority.xml"],
+  ["taksong|인천광역시 연수구 송도동","/taksong/incheon/yeonsu-gu/songdo-dong/","data/naver-regional-focus-seventh-100.json",415,"/sitemap-priority.xml"],
+  ["taksong|인천광역시 영종구 운서동","/taksong/incheon/yeongjong-gu/unseo-dong/","data/naver-regional-focus-seventh-100.json",418,"/sitemap-priority.xml"],
+  ["taksong|강원특별자치도 강릉시 주문진읍","/taksong/gangwon/gangreung-si/jumunjin-eup/","data/naver-regional-focus-seventh-100.json",434,"/sitemap-priority.xml"],
+  ["taksong|충청북도 진천군 덕산읍","/taksong/chungbuk/jincheon-gun/deoksan-eup/","data/naver-regional-focus-thirteenth-taksong-100.json",1159,"/sitemap-priority.xml"],
+  ["daeri|인천광역시 서해구 연희동","/daeri/incheon/seohae-gu/yeonhui-dong/","data/naver-regional-focus-fourteenth-daeri-100.json",1434,"/sitemap-priority.xml"],
+  ["daeri|강원특별자치도 태백시","/daeri/gangwon/taebaek-si/","data/naver-regional-focus-fifth-daeri-50.json",280,"/sitemap-priority.xml"]
 ]);
 function extendReviewedLocalities(map,owners){
  for(const [identity,route,,,owner] of reviewedLocalityTargets){
