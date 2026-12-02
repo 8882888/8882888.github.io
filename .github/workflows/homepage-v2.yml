@@ -11,6 +11,8 @@ on:
       - 'tests/national-hub-v2.test.cjs'
       - 'tests/homepage-v2.test.cjs'
       - 'scripts/check-homepage-v2-browser.cjs'
+      - 'scripts/check-homepage-v2-discovery.cjs'
+      - 'tests/homepage-v2-discovery.test.cjs'
       - '.github/workflows/homepage-v2.yml'
   push:
     branches: [redesign/compact-homepage-v2-staged-20261203]
@@ -28,11 +30,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: node --check server.js && node --check lib/homepage-v2.cjs && node --check lib/national-hub-v2.cjs && node --test tests/homepage-v2.test.cjs tests/national-hub-v2.test.cjs tests/regional-answer-v2.test.cjs tests/priority-discovery-v2.test.cjs
+      - run: node --check server.js && node --check lib/homepage-v2.cjs && node --check lib/national-hub-v2.cjs && node --test tests/homepage-v2.test.cjs tests/national-hub-v2.test.cjs tests/regional-answer-v2.test.cjs tests/priority-discovery-v2.test.cjs tests/homepage-v2-discovery.test.cjs
       - run: npm ci --omit=dev
       - name: Check staged server output locally only
         run: |
           set -euo pipefail
+          PORT=39876 HOMEPAGE_LAYOUT_V2=0 NATIONAL_HUB_LAYOUT_V2=0 node server.js > /tmp/homepage-v2-baseline.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do if curl -fsS http://127.0.0.1:39876/health >/dev/null; then break; fi; sleep 1; done
+          node scripts/check-homepage-v2-discovery.cjs baseline 39876 /tmp/homepage-v2-baseline.json
+          kill "$pid"
+          wait "$pid" || true
           PORT=39876 HOMEPAGE_LAYOUT_V2=1 NATIONAL_HUB_LAYOUT_V2=1 node server.js > /tmp/homepage-v2.log 2>&1 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true' EXIT
@@ -47,6 +56,7 @@ jobs:
             grep -F 'id="national-hub-v2"' "/tmp/national-hub-$kind.html" >/dev/null
             node -e 'const s=require("fs").readFileSync(process.argv[1],"utf8"),facts={bytes:Buffer.byteLength(s),links:(s.match(/<a\b/g)||[]).length};console.log("NATIONAL_HUB "+JSON.stringify(facts));if(facts.bytes>90000||facts.links>150)process.exit(1)' "/tmp/national-hub-$kind.html"
           done
+          node scripts/check-homepage-v2-discovery.cjs candidate 39876 /tmp/homepage-v2-baseline.json
           npm install --no-save --package-lock=false playwright
           npx playwright install --with-deps chromium
           node scripts/check-homepage-v2-browser.cjs
@@ -54,4 +64,6 @@ jobs:
         if: always()
         with:
           name: homepage-v2-browser
-          path: /tmp/homepage-v2-*.png
+          path: |
+            /tmp/homepage-v2-*.png
+            /tmp/homepage-v2-discovery-report.json
