@@ -235,9 +235,9 @@ console.log('PASS: published bookingBody changes and explicit evidence sitemap U
 
 const {reviewedLocalityTargets,extendReviewedLocalities,reviewedLocalityFeedUrls,assertReviewedLocalityBody}=require('../scripts/indexnow-notify');
 const approvedLocalMap=extendReviewedLocalities(new Map(),owners);
-assert.equal(approvedLocalMap.size,101);
-assert.equal(new Set(reviewedLocalityTargets.map(x=>x[0])).size,101,'unique reviewed identities');
-assert.equal(new Set(reviewedLocalityTargets.map(x=>x[1])).size,101,'unique reviewed canonical URLs');
+assert.equal(approvedLocalMap.size,113);
+assert.equal(new Set(reviewedLocalityTargets.map(x=>x[0])).size,113,'unique reviewed identities');
+assert.equal(new Set(reviewedLocalityTargets.map(x=>x[1])).size,113,'unique reviewed canonical URLs');
 const dec2File='data/naver-regional-focus-fourteenth-daeri-100.json';
 const dec2Current=require('../'+dec2File);
 const dec2ChangedIds=new Set([1474,1475,1483,1488,1489]);
@@ -292,7 +292,7 @@ for(const feed of ['/sitemap-daeri.xml','/sitemap-taksong.xml','/sitemap-localit
  assert.throws(()=>reviewedLocalityFeedUrls(four,owners,feed,'<urlset/>'),/missing from live sitemap/);
  assert.throws(()=>reviewedLocalityFeedUrls(four,owners,feed,xml.replace('</urlset>','<url><loc>'+expected[0]+'</loc></url></urlset>')),/duplicate/);
 }
-console.log('PASS: 101 individually reviewed non-priority locality mappings, bounded per revision, unchanged and off-sitemap candidates excluded, current booking body verified');
+console.log('PASS: 113 individually reviewed non-priority locality mappings, bounded per revision, unchanged and off-sitemap candidates excluded, current booking body verified');
 
 // Revision 110: exactly three changed booking bodies; unchanged siblings excluded.
 const revision110File='data/naver-regional-focus-next-50.json';
@@ -654,7 +654,8 @@ assert.deepEqual(changedPaths(revision121Files,'',{previousDocuments:revision121
  const currentDocuments=Object.fromEntries(files.map(f=>[f,require('../'+f)]));
  const previousDocuments=Object.fromEntries(files.map(f=>[f,{...currentDocuments[f],priority:currentDocuments[f].priority.map(x=>ids.includes(x.id)?{...x,bookingBody:{...x.bookingBody,handover:'previous guide'}}:x)}]));
  const rows=ids.map(id=>Object.values(currentDocuments).flatMap(d=>d.priority).find(x=>x.id===id));
- const priorityHrefMap=new Map(rows.map((r,i)=>[r.kind+'|'+r.region,routes[i]]));
+ const priorityHrefMap=extendReviewedLocalities(new Map(),owners);
+ for(const [i,row] of rows.entries())assert.equal(priorityHrefMap.get(row.kind+'|'+row.region),routes[i]);
  const places=require('../data/sitemap-owned-location-references.json');
  for(const [i,row] of rows.entries()){
   assert.equal(row.pickup,row.bookingBody.pickup);
@@ -678,7 +679,8 @@ assert.deepEqual(changedPaths(revision121Files,'',{previousDocuments:revision121
  const currentDocuments=Object.fromEntries(files.map(f=>[f,require('../'+f)]));
  const previousDocuments=Object.fromEntries(files.map(f=>[f,{...currentDocuments[f],priority:currentDocuments[f].priority.map(x=>ids.includes(x.id)?{...x,bookingBody:{...x.bookingBody,handover:'previous guide'}}:x)}]));
  const rows=ids.map(id=>Object.values(currentDocuments).flatMap(d=>d.priority).find(x=>x.id===id));
- const priorityHrefMap=new Map(rows.map((r,i)=>[r.kind+'|'+r.region,routes[i]]));
+ const priorityHrefMap=extendReviewedLocalities(new Map(),owners);
+ for(const [i,row] of rows.entries())assert.equal(priorityHrefMap.get(row.kind+'|'+row.region),routes[i]);
  const places=require('../data/sitemap-owned-location-references.json');
  for(const [i,row] of rows.entries()){
   assert.equal(row.pickup,row.bookingBody.pickup);
