@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'lib/homepage-v2.cjs'
+      - 'lib/national-hub-v2.cjs'
+      - 'tests/national-hub-v2.test.cjs'
       - 'tests/homepage-v2.test.cjs'
       - 'scripts/check-homepage-v2-browser.cjs'
       - '.github/workflows/homepage-v2.yml'
@@ -20,12 +22,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: node --check server.js && node --check lib/homepage-v2.cjs && node --test tests/homepage-v2.test.cjs
+      - run: node --check server.js && node --check lib/homepage-v2.cjs && node --check lib/national-hub-v2.cjs && node --test tests/homepage-v2.test.cjs tests/national-hub-v2.test.cjs
       - run: npm ci --omit=dev
       - name: Check staged server output locally only
         run: |
           set -euo pipefail
-          PORT=39876 HOMEPAGE_LAYOUT_V2=1 node server.js > /tmp/homepage-v2.log 2>&1 &
+          PORT=39876 HOMEPAGE_LAYOUT_V2=1 NATIONAL_HUB_LAYOUT_V2=1 node server.js > /tmp/homepage-v2.log 2>&1 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true' EXIT
           for i in $(seq 1 40); do if curl -fsS http://127.0.0.1:39876/health >/dev/null; then break; fi; sleep 1; done
@@ -34,6 +36,11 @@ jobs:
           curl -fsS http://127.0.0.1:39876/robots.txt | grep -F 'Allow: /'
           curl -fsS http://127.0.0.1:39876/sitemap-priority.xml -o /tmp/homepage-priority.xml
           grep -F 'https://jeongukdaeri.kr/daeri/seoul/' /tmp/homepage-priority.xml >/dev/null
+          for kind in daeri taksong; do
+            curl -fsS "http://127.0.0.1:39876/$kind/" -o "/tmp/national-hub-$kind.html"
+            grep -F 'id="national-hub-v2"' "/tmp/national-hub-$kind.html" >/dev/null
+            node -e 'const s=require("fs").readFileSync(process.argv[1],"utf8"),facts={bytes:Buffer.byteLength(s),links:(s.match(/<a\b/g)||[]).length};console.log("NATIONAL_HUB "+JSON.stringify(facts));if(facts.bytes>90000||facts.links>150)process.exit(1)' "/tmp/national-hub-$kind.html"
+          done
           npm install --no-save --package-lock=false playwright
           npx playwright install --with-deps chromium
           node scripts/check-homepage-v2-browser.cjs
