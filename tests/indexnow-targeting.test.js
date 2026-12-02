@@ -235,9 +235,9 @@ console.log('PASS: published bookingBody changes and explicit evidence sitemap U
 
 const {reviewedLocalityTargets,extendReviewedLocalities,reviewedLocalityFeedUrls,assertReviewedLocalityBody}=require('../scripts/indexnow-notify');
 const approvedLocalMap=extendReviewedLocalities(new Map(),owners);
-assert.equal(approvedLocalMap.size,138);
-assert.equal(new Set(reviewedLocalityTargets.map(x=>x[0])).size,138,'unique reviewed identities');
-assert.equal(new Set(reviewedLocalityTargets.map(x=>x[1])).size,138,'unique reviewed canonical URLs');
+assert.equal(approvedLocalMap.size,148);
+assert.equal(new Set(reviewedLocalityTargets.map(x=>x[0])).size,148,'unique reviewed identities');
+assert.equal(new Set(reviewedLocalityTargets.map(x=>x[1])).size,148,'unique reviewed canonical URLs');
 const dec2File='data/naver-regional-focus-fourteenth-daeri-100.json';
 const dec2Current=require('../'+dec2File);
 const dec2ChangedIds=new Set([1474,1475,1483,1488,1489]);
@@ -292,7 +292,7 @@ for(const feed of ['/sitemap-daeri.xml','/sitemap-taksong.xml','/sitemap-localit
  assert.throws(()=>reviewedLocalityFeedUrls(four,owners,feed,'<urlset/>'),/missing from live sitemap/);
  assert.throws(()=>reviewedLocalityFeedUrls(four,owners,feed,xml.replace('</urlset>','<url><loc>'+expected[0]+'</loc></url></urlset>')),/duplicate/);
 }
-console.log('PASS: 138 individually reviewed non-priority locality mappings, bounded per revision, unchanged and off-sitemap candidates excluded, current booking body verified');
+console.log('PASS: 148 individually reviewed non-priority locality mappings, bounded per revision, unchanged and off-sitemap candidates excluded, current booking body verified');
 
 // Revision 110: exactly three changed booking bodies; unchanged siblings excluded.
 const revision110File='data/naver-regional-focus-next-50.json';
@@ -798,4 +798,28 @@ assert.deepEqual(changedPaths(revision121Files,'',{previousDocuments:revision121
  assert.deepEqual(changedPaths(files,'',{previousDocuments,currentDocuments,priorityHrefMap:map}).sort(),entries.map(e=>e[1]).sort());
  assert.deepEqual(changedPaths(files,'',{previousDocuments:currentDocuments,currentDocuments,priorityHrefMap:map}),[]);
  console.log('PASS: ten additional Chungcheong, Daejeon and Gangwon locality originals with exact sitemap and live-body checks');
+}
+
+{
+ const entries=[["daeri|강원특별자치도 강릉시 연곡면","/daeri/gangwon/gangreung-si/yeongok-myeon/","data/naver-regional-focus-twelfth-daeri-100.json",1058,"/sitemap-daeri.xml"],["daeri|광주광역시 북구 용봉동","/daeri/gwangju/buk-gu/yongbong-dong/","data/naver-regional-focus-eighth-100.json",589,"/sitemap-locality-evidence.xml"],["daeri|광주광역시 동구 산수동","/daeri/gwangju/dong-gu/sansu-dong/","data/naver-regional-focus-thirteenth-daeri-100.json",1295,"/sitemap-daeri.xml"],["daeri|광주광역시 광산구 신가동","/daeri/gwangju/gwangsan-gu/singa-dong/","data/naver-regional-focus-twelfth-daeri-100.json",1098,"/sitemap-daeri.xml"],["daeri|광주광역시 광산구 우산동","/daeri/gwangju/gwangsan-gu/usan-dong/","data/naver-regional-focus-thirteenth-daeri-100.json",1293,"/sitemap-daeri.xml"],["daeri|광주광역시 광산구 월곡동","/daeri/gwangju/gwangsan-gu/wolgok-dong/","data/naver-regional-focus-tenth-100.json",782,"/sitemap-daeri.xml"],["daeri|광주광역시 남구 봉선동","/daeri/gwangju/nam-gu/bongseon-dong/","data/naver-regional-focus-ninth-100.json",685,"/sitemap-daeri.xml"],["daeri|광주광역시 서구 쌍촌동","/daeri/gwangju/seo-gu/ssangchon-dong/","data/naver-regional-focus-ninth-100.json",686,"/sitemap-locality-evidence.xml"],["daeri|경상북도 경주시 동천동","/daeri/gyeongbuk/gyeongju-si/dongcheon-dong/","data/naver-regional-focus-twelfth-daeri-100.json",1083,"/sitemap-daeri.xml"],["daeri|경상북도 경주시 용강동","/daeri/gyeongbuk/gyeongju-si/yonggang-dong/","data/naver-regional-focus-thirteenth-daeri-100.json",1276,"/sitemap-daeri.xml"]];
+ const files=[...new Set(entries.map(e=>e[2]))];
+ const currentDocuments=Object.fromEntries(files.map(f=>[f,require('../'+f)]));
+ const keys=new Set(entries.map(e=>e[0]));
+ const previousDocuments=Object.fromEntries(files.map(f=>[f,{...currentDocuments[f],priority:currentDocuments[f].priority.map(row=>keys.has(row.kind+'|'+row.region)?{...row,bookingBody:{...row.bookingBody,handover:'earlier guide'}}:row)}]));
+ const map=extendReviewedLocalities(new Map(),owners);
+ const places=require('../data/sitemap-owned-location-references.json');
+ for(const [identity,route,file,id,owner] of entries){
+  const row=currentDocuments[file].priority.find(x=>x.id===id&&x.kind+'|'+x.region===identity);
+  assert.ok(row);
+  assert.equal(row.pickup,row.bookingBody.pickup);
+  assert.equal(row.handover,row.bookingBody.handover);
+  assert.ok(row.topic.length>=13&&row.pickup.length>=80&&row.handover.length>=75);
+  assert.ok(places[identity]?.source);
+  assert.equal(map.get(identity),route);
+  assert.equal(owners[route],owner);
+  assert.doesNotThrow(()=>assertReviewedLocalityBody(route,row.pickup+row.handover,f=>require('../'+f)));
+ }
+ assert.deepEqual(changedPaths(files,'',{previousDocuments,currentDocuments,priorityHrefMap:map}).sort(),entries.map(e=>e[1]).sort());
+ assert.deepEqual(changedPaths(files,'',{previousDocuments:currentDocuments,currentDocuments,priorityHrefMap:map}),[]);
+ console.log('PASS: ten Gwangju, Gangneung and Gyeongju locality originals with exact sitemap and live-body checks');
 }
