@@ -235,9 +235,9 @@ console.log('PASS: published bookingBody changes and explicit evidence sitemap U
 
 const {reviewedLocalityTargets,extendReviewedLocalities,reviewedLocalityFeedUrls,assertReviewedLocalityBody}=require('../scripts/indexnow-notify');
 const approvedLocalMap=extendReviewedLocalities(new Map(),owners);
-assert.equal(approvedLocalMap.size,123);
-assert.equal(new Set(reviewedLocalityTargets.map(x=>x[0])).size,123,'unique reviewed identities');
-assert.equal(new Set(reviewedLocalityTargets.map(x=>x[1])).size,123,'unique reviewed canonical URLs');
+assert.equal(approvedLocalMap.size,128);
+assert.equal(new Set(reviewedLocalityTargets.map(x=>x[0])).size,128,'unique reviewed identities');
+assert.equal(new Set(reviewedLocalityTargets.map(x=>x[1])).size,128,'unique reviewed canonical URLs');
 const dec2File='data/naver-regional-focus-fourteenth-daeri-100.json';
 const dec2Current=require('../'+dec2File);
 const dec2ChangedIds=new Set([1474,1475,1483,1488,1489]);
@@ -292,7 +292,7 @@ for(const feed of ['/sitemap-daeri.xml','/sitemap-taksong.xml','/sitemap-localit
  assert.throws(()=>reviewedLocalityFeedUrls(four,owners,feed,'<urlset/>'),/missing from live sitemap/);
  assert.throws(()=>reviewedLocalityFeedUrls(four,owners,feed,xml.replace('</urlset>','<url><loc>'+expected[0]+'</loc></url></urlset>')),/duplicate/);
 }
-console.log('PASS: 123 individually reviewed non-priority locality mappings, bounded per revision, unchanged and off-sitemap candidates excluded, current booking body verified');
+console.log('PASS: 128 individually reviewed non-priority locality mappings, bounded per revision, unchanged and off-sitemap candidates excluded, current booking body verified');
 
 // Revision 110: exactly three changed booking bodies; unchanged siblings excluded.
 const revision110File='data/naver-regional-focus-next-50.json';
@@ -749,4 +749,29 @@ assert.deepEqual(changedPaths(revision121Files,'',{previousDocuments:revision121
  assert.deepEqual(changedPaths(files,'',{previousDocuments,currentDocuments,priorityHrefMap:map}).sort(),entries.map(e=>e[1]).sort());
  assert.deepEqual(changedPaths(files,'',{previousDocuments:currentDocuments,currentDocuments,priorityHrefMap:map}),[]);
  console.log('PASS: ten distinct dated priority originals, exact ownership and changed-only notification selection');
+}
+
+{
+ const {reviewedLocalityTargets}=require('../scripts/indexnow-notify');
+ const ids=[1873,1773,975,280,434,419,418,415,1255,1258];
+ const entries=reviewedLocalityTargets.filter(e=>ids.includes(e[3]));
+ assert.equal(entries.length,10);
+ const files=[...new Set(entries.map(e=>e[2]))];
+ const currentDocuments=Object.fromEntries(files.map(f=>[f,require('../'+f)]));
+ const keys=new Set(entries.map(e=>e[0]));
+ const previousDocuments=Object.fromEntries(files.map(f=>[f,{...currentDocuments[f],priority:currentDocuments[f].priority.map(row=>keys.has(row.kind+'|'+row.region)?{...row,topic:'earlier guide'}:row)}]));
+ const map=extendReviewedLocalities(new Map(),owners);
+ for(const [identity,route,file,id,owner] of entries){
+  const row=currentDocuments[file].priority.find(x=>x.id===id&&x.kind+'|'+x.region===identity);
+  assert.ok(row);
+  assert.equal(row.pickup,row.bookingBody.pickup);
+  assert.equal(row.handover,row.bookingBody.handover);
+  assert.ok(row.topic.length>=13 && row.pickup.length>=80 && row.handover.length>=75);
+  assert.equal(map.get(identity),route);
+  assert.equal(owners[route],owner);
+  assert.doesNotThrow(()=>assertReviewedLocalityBody(route,row.pickup+row.handover,f=>require('../'+f)));
+ }
+ assert.deepEqual(changedPaths(files,'',{previousDocuments,currentDocuments,priorityHrefMap:map}).sort(),entries.map(e=>e[1]).sort());
+ assert.deepEqual(changedPaths(files,'',{previousDocuments:currentDocuments,currentDocuments,priorityHrefMap:map}),[]);
+ console.log('PASS: remaining eight priority originals and two Chungbuk guides, topic specificity and exact canonical targeting');
 }
