@@ -755,7 +755,17 @@ const reviewedLocalityTargets=Object.freeze([
   ["daeri|광주광역시 남구 봉선동","/daeri/gwangju/nam-gu/bongseon-dong/","data/naver-regional-focus-ninth-100.json",685,"/sitemap-daeri.xml"],
   ["daeri|광주광역시 서구 쌍촌동","/daeri/gwangju/seo-gu/ssangchon-dong/","data/naver-regional-focus-ninth-100.json",686,"/sitemap-locality-evidence.xml"],
   ["daeri|경상북도 경주시 동천동","/daeri/gyeongbuk/gyeongju-si/dongcheon-dong/","data/naver-regional-focus-twelfth-daeri-100.json",1083,"/sitemap-daeri.xml"],
-  ["daeri|경상북도 경주시 용강동","/daeri/gyeongbuk/gyeongju-si/yonggang-dong/","data/naver-regional-focus-thirteenth-daeri-100.json",1276,"/sitemap-daeri.xml"]
+  ["daeri|경상북도 경주시 용강동","/daeri/gyeongbuk/gyeongju-si/yonggang-dong/","data/naver-regional-focus-thirteenth-daeri-100.json",1276,"/sitemap-daeri.xml"],
+  ["daeri|경상북도 경산시 중산동","/daeri/gyeongbuk/gyeongsan-si/jungsan-dong/","data/naver-regional-focus-thirteenth-daeri-100.json",1277,"/sitemap-daeri.xml"],
+  ["daeri|경기도 부천시 원미구 중동","/daeri/gyeonggi/bucheon-si/wonmi-gu/jung-dong/","data/naver-regional-focus-ninth-100.json",681,"/sitemap-locality-evidence.xml"],
+  ["daeri|경기도 김포시 풍무동","/daeri/gyeonggi/gimpo-si/pungmu-dong/","data/naver-regional-focus-tenth-100.json",773,"/sitemap-verified-regions.xml"],
+  ["daeri|경기도 고양시 일산동구 풍동","/daeri/gyeonggi/goyang-si/ilsandong-gu/pung-dong/","data/naver-regional-focus-thirteenth-daeri-100.json",1239,"/sitemap-daeri.xml"],
+  ["daeri|경기도 수원시 팔달구 인계동","/daeri/gyeonggi/suwon-si/paldal-gu/ingye-dong/","data/naver-regional-focus-eighth-100.json",577,"/sitemap-locality-evidence.xml"],
+  ["daeri|경기도 용인시 기흥구 중동","/daeri/gyeonggi/yongin-si/giheung-gu/jung-dong/","data/naver-regional-focus-thirteenth-daeri-100.json",1237,"/sitemap-locality-evidence.xml"],
+  ["daeri|경상남도 김해시 진영읍","/daeri/gyeongnam/gimhae-si/jinyeong-eup/","data/naver-regional-focus-twelfth-daeri-100.json",1087,"/sitemap-daeri.xml"],
+  ["daeri|경상남도 김해시 삼계동","/daeri/gyeongnam/gimhae-si/samgye-dong/","data/naver-regional-focus-thirteenth-daeri-100.json",1283,"/sitemap-daeri.xml"],
+  ["daeri|인천광역시 미추홀구 도화동","/daeri/incheon/michuhol-gu/dohwa-dong/","data/naver-regional-focus-thirteenth-daeri-100.json",1226,"/sitemap-locality-evidence.xml"],
+  ["daeri|인천광역시 미추홀구 용현동","/daeri/incheon/michuhol-gu/yonghyeon-dong/","data/naver-regional-focus-ninth-100.json",673,"/sitemap-verified-regions.xml"]
 ]);
 function extendReviewedLocalities(map,owners){
  for(const [identity,route,,,owner] of reviewedLocalityTargets){
