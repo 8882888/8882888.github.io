@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {spawn} from 'node:child_process';
+import net from 'node:net';
 import {fileURLToPath} from 'node:url';
 import {regionsFromLegal} from '../scripts/dynamic-url-inventory.mjs';
 const read=p=>JSON.parse(fs.readFileSync(new URL('../'+p,import.meta.url),'utf8'));
@@ -29,7 +30,13 @@ test('All 394 exact completed dong region-service pairs have one existing sitema
 
 test('All 246 additions are discoverable in the actual evidence sitemap and serve indexable canonical HTML with completed records',{timeout:360000},async()=>{
  const {paths}=read('data/owner-dong-sitemap-20261129.json');
- const port=39878,host='http://127.0.0.1:'+port;
+ // Allocate an OS-selected free port instead of competing with another test's fixed port.
+ const probe=net.createServer();
+ const port=await new Promise((resolve,reject)=>{
+  probe.once('error',reject);
+  probe.listen(0,'0.0.0.0',()=>{const p=probe.address().port;probe.close(err=>err?reject(err):resolve(p));});
+ });
+ const host='http://127.0.0.1:'+port;
  const child=spawn(process.execPath,['server.js'],{cwd:fileURLToPath(new URL('../',import.meta.url)),env:{...process.env,PORT:String(port),PUBLIC_HOST:'jeongukdaeri.kr'},stdio:['ignore','pipe','pipe']});
  let output='';
  for(const stream of [child.stdout,child.stderr])stream.on('data',data=>{output=(output+String(data)).slice(-5000);});
@@ -37,7 +44,10 @@ test('All 246 additions are discoverable in the actual evidence sitemap and serv
   let ready=false;
   for(let i=0;i<120;i++){
    if(child.exitCode!==null)throw Error('Local audit server exited: '+child.exitCode+'\n'+output);
-   try{if((await fetch(host+'/health',{signal:AbortSignal.timeout(1500)})).ok){ready=true;break;}}catch{}
+   // Do not accidentally accept another server's health response.
+   if(output.includes('Dynamic website listening on '+port)){
+    try{if((await fetch(host+'/health',{signal:AbortSignal.timeout(1500)})).ok){ready=true;break;}}catch{}
+   }
    await new Promise(r=>setTimeout(r,250));
   }
   assert.ok(ready,'source server readiness: '+output);
