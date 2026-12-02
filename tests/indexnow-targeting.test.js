@@ -646,3 +646,27 @@ assert.deepEqual(changedPaths(revision121Files,'',{previousDocuments:revision121
  }
  console.log('PASS: two distinct Yeoncho booking guides, official address evidence and exact canonical notification selection');
 }
+
+{
+ const files=['data/naver-regional-focus-eighth-100.json','data/naver-regional-focus-ninth-100.json'];
+ const ids=[545,583,595,671,692,696];
+ const routes=['/taksong/chungbuk/cheongju-si/heungdeok-gu/bokdae-dong/','/daeri/gyeonggi/hwaseong-si/dongtan-gu/bansong-dong/','/daeri/chungbuk/cheongju-si/heungdeok-gu/bokdae-dong/','/daeri/incheon/yeonsu-gu/okryeon-dong/','/daeri/gangwon/pyeongchang-gun/bongpyeong-myeon/','/daeri/jeonnam/suncheon-si/jorye-dong/'];
+ const currentDocuments=Object.fromEntries(files.map(f=>[f,require('../'+f)]));
+ const previousDocuments=Object.fromEntries(files.map(f=>[f,{...currentDocuments[f],priority:currentDocuments[f].priority.map(x=>ids.includes(x.id)?{...x,bookingBody:{...x.bookingBody,handover:'previous guide'}}:x)}]));
+ const rows=ids.map(id=>Object.values(currentDocuments).flatMap(d=>d.priority).find(x=>x.id===id));
+ const priorityHrefMap=new Map(rows.map((r,i)=>[r.kind+'|'+r.region,routes[i]]));
+ const places=require('../data/sitemap-owned-location-references.json');
+ for(const [i,row] of rows.entries()){
+  assert.equal(row.pickup,row.bookingBody.pickup);
+  assert.equal(row.handover,row.bookingBody.handover);
+  assert.ok(row.pickup.length>=80 && row.handover.length>=75);
+  assert.ok(row.pickup.includes(row.region.split(' ').at(-1)));
+  assert.equal(row.bookingLocationReference.source,places[row.kind+'|'+row.region].source);
+  assert.equal(owners[routes[i]],'/sitemap-priority.xml');
+ }
+ assert.equal(new Set(rows.map(r=>r.pickup)).size,6);
+ assert.equal(new Set(rows.map(r=>r.handover)).size,6);
+ assert.deepEqual(changedPaths(files,'',{previousDocuments,currentDocuments,priorityHrefMap}).sort(),routes.sort());
+ assert.deepEqual(changedPaths(files,'',{previousDocuments:currentDocuments,currentDocuments,priorityHrefMap}),[]);
+ console.log('PASS: six distinct source-backed priority booking guides, unchanged source links and exact notification targets');
+}
