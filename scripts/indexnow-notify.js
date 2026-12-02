@@ -805,7 +805,17 @@ const reviewedLocalityTargets=Object.freeze([
   ["taksong|전북특별자치도 군산시 미장동","/taksong/jeonbuk/gunsan-si/mijang-dong/","data/naver-regional-focus-fourteenth-taksong-100.json",1375,"/sitemap-taksong.xml"],
   ["daeri|경기도 고양시 덕양구 성사동","/daeri/gyeonggi/goyang-si/deokyang-gu/seongsa-dong/","data/naver-regional-focus-fourteenth-daeri-100.json",1446,"/sitemap-daeri.xml"],
   ["daeri|충청남도 아산시 모종동","/daeri/chungnam/asan-si/mojong-dong/","data/naver-regional-focus-fourteenth-daeri-100.json",1470,"/sitemap-daeri.xml"],
-  ["daeri|경상북도 경주시 충효동","/daeri/gyeongbuk/gyeongju-si/chunghyo-dong/","data/naver-regional-focus-fourteenth-daeri-100.json",1484,"/sitemap-daeri.xml"]
+  ["daeri|경상북도 경주시 충효동","/daeri/gyeongbuk/gyeongju-si/chunghyo-dong/","data/naver-regional-focus-fourteenth-daeri-100.json",1484,"/sitemap-daeri.xml"],
+  ["taksong|경기도 안성시 공도읍","/taksong/gyeonggi/anseong-si/gongdo-eup/","data/naver-regional-focus-ninth-100.json",630,"/sitemap-locality-evidence.xml"],
+  ["taksong|경기도 부천시 원미구 중동","/taksong/gyeonggi/bucheon-si/wonmi-gu/jung-dong/","data/naver-regional-focus-ninth-100.json",631,"/sitemap-verified-regions.xml"],
+  ["taksong|경기도 수원시 영통구 망포동","/taksong/gyeonggi/suwon-si/yeongtong-gu/mangpo-dong/","data/naver-regional-focus-ninth-100.json",625,"/sitemap-locality-evidence.xml"],
+  ["taksong|경기도 용인시 기흥구 동백동","/taksong/gyeonggi/yongin-si/giheung-gu/dongbaek-dong/","data/naver-regional-focus-ninth-100.json",628,"/sitemap-locality-evidence.xml"],
+  ["taksong|인천광역시 연수구 옥련동","/taksong/incheon/yeonsu-gu/okryeon-dong/","data/naver-regional-focus-ninth-100.json",621,"/sitemap-verified-regions.xml"],
+  ["taksong|경기도 평택시 비전동","/taksong/gyeonggi/pyeongtaek-si/bijeon-dong/","data/naver-regional-focus-eighth-100.json",536,"/sitemap-locality-evidence.xml"],
+  ["taksong|경기도 성남시 분당구 판교동","/taksong/gyeonggi/seongnam-si/bundang-gu/pangyo-dong/","data/naver-regional-focus-eighth-100.json",531,"/sitemap-locality-evidence.xml"],
+  ["taksong|경기도 수원시 권선구 금곡동","/taksong/gyeonggi/suwon-si/gwonseon-gu/geumgok-dong/","data/naver-regional-focus-thirteenth-taksong-100.json",1133,"/sitemap-locality-evidence.xml"],
+  ["taksong|경상남도 함양군 마천면","/taksong/gyeongnam/hamyang-gun/macheon-myeon/","data/naver-regional-focus-tenth-100.json",749,"/sitemap-locality-evidence.xml"],
+  ["taksong|인천광역시 영종구 운남동","/taksong/incheon/yeongjong-gu/unnam-dong/","data/naver-regional-focus-tenth-100.json",718,"/sitemap-locality-evidence.xml"]
 ]);
 function extendReviewedLocalities(map,owners){
  for(const [identity,route,,,owner] of reviewedLocalityTargets){
