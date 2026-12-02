@@ -5,7 +5,7 @@ const base='http://127.0.0.1:39876';
 (async()=>{
  const browser=await chromium.launch({headless:true});
  try{
- for(const width of [360,390,1280]){
+ for(const width of [320,360,390,430,600,1280]){
   const page=await browser.newPage({viewport:{width,height:844}});
   let historyCalls=0;
   await page.route('**/api/public-rides',route=>{historyCalls++;const today=new Date().toISOString().slice(0,10);return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(Array.from({length:90},(_,i)=>({date:today,departure:'테스트 출발 '+i,destination:'테스트 도착',fare:'10,000원'})).concat([{date:today,departure:'010-1234-5678',destination:'비공개 검증',fare:'10,000원'}]))});});
@@ -17,6 +17,10 @@ const base='http://127.0.0.1:39876';
   assert.ok(layout.scroll<=layout.viewport+2,JSON.stringify(layout));
   console.log('MOBILE_LAYOUT '+JSON.stringify({width,...layout}));
   assert.equal(await page.locator('.mobile-consult-actions a[href="tel:18114294"]').isVisible(),true);
+  const consultationLinks=page.locator('.mobile-consult-actions a');
+  assert.equal(await consultationLinks.count(),2);
+  for(let i=0;i<2;i++){const b=await consultationLinks.nth(i).boundingBox();assert.ok(b&&b.height>=44&&b.width>=110,'mobile touch target '+width+' '+JSON.stringify(b));}
+  console.log('TOUCH_TARGETS_PASS '+width);
   assert.equal(await page.locator('#mobile-direct-image-priority img').count(),3);
   if(width<=767)assert.equal(await page.locator('.top-nav-inner').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(/\s+/).length),2);
   assert.equal(await page.locator('#ride-history-rows tr').count(),1);

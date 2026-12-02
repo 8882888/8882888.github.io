@@ -126,3 +126,6 @@ test('existing professional driver and business entry remain visible and priorit
   if(outside.includes('href="'+p+'"'))assert.ok(!directory.includes('href="'+p+'"'),p);
  }
 });
+
+
+test('mobile consultation links retain at least 48px height and 112px width',()=>{assert.match(html,/\.mobile-consult-actions a\{[^}]*min-height:48px;min-width:112px/);});
