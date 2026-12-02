@@ -245,7 +245,7 @@ output.publishedBodyAudit=publishedBodyAudit;
 console.log('PUBLISHED_REGIONAL_BODY_AUDIT',JSON.stringify(publishedBodyAudit));
 
 const parkingReference='https://bridge.inu.ac.kr/dataset/national_parking-lot-information-standard-data/resource/c30b9f63-f048-4b1c-a650-3c7fd5ccf0d9';
-function publicLocationCandidates(region){
+function publicLocationCandidates(region, bookingReference){
  const data=publicLocalities[region]||{},address=publicAddresses[region],refs=[];
  for(const item of data.parking||[]){
   if(item.name&&(item.area===region||item.area?.startsWith(region+' ')))
@@ -255,6 +255,8 @@ function publicLocationCandidates(region){
   refs.push({type:'bus',name:data.bus.name,area:region,date:data.bus.date??null,source:'https://bus.harudiary.com/datasets/locations/',scope:'archived-public-location-not-trip'});
  if(address?.name&&/^https:\/\//.test(address.source||''))
   refs.push({type:'address',name:address.name,area:region,date:null,source:address.source,scope:'stored-location-reference-needs-source-review-not-trip'});
+ if(bookingReference?.name && bookingReference.source?.startsWith('https://'))
+  refs.push({type:'address',name:bookingReference.name,area:region,date:null,source:bookingReference.source,scope:'stored-location-reference-needs-source-review-not-trip'});
  return refs;
 }
 const guideKey=new Map(judged.map(r=>[r.kind+'|'+r.region,r]));
@@ -274,13 +276,14 @@ const sourceDossiers=nationalEntries.map(entry=>{
  const archiveCandidates=exactArchiveByKey.get(key)||[];
  const paired=guideKey.get((entry.kind==='daeri'?'taksong':'daeri')+'|'+entry.region);
  const own=guideKey.get(key);
+ const original=rows.find(row=>row.id===entry.id&&row.kind===entry.kind&&row.region===entry.region);
  return {...entry,archiveCandidates,titleCandidates,
   existingReviewedSources:own.originalSources,
   companionGuide:paired?{id:paired.id,kind:paired.kind,source:paired.source,position:paired.position,topic:paired.topic,scope:'same locality other service; validate before reuse'}:null,
   ownTopic:own.topic,
-  publicLocationCandidates:publicLocationCandidates(entry.region),
+  publicLocationCandidates:publicLocationCandidates(entry.region,original?.bookingLocationReference),
   curatedLocalGuide:hasCuratedLocalGuide(entry.region,entry.kind),
-  sourceGuideReviewed:rows.find(row=>row.id===entry.id&&row.kind===entry.kind&&row.region===entry.region)?.localEvidenceReviewed===true,
+  sourceGuideReviewed:original?.localEvidenceReviewed===true,
   hasSourceCandidate:Boolean(archiveCandidates.length||titleCandidates.length||own.originalSources.length),
   editorialStatus:entry.issues.length?'review-required':'passes-existing-heuristic-only'};
 });
