@@ -101,3 +101,16 @@ test('compact runtime uses existing separate national completed ride sections in
  const server=fs.readFileSync(path.join(__dirname,'../server.js'),'utf8');
  assert.ok(server.includes("completedLeads:nationalRideReviewLead('daeri',{reverseQuote:true})+nationalRideReviewLead('taksong',{reverseQuote:true})"));
 });
+
+
+test('mobile core service navigation remains two columns',()=>{
+ assert.ok(html.includes('.top-nav>.top-nav-inner{grid-template-columns:repeat(2,minmax(0,1fr))!important}'));
+});
+test('compact source section styling does not discard links or visible source text',()=>{
+ for(const id of ['priority-region-shortcuts-20261103','southeast-priority-regions','seoul-seven-editorial-links','home-food-travel-map','long-distance-driver-focus','home-monday-weather-24h','priority-verified-routes']){
+  const get=s=>s.match(new RegExp('<section id="'+id+'"[\\s\\S]*?<\\/section>'))?.[0];
+  assert.ok(get(html),id);
+  const strip=s=>s.replace(/ style="[^"]+"/g,'');
+  assert.equal(strip(get(html)),strip(get(original)),id);
+ }
+});

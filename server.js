@@ -2731,6 +2731,9 @@ const REGIONAL_EVIDENCE_REVISION='sha256-'+require('node:crypto').createHash('sh
 const NATIONAL_SEO_RELEASE=require('./lib/national-seo-release-proof.cjs').seoRelease(ROOT);
 const publishedCaseByPath=new Map(publishedCaseEntries.map(ride=>[ride.path,ride]));
 function nationalRideReviewLead(kind,{reverseQuote=false}={}){
+ // Compact HTML may write Hangul directly in an href; browsers percent-encode it on navigation.
+ // Never decode reserved ASCII, percent signs, or other query delimiters.
+ const compactQuote=ride=>reverseQuote?rideFareUrl(ride).replace(/(?:%[0-9A-F]{2}){3}/gi,encoded=>{try{const value=decodeURIComponent(encoded);return /^[\uAC00-\uD7A3]$/.test(value)?value:encoded;}catch{return encoded;}}):rideFareUrl(ride);
  const rides=publishedCaseEntries.filter(ride=>ride.service===kind).slice(0,4);
  if(!rides.length)return ownerReview.national(kind);
  const label=kind==='taksong'?'자동차탁송':'대리운전';
@@ -2741,7 +2744,7 @@ function nationalRideReviewLead(kind,{reverseQuote=false}={}){
   '<p>공개된 완료 기록에서 출발지·도착지와 당시 요금을 확인하고, 같은 구간의 현재 예상요금을 조회할 수 있습니다.</p>'+
   rides.map(ride=>'<article><h3><a href="'+esc(ride.path)+'">'+esc(ride.departure+' → '+ride.destination)+'</a></h3>'+
    '<p><time datetime="'+esc(ride.rideDate)+'">'+esc(ride.rideDate)+'</time> 완료 · 당시 요금 <strong>'+esc(ride.fare)+'</strong>'+
-   (ride.tollIncluded?' (통행료 포함)':'')+' · <a href="'+esc(rideFareUrl(ride))+'">이 구간 현재 예상요금</a>'+(reverseQuote?' · <a href="'+esc(rideFareUrl({...ride,departure:ride.destination,destination:ride.departure}))+'">반대 방향 예상요금</a>':'')+'</p></article>').join('')+
+   (ride.tollIncluded?' (통행료 포함)':'')+' · <a href="'+esc(compactQuote(ride))+'">이 구간 현재 예상요금</a>'+(reverseQuote?' · <a href="'+esc(compactQuote({...ride,departure:ride.destination,destination:ride.departure}))+'">반대 방향 예상요금</a>':'')+'</p></article>').join('')+
   '<p><a href="/reviews/history/?kind='+kind+'">'+label+' 완료기록 더 보기</a> · <a href="tel:18114294">예약 상담 1811-4294</a></p>'+
   '<script type="application/ld+json">'+JSON.stringify(list).replace(/</g,'\\u003c')+'</script></section>'+ownerReview.national(kind);
 }

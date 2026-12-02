@@ -18,6 +18,7 @@ const base='http://127.0.0.1:39876';
   console.log('MOBILE_LAYOUT '+JSON.stringify({width,...layout}));
   assert.equal(await page.locator('.mobile-consult-actions a[href="tel:18114294"]').isVisible(),true);
   assert.equal(await page.locator('#mobile-direct-image-priority img').count(),3);
+  if(width<=767)assert.equal(await page.locator('.top-nav-inner').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(/\s+/).length),2);
   assert.equal(await page.locator('#ride-history-rows tr').count(),1);
   assert.equal(historyCalls,0,'history must not load at first paint');
   await page.locator('#ride-history').scrollIntoViewIfNeeded();
