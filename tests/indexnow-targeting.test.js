@@ -670,3 +670,28 @@ assert.deepEqual(changedPaths(revision121Files,'',{previousDocuments:revision121
  assert.deepEqual(changedPaths(files,'',{previousDocuments:currentDocuments,currentDocuments,priorityHrefMap}),[]);
  console.log('PASS: six distinct source-backed priority booking guides, unchanged source links and exact notification targets');
 }
+
+{
+ const files=['data/naver-regional-focus-seventh-100.json','data/naver-regional-focus-thirteenth-taksong-100.json','data/naver-regional-focus-fourteenth-daeri-100.json','data/naver-regional-focus-fifth-daeri-50.json'];
+ const ids=[415,418,434,1159,1434,280];
+ const routes=['/taksong/incheon/yeonsu-gu/songdo-dong/','/taksong/incheon/yeongjong-gu/unseo-dong/','/taksong/gangwon/gangreung-si/jumunjin-eup/','/taksong/chungbuk/jincheon-gun/deoksan-eup/','/daeri/incheon/seohae-gu/yeonhui-dong/','/daeri/gangwon/taebaek-si/'];
+ const currentDocuments=Object.fromEntries(files.map(f=>[f,require('../'+f)]));
+ const previousDocuments=Object.fromEntries(files.map(f=>[f,{...currentDocuments[f],priority:currentDocuments[f].priority.map(x=>ids.includes(x.id)?{...x,bookingBody:{...x.bookingBody,handover:'previous guide'}}:x)}]));
+ const rows=ids.map(id=>Object.values(currentDocuments).flatMap(d=>d.priority).find(x=>x.id===id));
+ const priorityHrefMap=new Map(rows.map((r,i)=>[r.kind+'|'+r.region,routes[i]]));
+ const places=require('../data/sitemap-owned-location-references.json');
+ for(const [i,row] of rows.entries()){
+  assert.equal(row.pickup,row.bookingBody.pickup);
+  assert.equal(row.handover,row.bookingBody.handover);
+  assert.ok(row.pickup.length>=80 && row.handover.length>=75);
+  assert.ok(row.pickup.includes(row.region.split(' ').at(-1)));
+  assert.ok(places[row.kind+'|'+row.region]?.source);
+  if(row.bookingLocationReference)assert.equal(row.bookingLocationReference.source,places[row.kind+'|'+row.region].source);
+  assert.equal(owners[routes[i]],'/sitemap-priority.xml');
+ }
+ assert.equal(new Set(rows.map(r=>r.pickup)).size,6);
+ assert.equal(new Set(rows.map(r=>r.handover)).size,6);
+ assert.deepEqual(changedPaths(files,'',{previousDocuments,currentDocuments,priorityHrefMap}).sort(),routes.sort());
+ assert.deepEqual(changedPaths(files,'',{previousDocuments:currentDocuments,currentDocuments,priorityHrefMap}),[]);
+ console.log('PASS: six additional priority originals with preserved location references and exact changed-only canonical notification targets');
+}
