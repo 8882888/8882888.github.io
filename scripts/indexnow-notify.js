@@ -745,7 +745,17 @@ const reviewedLocalityTargets=Object.freeze([
   ["daeri|대전광역시 동구 용전동","/daeri/daejeon/dong-gu/yongjeon-dong/","data/naver-regional-focus-ninth-100.json",688,"/sitemap-daeri.xml"],
   ["daeri|대전광역시 중구 오류동","/daeri/daejeon/jung-gu/oryu-dong/","data/naver-regional-focus-thirteenth-daeri-100.json",1298,"/sitemap-locality-evidence.xml"],
   ["daeri|강원특별자치도 강릉시 홍제동","/daeri/gangwon/gangreung-si/hongje-dong/","data/naver-regional-focus-thirteenth-daeri-100.json",1251,"/sitemap-daeri.xml"],
-  ["daeri|강원특별자치도 강릉시 포남동","/daeri/gangwon/gangreung-si/ponam-dong/","data/naver-regional-focus-tenth-100.json",788,"/sitemap-daeri.xml"]
+  ["daeri|강원특별자치도 강릉시 포남동","/daeri/gangwon/gangreung-si/ponam-dong/","data/naver-regional-focus-tenth-100.json",788,"/sitemap-daeri.xml"],
+  ["daeri|강원특별자치도 강릉시 연곡면","/daeri/gangwon/gangreung-si/yeongok-myeon/","data/naver-regional-focus-twelfth-daeri-100.json",1058,"/sitemap-daeri.xml"],
+  ["daeri|광주광역시 북구 용봉동","/daeri/gwangju/buk-gu/yongbong-dong/","data/naver-regional-focus-eighth-100.json",589,"/sitemap-locality-evidence.xml"],
+  ["daeri|광주광역시 동구 산수동","/daeri/gwangju/dong-gu/sansu-dong/","data/naver-regional-focus-thirteenth-daeri-100.json",1295,"/sitemap-daeri.xml"],
+  ["daeri|광주광역시 광산구 신가동","/daeri/gwangju/gwangsan-gu/singa-dong/","data/naver-regional-focus-twelfth-daeri-100.json",1098,"/sitemap-daeri.xml"],
+  ["daeri|광주광역시 광산구 우산동","/daeri/gwangju/gwangsan-gu/usan-dong/","data/naver-regional-focus-thirteenth-daeri-100.json",1293,"/sitemap-daeri.xml"],
+  ["daeri|광주광역시 광산구 월곡동","/daeri/gwangju/gwangsan-gu/wolgok-dong/","data/naver-regional-focus-tenth-100.json",782,"/sitemap-daeri.xml"],
+  ["daeri|광주광역시 남구 봉선동","/daeri/gwangju/nam-gu/bongseon-dong/","data/naver-regional-focus-ninth-100.json",685,"/sitemap-daeri.xml"],
+  ["daeri|광주광역시 서구 쌍촌동","/daeri/gwangju/seo-gu/ssangchon-dong/","data/naver-regional-focus-ninth-100.json",686,"/sitemap-locality-evidence.xml"],
+  ["daeri|경상북도 경주시 동천동","/daeri/gyeongbuk/gyeongju-si/dongcheon-dong/","data/naver-regional-focus-twelfth-daeri-100.json",1083,"/sitemap-daeri.xml"],
+  ["daeri|경상북도 경주시 용강동","/daeri/gyeongbuk/gyeongju-si/yonggang-dong/","data/naver-regional-focus-thirteenth-daeri-100.json",1276,"/sitemap-daeri.xml"]
 ]);
 function extendReviewedLocalities(map,owners){
  for(const [identity,route,,,owner] of reviewedLocalityTargets){
