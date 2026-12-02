@@ -735,7 +735,17 @@ const reviewedLocalityTargets=Object.freeze([
   ["taksong|강원특별자치도 정선군 사북읍","/taksong/gangwon/jeongseon-gun/sabuk-eup/","data/naver-regional-focus-sixteenth-taksong-100.json",1773,"/sitemap-priority.xml"],
   ["taksong|전라남도 목포시 산정동","/taksong/jeonnam/mokpo-si/sanjeong-dong/","data/naver-regional-focus-twelfth-taksong-100.json",975,"/sitemap-priority.xml"],
   ["daeri|충청북도 청주시 청원구 율량동","/daeri/chungbuk/cheongju-si/cheongwon-gu/yulryang-dong/","data/naver-regional-focus-thirteenth-daeri-100.json",1255,"/sitemap-locality-evidence.xml"],
-  ["daeri|충청북도 음성군 맹동면","/daeri/chungbuk/eumseong-gun/maengdong-myeon/","data/naver-regional-focus-thirteenth-daeri-100.json",1258,"/sitemap-daeri.xml"]
+  ["daeri|충청북도 음성군 맹동면","/daeri/chungbuk/eumseong-gun/maengdong-myeon/","data/naver-regional-focus-thirteenth-daeri-100.json",1258,"/sitemap-daeri.xml"],
+  ["daeri|충청북도 제천시 청전동","/daeri/chungbuk/jecheon-si/cheongjeon-dong/","data/naver-regional-focus-thirteenth-daeri-100.json",1257,"/sitemap-daeri.xml"],
+  ["daeri|충청북도 진천군 덕산읍","/daeri/chungbuk/jincheon-gun/deoksan-eup/","data/naver-regional-focus-thirteenth-daeri-100.json",1259,"/sitemap-daeri.xml"],
+  ["daeri|충청남도 아산시 온천동","/daeri/chungnam/asan-si/oncheon-dong/","data/naver-regional-focus-twelfth-daeri-100.json",1069,"/sitemap-daeri.xml"],
+  ["daeri|충청남도 아산시 신창면","/daeri/chungnam/asan-si/sinchang-myeon/","data/naver-regional-focus-twelfth-daeri-100.json",1068,"/sitemap-locality-evidence.xml"],
+  ["daeri|충청남도 공주시 신관동","/daeri/chungnam/gongju-si/singwan-dong/","data/naver-regional-focus-thirteenth-daeri-100.json",1262,"/sitemap-daeri.xml"],
+  ["daeri|대전광역시 대덕구 송촌동","/daeri/daejeon/daedeok-gu/songchon-dong/","data/naver-regional-focus-tenth-100.json",784,"/sitemap-daeri.xml"],
+  ["daeri|대전광역시 동구 용전동","/daeri/daejeon/dong-gu/yongjeon-dong/","data/naver-regional-focus-ninth-100.json",688,"/sitemap-daeri.xml"],
+  ["daeri|대전광역시 중구 오류동","/daeri/daejeon/jung-gu/oryu-dong/","data/naver-regional-focus-thirteenth-daeri-100.json",1298,"/sitemap-locality-evidence.xml"],
+  ["daeri|강원특별자치도 강릉시 홍제동","/daeri/gangwon/gangreung-si/hongje-dong/","data/naver-regional-focus-thirteenth-daeri-100.json",1251,"/sitemap-daeri.xml"],
+  ["daeri|강원특별자치도 강릉시 포남동","/daeri/gangwon/gangreung-si/ponam-dong/","data/naver-regional-focus-tenth-100.json",788,"/sitemap-daeri.xml"]
 ]);
 function extendReviewedLocalities(map,owners){
  for(const [identity,route,,,owner] of reviewedLocalityTargets){
