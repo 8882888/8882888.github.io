@@ -795,7 +795,17 @@ const reviewedLocalityTargets=Object.freeze([
   ["taksong|경상북도 경주시 충효동","/taksong/gyeongbuk/gyeongju-si/chunghyo-dong/","data/naver-regional-focus-fourteenth-taksong-100.json",1384,"/sitemap-taksong.xml"],
   ["taksong|경상북도 경주시 황성동","/taksong/gyeongbuk/gyeongju-si/hwangseong-dong/","data/naver-regional-focus-tenth-100.json",745,"/sitemap-taksong.xml"],
   ["taksong|경상북도 경주시 용강동","/taksong/gyeongbuk/gyeongju-si/yonggang-dong/","data/naver-regional-focus-thirteenth-taksong-100.json",1176,"/sitemap-taksong.xml"],
-  ["taksong|경상북도 경산시 중산동","/taksong/gyeongbuk/gyeongsan-si/jungsan-dong/","data/naver-regional-focus-thirteenth-taksong-100.json",1177,"/sitemap-taksong.xml"]
+  ["taksong|경상북도 경산시 중산동","/taksong/gyeongbuk/gyeongsan-si/jungsan-dong/","data/naver-regional-focus-thirteenth-taksong-100.json",1177,"/sitemap-taksong.xml"],
+  ["taksong|경기도 수원시 영통구 하동","/taksong/gyeonggi/suwon-si/yeongtong-gu/ha-dong/","data/naver-regional-focus-thirteenth-taksong-100.json",1132,"/sitemap-locality-evidence.xml"],
+  ["taksong|경상남도 김해시 삼계동","/taksong/gyeongnam/gimhae-si/samgye-dong/","data/naver-regional-focus-thirteenth-taksong-100.json",1183,"/sitemap-taksong.xml"],
+  ["taksong|제주특별자치도 제주시 화북일동","/taksong/jeju/jeju-si/hwabukil-dong/","data/naver-regional-focus-thirteenth-taksong-100.json",1186,"/sitemap-taksong.xml"],
+  ["taksong|울산광역시 남구 선암동","/taksong/ulsan/nam-gu/seonam-dong/","data/naver-regional-focus-thirteenth-taksong-100.json",1190,"/sitemap-taksong.xml"],
+  ["daeri|제주특별자치도 제주시 화북일동","/daeri/jeju/jeju-si/hwabukil-dong/","data/naver-regional-focus-thirteenth-daeri-100.json",1286,"/sitemap-daeri.xml"],
+  ["taksong|경기도 고양시 덕양구 성사동","/taksong/gyeonggi/goyang-si/deokyang-gu/seongsa-dong/","data/naver-regional-focus-fourteenth-taksong-100.json",1346,"/sitemap-taksong.xml"],
+  ["taksong|전북특별자치도 군산시 미장동","/taksong/jeonbuk/gunsan-si/mijang-dong/","data/naver-regional-focus-fourteenth-taksong-100.json",1375,"/sitemap-taksong.xml"],
+  ["daeri|경기도 고양시 덕양구 성사동","/daeri/gyeonggi/goyang-si/deokyang-gu/seongsa-dong/","data/naver-regional-focus-fourteenth-daeri-100.json",1446,"/sitemap-daeri.xml"],
+  ["daeri|충청남도 아산시 모종동","/daeri/chungnam/asan-si/mojong-dong/","data/naver-regional-focus-fourteenth-daeri-100.json",1470,"/sitemap-daeri.xml"],
+  ["daeri|경상북도 경주시 충효동","/daeri/gyeongbuk/gyeongju-si/chunghyo-dong/","data/naver-regional-focus-fourteenth-daeri-100.json",1484,"/sitemap-daeri.xml"]
 ]);
 function extendReviewedLocalities(map,owners){
  for(const [identity,route,,,owner] of reviewedLocalityTargets){
