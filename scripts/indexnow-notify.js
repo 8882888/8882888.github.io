@@ -27,6 +27,20 @@ const changedServiceHtml=Object.freeze({
  // This is not a general sitemap allowlist. Keep unregistered candidates excluded.
 const reviewedLocalityTargets=Object.freeze([
   [
+    "daeri|전북특별자치도 군산시 미장동",
+    "/daeri/jeonbuk/gunsan-si/mijang-dong/",
+    "data/naver-regional-focus-fourteenth-daeri-100.json",
+    1475,
+    "/sitemap-daeri.xml"
+  ],
+  [
+    "daeri|경상남도 김해시 어방동",
+    "/daeri/gyeongnam/gimhae-si/eobang-dong/",
+    "data/naver-regional-focus-fourteenth-daeri-100.json",
+    1489,
+    "/sitemap-daeri.xml"
+  ],
+  [
     "daeri|부산광역시 금정구 부곡동",
     "/daeri/busan/geumjeong-gu/bugok-dong/",
     "data/naver-regional-focus-thirteenth-daeri-100.json",
