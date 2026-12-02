@@ -720,7 +720,17 @@ const reviewedLocalityTargets=Object.freeze([
   ["taksong|강원특별자치도 강릉시 주문진읍","/taksong/gangwon/gangreung-si/jumunjin-eup/","data/naver-regional-focus-seventh-100.json",434,"/sitemap-priority.xml"],
   ["taksong|충청북도 진천군 덕산읍","/taksong/chungbuk/jincheon-gun/deoksan-eup/","data/naver-regional-focus-thirteenth-taksong-100.json",1159,"/sitemap-priority.xml"],
   ["daeri|인천광역시 서해구 연희동","/daeri/incheon/seohae-gu/yeonhui-dong/","data/naver-regional-focus-fourteenth-daeri-100.json",1434,"/sitemap-priority.xml"],
-  ["daeri|강원특별자치도 태백시","/daeri/gangwon/taebaek-si/","data/naver-regional-focus-fifth-daeri-50.json",280,"/sitemap-priority.xml"]
+  ["daeri|강원특별자치도 태백시","/daeri/gangwon/taebaek-si/","data/naver-regional-focus-fifth-daeri-50.json",280,"/sitemap-priority.xml"],
+  ["taksong|광주광역시 서구 치평동","/taksong/gwangju/seo-gu/chipyeong-dong/","data/naver-regional-focus-seventh-100.json",419,"/sitemap-priority.xml"],
+  ["taksong|대전광역시 유성구 봉명동","/taksong/daejeon/yuseong-gu/bongmyeong-dong/","data/naver-regional-focus-seventh-100.json",421,"/sitemap-priority.xml"],
+  ["taksong|충청남도 천안시 서북구 불당동","/taksong/chungnam/cheonan-si/seobuk-gu/buldang-dong/","data/naver-regional-focus-seventh-100.json",439,"/sitemap-priority.xml"],
+  ["daeri|인천광역시 연수구 송도동","/daeri/incheon/yeonsu-gu/songdo-dong/","data/naver-regional-focus-seventh-100.json",465,"/sitemap-priority.xml"],
+  ["daeri|인천광역시 영종구 운서동","/daeri/incheon/yeongjong-gu/unseo-dong/","data/naver-regional-focus-seventh-100.json",468,"/sitemap-priority.xml"],
+  ["daeri|광주광역시 서구 치평동","/daeri/gwangju/seo-gu/chipyeong-dong/","data/naver-regional-focus-seventh-100.json",469,"/sitemap-priority.xml"],
+  ["daeri|강원특별자치도 강릉시 주문진읍","/daeri/gangwon/gangreung-si/jumunjin-eup/","data/naver-regional-focus-seventh-100.json",484,"/sitemap-priority.xml"],
+  ["daeri|충청남도 천안시 서북구 불당동","/daeri/chungnam/cheonan-si/seobuk-gu/buldang-dong/","data/naver-regional-focus-seventh-100.json",489,"/sitemap-priority.xml"],
+  ["daeri|강원특별자치도 영월군","/daeri/gangwon/yeongwol-gun/","data/naver-regional-focus-fifth-daeri-50.json",279,"/sitemap-priority.xml"],
+  ["taksong|강원특별자치도 영월군","/taksong/gangwon/yeongwol-gun/","data/naver-regional-focus-fourth-50.json",153,"/sitemap-priority.xml"]
 ]);
 function extendReviewedLocalities(map,owners){
  for(const [identity,route,,,owner] of reviewedLocalityTargets){
