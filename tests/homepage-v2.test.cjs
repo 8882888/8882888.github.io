@@ -26,9 +26,12 @@ test('only safe published ride links and historical amounts appear',()=>{
  const out=render({original,publishedCases:[row,{...row,path:'https://example.com/',fare:'999,999원'},{...row,destination:'지역 비공개',fare:'888,888원'}],rideFareUrl:()=>'/fare/?service=taksong&from=A&to=B'});
  assert.ok(out.includes(row.path));assert.ok(out.includes('당시 50,000원'));assert.ok(!out.includes('999,999원'));assert.ok(!out.includes('888,888원'));
 });
-test('production default unchanged until explicit opt-in',()=>{
+test('root-only rollout defaults to compact and has an explicit legacy rollback',()=>{
  const server=fs.readFileSync(path.join(__dirname,'../server.js'),'utf8');
- assert.match(server,/process\.env\.HOMEPAGE_LAYOUT_V2==='1'/);
+ assert.ok(server.includes("const compactHomepageEnabled=process.env.HOMEPAGE_LAYOUT_V2===undefined||process.env.HOMEPAGE_LAYOUT_V2==='1';"));
+ assert.ok(server.includes("&&compactHomepageEnabled){"));
+ assert.ok(server.includes("layoutModes:{homepage:compactHomepageEnabled?'compact':'legacy'"));
+ assert.ok(server.includes("if(process.env.NATIONAL_HUB_LAYOUT_V2==='1')"));
  assert.ok(server.includes("if(pathname==='/'||pathname==='/index.html'){const homepageStat="));
 });
 
