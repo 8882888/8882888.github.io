@@ -228,6 +228,7 @@ function resolveRegionalCardKeyword(query){
 
 const {localitySearchDescription,localityBookingDescription,bookingPlace,pickupAnswer,pickupAnswerId}=require('./lib/locality-source-evidence.cjs');
 const localityEvidenceGuide=require('./lib/locality-evidence-guide-20261127.cjs').create({rows:naverFocus2900,regions,servicePath,esc,historyFor:(r,kind)=>cachedRegionalRideLookups(r,kind).regionalBatchMatches,publishedPosts:publishedBlogPosts});
+const sitemapBookingPlaces=load('data/sitemap-owned-location-references.json');
 function naverFocus50Guide(r,kind){
  const info=focus50ByKey.get(kind+'|'+r.full_name);
  if(!info)return '';
@@ -238,6 +239,9 @@ function naverFocus50Guide(r,kind){
  // Preserve original editorial data on disk; do not publish repeated source-copy paragraphs in the duplicate cohort.
  const body=info.bookingBody || info;
  const showBody=Boolean(info.bookingBody) || !localityEvidenceGuide.suppressed.has(kind+'|'+r.full_name);
+ const place=sitemapBookingPlaces[kind+'|'+name];
+ const locationLink=place?'<p class="booking-location-reference">위치 확인 자료 · <a href="'+esc(place.source)+'">'+esc(place.name)+'</a>'+
+  (place.address?' · '+esc(place.address):'')+(place.date?' (자료 기준 '+esc(place.date)+')':'')+'</p>':'';
  const intro=showBody?'<p>'+esc(body.pickup)+'</p><p>'+esc(body.handover)+'</p>':'';
  // Offer the existing companion service only for the exact same official locality.
  // The opposite-service topic is a source guide, never a new trip or verified facility.
@@ -254,7 +258,7 @@ function naverFocus50Guide(r,kind){
  // Keep this customer guide editorial and use the exact region-id search below.
  return '<section id="naver-focus50-local-guide" aria-label="'+esc(name+' '+kindLabel)+' 지역 상황별 실제 이용 안내">'+
   '<h2>'+(info.bookingBody?esc(body.topic):esc(info.keyword)+' · '+esc(info.topic))+'</h2>'+
-  '<h3>이 지역에서 차량 위치를 확인할 때</h3>'+intro+localityEvidenceGuide.render(r,kind,{includePickupAnswer:!['시도','시','군','구','읍','면','동','리'].includes(r.level)})+
+  '<h3>이 지역에서 차량 위치를 확인할 때</h3>'+intro+locationLink+localityEvidenceGuide.render(r,kind,{includePickupAnswer:!['시도','시','군','구','읍','면','동','리'].includes(r.level)})+
   '<h3>예약 전에 필요한 정보</h3>'+bookingChoice+'<p>지역 지점 설치나 기사 상주, 예약 확정 또는 완료 운행을 뜻하지 않습니다.</p>'+
   '<p><a href="/fare/?service='+kind+'&amp;from='+encodeURIComponent(name)+'">'+esc(name+' 출발 '+kindLabel)+' 예상요금</a> · '+
   '<a href="/fare/?service='+kind+'&amp;to='+encodeURIComponent(name)+'">'+esc(name+' 도착 '+kindLabel)+' 예상요금</a> · '+
