@@ -4,7 +4,10 @@ on:
     paths:
       - 'lib/homepage-v2.cjs'
       - 'tests/homepage-v2.test.cjs'
+      - 'scripts/check-homepage-v2-browser.cjs'
       - '.github/workflows/homepage-v2.yml'
+  push:
+    branches: [redesign/compact-homepage-v2-staged-20261203]
   workflow_dispatch:
 permissions:
   contents: read
@@ -27,6 +30,15 @@ jobs:
           trap 'kill "$pid" 2>/dev/null || true' EXIT
           for i in $(seq 1 40); do if curl -fsS http://127.0.0.1:39876/health >/dev/null; then break; fi; sleep 1; done
           curl -fsS http://127.0.0.1:39876/ -o /tmp/homepage-v2.html
-          node -e 'const fs=require("fs"),s=fs.readFileSync("/tmp/homepage-v2.html","utf8");const facts={bytes:Buffer.byteLength(s),links:(s.match(/<a\\b/g)||[]).length,headings:(s.match(/<h[1-3]\\b/g)||[]).length};console.log(JSON.stringify(facts));if(!s.includes("core-services-v2")||!s.includes("homepage-fare-form")||!s.includes("https://jeongukdaeri.kr/")||facts.bytes>90000)process.exit(1)'
+          node -e 'const fs=require("fs"),s=fs.readFileSync("/tmp/homepage-v2.html","utf8");const facts={bytes:Buffer.byteLength(s),links:(s.match(/<a\b/g)||[]).length,headings:(s.match(/<h[1-3]\b/g)||[]).length};console.log(JSON.stringify(facts));if(!s.includes("core-services-v2")||!s.includes("homepage-fare-form")||!s.includes("https://jeongukdaeri.kr/")||facts.bytes>90000)process.exit(1)'
           curl -fsS http://127.0.0.1:39876/robots.txt | grep -F 'Allow: /'
-          curl -fsS http://127.0.0.1:39876/sitemap-priority.xml | grep -q 'https://jeongukdaeri.kr/daeri/seoul/'
+          curl -fsS http://127.0.0.1:39876/sitemap-priority.xml -o /tmp/homepage-priority.xml
+          grep -F 'https://jeongukdaeri.kr/daeri/seoul/' /tmp/homepage-priority.xml >/dev/null
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+          node scripts/check-homepage-v2-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: homepage-v2-browser
+          path: /tmp/homepage-v2-*.png
