@@ -730,7 +730,12 @@ const reviewedLocalityTargets=Object.freeze([
   ["daeri|강원특별자치도 강릉시 주문진읍","/daeri/gangwon/gangreung-si/jumunjin-eup/","data/naver-regional-focus-seventh-100.json",484,"/sitemap-priority.xml"],
   ["daeri|충청남도 천안시 서북구 불당동","/daeri/chungnam/cheonan-si/seobuk-gu/buldang-dong/","data/naver-regional-focus-seventh-100.json",489,"/sitemap-priority.xml"],
   ["daeri|강원특별자치도 영월군","/daeri/gangwon/yeongwol-gun/","data/naver-regional-focus-fifth-daeri-50.json",279,"/sitemap-priority.xml"],
-  ["taksong|강원특별자치도 영월군","/taksong/gangwon/yeongwol-gun/","data/naver-regional-focus-fourth-50.json",153,"/sitemap-priority.xml"]
+  ["taksong|강원특별자치도 영월군","/taksong/gangwon/yeongwol-gun/","data/naver-regional-focus-fourth-50.json",153,"/sitemap-priority.xml"],
+  ["daeri|강원특별자치도 정선군 사북읍","/daeri/gangwon/jeongseon-gun/sabuk-eup/","data/naver-regional-focus-sixteenth-daeri-100.json",1873,"/sitemap-priority.xml"],
+  ["taksong|강원특별자치도 정선군 사북읍","/taksong/gangwon/jeongseon-gun/sabuk-eup/","data/naver-regional-focus-sixteenth-taksong-100.json",1773,"/sitemap-priority.xml"],
+  ["taksong|전라남도 목포시 산정동","/taksong/jeonnam/mokpo-si/sanjeong-dong/","data/naver-regional-focus-twelfth-taksong-100.json",975,"/sitemap-priority.xml"],
+  ["daeri|충청북도 청주시 청원구 율량동","/daeri/chungbuk/cheongju-si/cheongwon-gu/yulryang-dong/","data/naver-regional-focus-thirteenth-daeri-100.json",1255,"/sitemap-locality-evidence.xml"],
+  ["daeri|충청북도 음성군 맹동면","/daeri/chungbuk/eumseong-gun/maengdong-myeon/","data/naver-regional-focus-thirteenth-daeri-100.json",1258,"/sitemap-daeri.xml"]
 ]);
 function extendReviewedLocalities(map,owners){
  for(const [identity,route,,,owner] of reviewedLocalityTargets){
