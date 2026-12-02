@@ -583,3 +583,29 @@ assert.deepEqual(changedPaths(revision121Files,'',{previousDocuments:revision121
  }
  console.log('PASS: third three distinct priority targets; updated official Unseo references held for exact new revision');
 }
+
+{
+ const {locationReferenceTargets,assertLocationReferenceBody}=require('../scripts/indexnow-notify');
+ const first=require('../data/indexnow-location-reference-batch-20261202-01.json');
+ const second=require('../data/indexnow-location-reference-batch-20261202-02.json');
+ const third=require('../data/indexnow-location-reference-batch-20261202-03.json');
+ const fourth=require('../data/indexnow-location-reference-batch-20261202-04.json');
+ const places=require('../data/sitemap-owned-location-references.json');
+ const owners=require('../data/sitemap-url-owners.json');
+ assert.equal(new Set([...first.identities,...second.identities,...third.identities,...fourth.identities]).size,25);
+ assert.notEqual(fourth.sourceRevision,first.sourceRevision);
+ const previous={...places};
+ for(const id of fourth.identities)previous[id]={name:'인천윤슬초등학교',address:'영종대로278번길 27',source:'https://ko.findby.co.kr/details/23242-281554247460-st-6a4c25f067acb17848b14e23'};
+ const paths=new Map([['인천광역시 영종구 운서동','incheon/yeongjong-gu/unseo-dong']]);
+ const expected=['/daeri/incheon/yeongjong-gu/unseo-dong/','/taksong/incheon/yeongjong-gu/unseo-dong/'];
+ const selected=locationReferenceTargets(fourth,previous,places,places,paths,owners);
+ assert.deepEqual([...selected.keys()],expected);
+ assert.deepEqual(changedPaths(['data/indexnow-location-reference-batch-20261202-04.json'],'',{locationReferenceBatch:selected}),expected);
+ for(const [route,place] of selected){
+  assert.equal(place.name,'운서역 공영주차장');
+  assert.doesNotThrow(()=>assertLocationReferenceBody(route,'<p class="booking-location-reference">위치 확인 자료 · <a href="'+place.source+'">'+place.name+'</a> · '+place.address+'</p>',place));
+  assert.throws(()=>assertLocationReferenceBody(route,'<p class="booking-location-reference">인천윤슬초등학교</p>',place),/not deployed/);
+ }
+ assert.throws(()=>locationReferenceTargets(fourth,previous,places,previous,paths,owners),/no longer current/);
+ console.log('PASS: fourth batch verifies two updated official Unseo sources; all 25 priority notification identities distinct');
+}
