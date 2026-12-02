@@ -5,6 +5,8 @@ on:
       - 'lib/homepage-v2.cjs'
       - 'lib/national-hub-v2.cjs'
       - 'lib/regional-answer-v2.cjs'
+      - 'lib/priority-discovery-v2.cjs'
+      - 'tests/priority-discovery-v2.test.cjs'
       - 'tests/regional-answer-v2.test.cjs'
       - 'tests/national-hub-v2.test.cjs'
       - 'tests/homepage-v2.test.cjs'
@@ -26,7 +28,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: node --check server.js && node --check lib/homepage-v2.cjs && node --check lib/national-hub-v2.cjs && node --test tests/homepage-v2.test.cjs tests/national-hub-v2.test.cjs tests/regional-answer-v2.test.cjs
+      - run: node --check server.js && node --check lib/homepage-v2.cjs && node --check lib/national-hub-v2.cjs && node --test tests/homepage-v2.test.cjs tests/national-hub-v2.test.cjs tests/regional-answer-v2.test.cjs tests/priority-discovery-v2.test.cjs
       - run: npm ci --omit=dev
       - name: Check staged server output locally only
         run: |
