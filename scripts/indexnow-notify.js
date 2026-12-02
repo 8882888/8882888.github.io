@@ -793,6 +793,62 @@ async function get(rel){
   signal:AbortSignal.timeout(10000),redirect:'manual'
  });
 }
+// A bulk location-reference publication must be recovered in intentional, bounded
+// batches. An immutable new manifest links each target to the exact source
+// revision that changed it. Never infer a notification from a code-only change.
+const locationReferenceFile='data/sitemap-owned-location-references.json';
+const locationBatchPattern=/^data\/indexnow-location-reference-batch-\d{8}-\d{2}\.json$/;
+function locationReferenceTargets(manifest,before,after,current,paths,owners){
+ if(!manifest||!/^[0-9a-f]{40}$/.test(manifest.sourceRevision||'')||
+    !Array.isArray(manifest.identities)||manifest.identities.length<1||manifest.identities.length>10||
+    new Set(manifest.identities).size!==manifest.identities.length)throw Error('Invalid location-reference batch');
+ const fields=p=>JSON.stringify(p?[p.name,p.source,p.address||'',p.date||'']:null);
+ const targets=new Map();
+ for(const identity of manifest.identities){
+  if(typeof identity!=='string'||!/^(daeri|taksong)\|[^|]+$/.test(identity))throw Error('Invalid locality identity');
+  const [kind,region]=identity.split('|'),localPath=paths.get(region),place=after[identity];
+  if(!localPath||!place||fields(before[identity])===fields(place)||fields(current[identity])!==fields(place))
+   throw Error('Location reference is unchanged, unknown or no longer current: '+identity);
+  const route='/'+kind+'/'+localPath+'/';
+  // Recover priority sitemap targets first. Do not widen the sitemap or opt
+  // thin, off-sitemap or unreviewed URLs into search notifications.
+  if(owners[route]!=='/sitemap-priority.xml'||targets.has(route))throw Error('Not a unique priority sitemap owner: '+route);
+  const source=new URL(place.source);
+  if(!place.name||source.protocol!=='https:'||source.username||source.password)throw Error('Invalid reference: '+identity);
+  targets.set(route,place);
+ }
+ return targets;
+}
+function assertLocationReferenceBody(route,html,place){
+ const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+ const blocks=[...html.matchAll(/<p class="booking-location-reference">([\s\S]*?)<\/p>/g)].map(m=>m[1]);
+ const expected='<a href="'+esc(place.source)+'">'+esc(place.name)+'</a>';
+ if(!blocks.some(block=>block.includes(expected)&&(!place.address||block.includes(esc(place.address)))&&(!place.date||block.includes('자료 기준 '+esc(place.date)))))
+  throw Error('Exact changed location reference not deployed: '+route);
+}
+async function locationReferenceBatchForRevision(files){
+ const batches=files.filter(file=>locationBatchPattern.test(file));
+ if(!batches.length)return new Map();
+ if(batches.length!==1)throw Error('Only one intentional location reference batch per revision');
+ const deployed=process.env.INDEXNOW_DEPLOY_SHA||'HEAD';
+ const git=(args)=>execFileSync('git',args,{cwd:root,encoding:'utf8',timeout:10000}).trim();
+ const read=(revision,file,allowMissing=false)=>{
+  if(allowMissing&&!git(['ls-tree','--name-only',revision,'--',file]))return {};
+  return JSON.parse(git(['show',revision+':'+file]));
+ };
+ const file=batches[0];
+ if(git(['ls-tree','--name-only',deployed+'^','--',file]))throw Error('Location reference batch manifests are immutable; refusing repeat submission');
+ const manifest=read(deployed,file);
+ if(!/^[0-9a-f]{40}$/.test(manifest.sourceRevision||''))throw Error('Invalid source revision');
+ git(['merge-base','--is-ancestor',manifest.sourceRevision,deployed]);
+ const before=read(manifest.sourceRevision+'^',locationReferenceFile,true);
+ const after=read(manifest.sourceRevision,locationReferenceFile);
+ const current=read(deployed,locationReferenceFile);
+ const owners=read(deployed,'data/sitemap-url-owners.json');
+ const {regionsFromLegal}=await import('./dynamic-url-inventory.mjs');
+ const paths=new Map(regionsFromLegal(root).map(r=>[r.full_name,r.path]));
+ return locationReferenceTargets(manifest,before,after,current,paths,owners);
+}
 function changedPaths(files,manual='',options={}){
  const explicit=String(manual||'').trim().split(/[\s,]+/).filter(Boolean);
  if(explicit.length){
@@ -821,6 +877,10 @@ function changedPaths(files,manual='',options={}){
   'data/priority-blog-links.json','data/blog-hashtags-priority.json'];
  const selected=new Set();
  const include=paths=>paths.forEach(p=>selected.add(p));
+ if(files.some(file=>locationBatchPattern.test(file))){
+  if(!(options.locationReferenceBatch instanceof Map)||!options.locationReferenceBatch.size)throw Error('Verified location reference batch required');
+  include([...options.locationReferenceBatch.keys()]);
+ }
  const getSnapshot=(filename,side)=>{
   const provided=side==='before'?options.previousDocuments?.[filename]:options.currentDocuments?.[filename];
   if(provided)return provided;
@@ -1029,6 +1089,8 @@ async function main(){
  // Derive exact changed region IDs from source and resolve their canonical
  // URLs from the published service hubs. Do not equate data source filenames
  // with one unrelated fixed set of ten links.
+ const locationReferenceBatch=(!dryRun&&!manual.trim())?await locationReferenceBatchForRevision(files):new Map();
+ if(files.includes(locationReferenceFile)&&!locationReferenceBatch.size)console.log('Location references changed; use exact bounded recovery batches after checking live content. No blanket submission.');
  let targets,accepted;
  if(needsPublishedMap){
   for(let attempt=0;attempt<16;attempt++){
@@ -1038,8 +1100,8 @@ async function main(){
     await pause(10000);
    }
   }
-  targets=changedPaths(files,manual,{priorityHrefMap:extendReviewedLocalities(await livePriorityHrefMap(),require('../data/sitemap-url-owners.json'))});
- }else targets=changedPaths(files,manual);
+  targets=changedPaths(files,manual,{priorityHrefMap:extendReviewedLocalities(await livePriorityHrefMap(),require('../data/sitemap-url-owners.json')),locationReferenceBatch});
+ }else targets=changedPaths(files,manual,{locationReferenceBatch});
  if(!dryRun&&!targets.length){console.log('No genuinely modified published URLs; skipping repeat IndexNow submission');return}
  if(!accepted){
   for(let attempt=0;attempt<(dryRun?1:16);attempt++){
@@ -1083,6 +1145,7 @@ async function main(){
    await page.body?.cancel();throw Error('Page is X-Robots-Tag noindex: '+url);
   }
   const html=await page.text();
+  if(locationReferenceBatch.has(u.pathname))assertLocationReferenceBody(u.pathname,html,locationReferenceBatch.get(u.pathname));
   if(!manual.trim())assertReviewedLocalityBody(u.pathname,html,file=>{
    const revision=process.env.INDEXNOW_DEPLOY_SHA;
    return revision?JSON.parse(execFileSync('git',['show',revision+':'+file],{cwd:root,encoding:'utf8',timeout:10000})):require(path.join(root,file));
@@ -1105,4 +1168,4 @@ async function main(){
  console.log('Submission acknowledgement only; '+urls.length+' URLs sent in '+batches.length+' batches. Real crawler requests, URL indexing and ranking are unconfirmed.');
 }
 if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1});
-module.exports={priorityPaths,blogHashtagPaths,changedPaths,filesInRevision,verify,batchUrls,notificationRequest,manualEvidenceUrls,reviewedLocalityTargets,extendReviewedLocalities,reviewedLocalityFeedUrls,assertReviewedLocalityBody,sitemapWindow:{focusCount,sparseVillageAllowance,minimumCount,maximumCount,requiredPaths}};
+module.exports={locationReferenceTargets,assertLocationReferenceBody,priorityPaths,blogHashtagPaths,changedPaths,filesInRevision,verify,batchUrls,notificationRequest,manualEvidenceUrls,reviewedLocalityTargets,extendReviewedLocalities,reviewedLocalityFeedUrls,assertReviewedLocalityBody,sitemapWindow:{focusCount,sparseVillageAllowance,minimumCount,maximumCount,requiredPaths}};
