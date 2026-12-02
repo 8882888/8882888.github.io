@@ -59,6 +59,15 @@ test('real local Node server renders two limited national directories with 17 pr
    for(const a of localityAnchors)assert(permitted.has(a[2]),kind+' unreviewed locality leaked: '+a[2]);
    const distinct=new Set(localityAnchors.map(x=>x[1]));
    assert.equal(distinct.size,localityAnchors.length,'duplicate locality link');
+   const quoteStart=html.indexOf('<form id="national-'+kind+'-quote-entry-20261202"');
+   const quoteEnd=html.indexOf('</form>',quoteStart);
+   assert(quoteStart>=0&&quoteEnd>quoteStart&&quoteStart<start,'quote entry before deep regional guide');
+   const quoteForm=html.slice(quoteStart,quoteEnd);
+   for(const token of ['action="/fare/"','method="get"','name="service" value="'+kind+'"','name="from"','name="to"'])assert(quoteForm.includes(token),'quote form '+token);
+   assert(!quoteForm.includes('name="auto"'),'do not trigger automatic route lookup');
+   const provinces=html.indexOf('<section id="national-service-provinces">');
+   assert(provinces>=0&&provinces<start,'province navigation before detailed commercial intents');
+   assert.equal(html.split('<section id="national-service-provinces">').length,2,'one province directory');
    assert(html.includes('id="national-verified-history-links"'),'preserve verified ride links');
    assert(html.includes('<link rel="canonical" href="https://jeongukdaeri.kr/'+kind+'/">'),'preserve canonical');
    assert(html.includes('href="/region/"'),'users still can find all localities');
