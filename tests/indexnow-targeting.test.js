@@ -558,3 +558,28 @@ assert.deepEqual(changedPaths(revision121Files,'',{previousDocuments:revision121
  assert.deepEqual(changedPaths(['data/indexnow-location-reference-batch-20261202-02.json'],'',{locationReferenceBatch:selected}),expected);
  console.log('PASS: second ten priority location notifications are distinct from first batch and carry dated source references');
 }
+
+{
+ const {locationReferenceTargets}=require('../scripts/indexnow-notify');
+ const first=require('../data/indexnow-location-reference-batch-20261202-01.json');
+ const second=require('../data/indexnow-location-reference-batch-20261202-02.json');
+ const third=require('../data/indexnow-location-reference-batch-20261202-03.json');
+ const places=require('../data/sitemap-owned-location-references.json');
+ const owners=require('../data/sitemap-url-owners.json');
+ assert.equal(third.sourceRevision,first.sourceRevision);
+ assert.equal(new Set([...first.identities,...second.identities,...third.identities]).size,23);
+ const expected=['/daeri/gangwon/jeongseon-gun/sabuk-eup/','/taksong/gangwon/jeongseon-gun/sabuk-eup/','/taksong/daejeon/yuseong-gu/bongmyeong-dong/'];
+ const paths=new Map(third.identities.map((id,i)=>[id.split('|')[1],expected[i].split('/').slice(2,-1).join('/')]));
+ const selected=locationReferenceTargets(third,{},places,places,paths,owners);
+ assert.deepEqual([...selected.keys()],expected);
+ assert.deepEqual(changedPaths(['data/indexnow-location-reference-batch-20261202-03.json','data/sitemap-owned-location-references.json'],'',{locationReferenceBatch:selected}),expected);
+ for(const kind of ['daeri','taksong']){
+  const identity=kind+'|인천광역시 영종구 운서동';
+  assert.equal(places[identity].name,'운서역 공영주차장');
+  assert.equal(places[identity].address,'인천광역시 영종구 운서동 2807-1');
+  assert.equal(places[identity].source,'https://www.insiseol.or.kr/life/parking/facility/outside_yeongjong07.jsp');
+  assert.equal(owners['/'+kind+'/incheon/yeongjong-gu/unseo-dong/'],'/sitemap-priority.xml');
+  assert.ok(![...first.identities,...second.identities,...third.identities].includes(identity),'Notify only after the new source revision is deployed');
+ }
+ console.log('PASS: third three distinct priority targets; updated official Unseo references held for exact new revision');
+}
