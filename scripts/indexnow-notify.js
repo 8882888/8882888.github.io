@@ -16,6 +16,9 @@ const base=new URL(dryRun?(process.argv[process.argv.indexOf('--dry-run')+1]||'h
 if(fs.readFileSync(path.join(root,key+'.txt'),'utf8').trim()!==key)throw Error('Invalid local IndexNow key file');
 // These service pages have a curated canonical and deliberate sitemap owner.
 const changedServiceHtml=Object.freeze({
+ 'route-taksong/courses/nakdonggang/index.html':'/route-taksong/courses/nakdonggang/',
+ 'special/cycling-trail-transport/index.html':'/special/cycling-trail-transport/',
+ 'special/national-cycling-tour/index.html':'/special/national-cycling-tour/',
  'service/corporate/index.html':'/service/corporate/',
  'service/taksong/index.html':'/service/taksong/',
  'service/daily-driver/index.html':'/service/daily-driver/',
