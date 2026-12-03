@@ -148,7 +148,7 @@ for(const phrase of [
  "createNationwideLocalityExplorer({regions,bySlug,childrenByParent,servicePath,escapeHtml:esc})",
  "const nationwideSubareaChoices=regionalNationwideSubareaChooser(r,kind);",
  "nationwideRegionTarget(searchIntent)||regionalServiceTarget(searchIntent)",
- "const nationalDirect=rawQuery?nationwideExplorer.resolve(rawQuery):null",
+ "const nationalDirect=rawQuery?(nationwideExplorer.resolve(rawQuery)||nationwideExplorer.resolvePlaceCategory(normalizedCompound)):null;",
  "const national=resolveRegionalCardKeyword(query)",
  "if(pathname==='/api/nationwide-locality-card.svg')"
 ])assert(server.includes(phrase),'Missing nationwide server integration: '+phrase);
