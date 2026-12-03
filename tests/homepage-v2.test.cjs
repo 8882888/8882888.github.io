@@ -154,3 +154,12 @@ test('homepage uses requested phone click wording and a visual Kakao button with
  assert.ok(html.includes('href="/assets/homepage-service-layout.css?v=20261203"'));
  assert.ok(html.includes('class="home-service-group"'));
 });
+
+
+test('approved Kakao consultation icon survives production visual policy without allowing arbitrary assets',()=>{
+ const {isSafeVisual,stripPersonVehicleImages}=require('../lib/visual-policy');
+ assert.equal(isSafeVisual('/assets/kakao-consult-icon.svg'),true);
+ assert.equal(isSafeVisual('https://other.example/assets/kakao-consult-icon.svg'),false);
+ assert.equal(isSafeVisual('/assets/unreviewed-photo.png'),false);
+ assert.ok(stripPersonVehicleImages(html).includes('src="/assets/kakao-consult-icon.svg"'));
+});
