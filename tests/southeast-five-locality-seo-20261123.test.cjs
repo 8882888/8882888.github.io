@@ -63,6 +63,15 @@ test('Five original southeast localities retain ten separate service-intent SEO 
     assert(html.indexOf(contact)<html.indexOf('id="traffic-stats-panel"')&&html.indexOf(contact)<html.indexOf('<main>'),route+' contact precedes stats and long content');
     assert(contact.includes('min-height:64px')&&contact.includes('누르면 전화 연결'),route+' clear primary mobile call button');
     assert(html.indexOf(contact)<html.indexOf('class="service-head-links"'),route+' phone before navigation');
+    const primary=contact.match(/<a href="tel:18114294"[^>]*>[\s\S]*?<\/a>/)?.[0];
+    assert.ok(primary&&primary.includes('누르면 전화 연결'),route+' clear direct native phone link');
+    assert.doesNotMatch(primary,/onclick=|target=|javascript:/i);
+    assert.ok(contact.includes(item.full),route+' actual regional name immediately visible');
+    if(kind==='daeri'){
+     assert.ok(primary.includes('지금 대리운전 호출')&&primary.includes('min-height:88px')&&primary.includes('grid-column:1/-1'),route+' large full-width night call target');
+     assert.ok(primary.includes('현재 위치와 목적지'),route+' short verbal booking instructions');
+    }else assert.ok(primary.includes('자동차탁송 바로 전화상담'),route+' distinct transfer consultation');
+
     const sticky=html.match(/<nav class="regional-mobile-consult"[^>]*>[\s\S]*?<\/nav>/)?.[0];
     assert(sticky&&sticky.includes('href="tel:18114294"'),route+' native sticky telephone action');
     assert(html.includes('href="/reviews/history/?kind='+kind),route+' evidence review link');
