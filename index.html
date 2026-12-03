@@ -566,10 +566,19 @@ body>header #header-kakao-consult span strong{display:inline!important;font-weig
   }
 }
 </style>
+<style>
+.home-task-links {display:flex;gap:8px;width:100%;justify-content:flex-end}
+.home-task-links a {display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border-radius:8px;background:white;color:#123c63;font-weight:750;text-decoration:none}
+@media(max-width:760px){
+ .home-task-links a {flex:1}
+ #nationwide-live-locality-20261107 {margin-inline:4%!important;scroll-margin-top:12px}
+ #nationwide-live-locality-form-20261107 input {box-sizing:border-box}
+}
+</style>
 </head>
 <body id="page-start">
 
-<header><strong>전국대리운전</strong><div class="header-phone-actions"><div class="header-phone-line"><a class="header-call" href="tel:18114294" aria-label="지금 전화하기 1811-4294">☎ 지금 전화하기 · 1811-4294</a></div><div id="header-kakao-consult" class="header-kakao-consult" aria-label="카카오톡 상담 안내"><a href="https://open.kakao.com/o/sGV88r7h" target="_blank" rel="noopener noreferrer" class="header-kakao-button"><img src="/assets/kakao-consult-icon.svg" width="30" height="30" alt="" style="vertical-align:middle"> 카카오톡 상담 바로가기</a><span>카카오톡 상담시간 08:00~20:00</span><span>카카오톡 친구추가 <strong>010-3471-7001</strong></span></div><aside class="traffic-stats" id="traffic-stats-panel" aria-label="스마트24 접속 기록 및 전화 버튼 통계">
+<header><strong>전국대리운전</strong><div class="header-phone-actions"><div class="header-phone-line"><a class="header-call" href="tel:18114294" aria-label="지금 전화하기 1811-4294">☎ 지금 전화하기 · 1811-4294</a></div><nav class="home-task-links" aria-label="첫 화면 빠른 이용"><a href="#homepage-fare-top">예상요금 조회</a><a href="#nationwide-live-locality-20261107">내 지역 검색</a></nav><div id="header-kakao-consult" class="header-kakao-consult" aria-label="카카오톡 상담 안내"><a href="https://open.kakao.com/o/sGV88r7h" target="_blank" rel="noopener noreferrer" class="header-kakao-button"><img src="/assets/kakao-consult-icon.svg" width="30" height="30" alt="" style="vertical-align:middle"> 카카오톡 상담 바로가기</a><span>카카오톡 상담시간 08:00~20:00</span><span>카카오톡 친구추가 <strong>010-3471-7001</strong></span></div><aside class="traffic-stats" id="traffic-stats-panel" aria-label="스마트24 접속 기록 및 전화 버튼 통계">
  <div class="traffic-stats-lines" aria-live="polite">
   <span class="traffic-stat" title="검색 노출 수가 아닌 브라우저 접속 기록입니다. 점검 방문이 포함될 수 있습니다.">오늘 접속기록 <strong id="today-visit-number">—</strong></span>
   <span class="traffic-stat" title="집계 시작 이후 기록된 브라우저 접속 횟수입니다.">누적 접속기록 <strong id="total-visit-number">—</strong></span>
@@ -593,6 +602,18 @@ body>header #header-kakao-consult span strong{display:inline!important;font-weig
 
 <section id="homepage-fare-top" aria-label="첫 화면 출발지 도착지 요금조회" style="background:#eff6ff;padding:17px 5%;border-bottom:2px solid #b9d5ef"><h2 style="max-width:1160px;margin:0 auto 9px;font-size:clamp(19px,2.7vw,25px);color:#123c63">출발지·도착지 바로 입력해 예상요금 확인</h2><form action="/fare/" method="get" id="homepage-fare-form" style="max-width:1160px;margin:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;align-items:end"><input type="hidden" name="auto" value="1"><label style="font-weight:800;color:#163b65">출발지<input name="from" required placeholder="출발지 입력" style="display:block;width:100%;min-height:48px;padding:10px;border:2px solid #9cb9d8;border-radius:9px;box-sizing:border-box"></label><label style="font-weight:800;color:#163b65">도착지<input name="to" required placeholder="도착지 입력" style="display:block;width:100%;min-height:48px;padding:10px;border:2px solid #9cb9d8;border-radius:9px;box-sizing:border-box"></label><label style="font-weight:800;color:#163b65">서비스<select name="service" style="display:block;width:100%;min-height:48px;padding:8px;border:2px solid #9cb9d8;border-radius:9px"><option value="taksong">탁송</option><option value="daeri">대리운전</option></select></label><button type="submit" style="min-height:48px;background:#0754a0;color:white;border:0;border-radius:9px;font-weight:900;font-size:17px;cursor:pointer">출발·도착 예상요금 조회</button></form><div style="max-width:1160px;margin:9px auto 0;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><small>참고요금이며 실제 배차요금은 상담 시 확인합니다.</small><a href="tel:18114294" style="font-weight:900">☎ 1811-4294 전화상담</a></div><nav id="homepage-long-distance-compare-149" aria-label="장거리 실제 요금·거리 및 탁송 예약 안내" style="max-width:1160px;margin:9px auto 0;display:flex;flex-wrap:wrap;gap:8px"><a href="/service/long-distance-taksong/#long-distance-evidence-149" style="flex:1 1 220px;padding:10px;border:1px solid #9cb9d8;border-radius:8px;background:white;color:#124675;text-align:center;font-weight:800">장거리탁송 실제 거리·요금</a><a href="/service/long-distance-daeri/#long-distance-evidence-149" style="flex:1 1 220px;padding:10px;border:1px solid #9cb9d8;border-radius:8px;background:white;color:#124675;text-align:center;font-weight:800">장거리대리운전 실제 거리·요금</a><a href="/service/taksong-purpose/" style="flex:1 1 220px;padding:10px;border:1px solid #9cb9d8;border-radius:8px;background:white;color:#124675;text-align:center;font-weight:800">탁송 종류·인수인계 준비</a></nav>
 </section>
+<section id="nationwide-live-locality-20261107" aria-label="전국 행정구역 빠른 검색" style="max-width:1160px;margin:13px auto 5px;padding:13px;background:#fff;border:1px solid #bdd3e9;border-radius:11px">
+ <h3 style="margin:0 0 5px;font-size:clamp(16px,2.4vw,20px);color:#154673">내 지역 대리운전·탁송 찾기</h3>
+ <p style="margin:0 0 8px;font-size:14px">서울 강남구·부산 해운대구·대구 수성구·세종 나성동 등 시·군·구·읍·면·동·리 검색. 같은 지명은 시·도까지 구분합니다.</p>
+ <form id="nationwide-live-locality-form-20261107" data-card-preview-form action="/region/" method="get" style="display:flex;flex-wrap:wrap;gap:8px;align-items:end">
+  <label style="flex:3 1 220px;font-weight:800;color:#163b65">지역명·서비스 검색<input name="q" id="nationwide-live-query-20261107" type="search" maxlength="75" autocomplete="off" placeholder="예: 강릉 야간 대리운전, 부산 해운대구 탁송" style="display:block;width:100%;min-height:48px;padding:10px;border:2px solid #9cb9d8;border-radius:9px"></label>
+  <label style="flex:1 1 130px;font-weight:800;color:#163b65">서비스<select id="nationwide-live-kind-20261107" name="service" style="display:block;width:100%;min-height:48px;padding:8px;border:2px solid #9cb9d8;border-radius:9px"><option value="taksong">차량탁송</option><option value="daeri">대리운전</option></select></label>
+  <button type="submit" style="min-height:48px;flex:1 1 120px;border:0;border-radius:9px;background:#0754a0;color:#fff;font-weight:900;font-size:16px">지역 서비스 검색</button>
+ </form>
+ <div class="region-card-live" data-card-preview-output hidden aria-label="지역 검색 결과 안내"></div>
+ <div id="nationwide-live-results-20261107" aria-live="polite" aria-label="지역 검색 자동추천" hidden></div>
+ <small style="display:block;margin-top:5px;color:#425772">표시되는 지역은 행정구역 안내이며 지점·상주기사·즉시배차를 뜻하지 않습니다. 현재 요금은 상담 후 확정합니다.</small>
+</section>
 <nav id="homepage-primary-services-20261106" aria-label="주요 운전 서비스 바로가기" style="position:sticky;top:0;z-index:1100;background:#fff;border-bottom:2px solid #c4d9ee;padding:12px 4%;box-shadow:0 4px 15px #10254420">
  <div style="max-width:1160px;margin:0 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px" class="homepage-primary-service-grid">
   <a href="/daeri/" style="display:flex;justify-content:center;align-items:center;min-height:54px;padding:8px 12px;border:1px solid #b6cfe7;border-radius:11px;background:#f1f7ff;text-align:center;font-weight:900;color:#17436b;text-decoration:none;font-size:clamp(15px,2vw,19px)">대리운전</a>
@@ -611,18 +632,7 @@ body>header #header-kakao-consult span strong{display:inline!important;font-weig
  <a href="#nationwide-live-locality-20261107">지역명 검색</a>
  <a href="#homepage-verified-reviews-first-20261106">실제 운행기록</a>
 </nav>
-<section id="nationwide-live-locality-20261107" aria-label="전국 행정구역 빠른 검색" style="max-width:1160px;margin:13px auto 5px;padding:13px;background:#fff;border:1px solid #bdd3e9;border-radius:11px">
- <h3 style="margin:0 0 5px;font-size:clamp(16px,2.4vw,20px);color:#154673">전국 지역명 검색 → 대리운전·탁송 견적 바로가기</h3>
- <p style="margin:0 0 8px;font-size:14px">서울 강남구·부산 해운대구·대구 수성구·세종 나성동 등 시·군·구·읍·면·동·리 검색. 같은 지명은 시·도까지 구분합니다.</p>
- <form id="nationwide-live-locality-form-20261107" data-card-preview-form action="/region/" method="get" style="display:flex;flex-wrap:wrap;gap:8px;align-items:end">
-  <label style="flex:3 1 220px;font-weight:800;color:#163b65">지역명·서비스 검색<input name="q" id="nationwide-live-query-20261107" type="search" maxlength="75" autocomplete="off" placeholder="예: 부산해운대구 / 세종나성동 / 원주대리운전" style="display:block;width:100%;min-height:48px;padding:10px;border:2px solid #9cb9d8;border-radius:9px"></label>
-  <label style="flex:1 1 130px;font-weight:800;color:#163b65">서비스<select id="nationwide-live-kind-20261107" name="service" style="display:block;width:100%;min-height:48px;padding:8px;border:2px solid #9cb9d8;border-radius:9px"><option value="taksong">차량탁송</option><option value="daeri">대리운전</option></select></label>
-  <button type="submit" style="min-height:48px;flex:1 1 120px;border:0;border-radius:9px;background:#0754a0;color:#fff;font-weight:900;font-size:16px">지역 서비스 검색</button>
- </form>
- <div class="region-card-live" data-card-preview-output hidden aria-label="지역 검색 결과 안내"></div>
- <div id="nationwide-live-results-20261107" aria-live="polite" aria-label="지역 검색 자동추천" hidden></div>
- <small style="display:block;margin-top:5px;color:#425772">표시되는 지역은 행정구역 안내이며 지점·상주기사·즉시배차를 뜻하지 않습니다. 현재 요금은 상담 후 확정합니다.</small>
-</section>
+
 <script id="nationwide-live-search-client-20261107">
 (function(){
  const form=document.getElementById('nationwide-live-locality-form-20261107');
