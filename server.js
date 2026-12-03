@@ -1166,11 +1166,12 @@ function mobileRegionConversion(canonicalUrl){
  const match=pathname.match(/^\/(daeri|taksong)\/(.+)\/$/);
  if(!match)return '';
  const region=byPath.get(match[2]);if(!region)return '';
- // Island-to-mainland 제주 탁송 has a separate dedicated consultation number.
- if(match[1]==='taksong'&&region.full_name.includes('제주'))return '';
+ // Preserve the dedicated Jeju transfer number in the always-visible mobile action.
+ const jeju=match[1]==='taksong'&&region.full_name.includes('제주');
+ const digits=jeju?'18775245':'18114294',phone=jeju?'1877-5245':'1811-4294';
  const target='/fare/?service='+match[1]+'&amp;from='+encodeURIComponent(region.full_name);
- const css='<style id="regional-mobile-consult-20261107">@media(max-width:650px){body{padding-bottom:calc(83px + env(safe-area-inset-bottom))}.regional-mobile-consult{display:grid!important;position:fixed;bottom:0;left:0;right:0;z-index:1200;grid-template-columns:1fr 1fr;gap:8px;padding:8px 11px calc(8px + env(safe-area-inset-bottom));background:#102544;box-shadow:0 -4px 15px #11284644}.regional-mobile-consult a{min-height:48px;display:flex;justify-content:center;align-items:center;padding:6px;border-radius:9px;text-align:center;text-decoration:none;font-size:14px;font-weight:900;color:#123c63;background:white}.regional-mobile-consult a:last-child{background:#ffe16b;color:#102544}.regional-mobile-consult a:focus-visible{outline:3px solid #ff9800;outline-offset:2px}}@media(min-width:651px){.regional-mobile-consult{display:none}}</style>';
- return css+'<nav class="regional-mobile-consult" aria-label="현재 지역 요금조회와 전화상담" style="display:none"><a href="'+target+'">이 지역 출발 요금조회</a><a href="tel:18114294">☎ 1811-4294 전화상담</a></nav>';
+ const css='<style id="regional-mobile-consult-20261107">@media(max-width:650px){body{padding-bottom:calc(83px + env(safe-area-inset-bottom))}.regional-mobile-consult{display:grid!important;position:fixed;bottom:0;left:0;right:0;z-index:11000;grid-template-columns:minmax(0,1fr) minmax(0,1.65fr);gap:8px;padding:8px 11px calc(8px + env(safe-area-inset-bottom));background:#102544;box-shadow:0 -4px 15px #11284644}.regional-mobile-consult a{min-height:48px;display:flex;justify-content:center;align-items:center;padding:6px;border-radius:9px;text-align:center;text-decoration:none;font-size:14px;font-weight:900;color:#123c63;background:white}.regional-mobile-consult a:last-child{background:#ffe16b;color:#102544;font-size:clamp(15px,4vw,20px);font-weight:900;touch-action:manipulation}.regional-mobile-consult a:focus-visible{outline:3px solid #ff9800;outline-offset:2px}}@media(min-width:651px){.regional-mobile-consult{display:none}}</style>';
+ return css+'<nav class="regional-mobile-consult" aria-label="현재 지역 요금조회와 전화상담" style="display:none"><a href="'+target+'">이 지역 출발 요금조회</a><a href="tel:'+digits+'" aria-label="전화 상담 '+phone+'">☎ '+phone+' 전화상담</a></nav>';
 }
 // Contact-first UI for existing administrative service pages. No new URLs or index-policy changes.
 function regionalHeaderConsult(canonicalUrl){
