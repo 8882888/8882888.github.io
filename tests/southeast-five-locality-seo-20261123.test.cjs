@@ -61,7 +61,10 @@ test('Five original southeast localities retain ten separate service-intent SEO 
     const contact=html.match(/<div id="regional-header-consult-20261203"[\s\S]*?<\/div>/)?.[0];
     assert(contact&&contact.includes('href="tel:18114294"')&&contact.includes('href="https://open.kakao.com/o/sGV88r7h"'),route+' direct telephone and Kakao without form');
     assert(html.indexOf(contact)<html.indexOf('id="traffic-stats-panel"')&&html.indexOf(contact)<html.indexOf('<main>'),route+' contact precedes stats and long content');
-    assert(contact.includes('min-height:52px'),route+' touch target');
+    assert(contact.includes('min-height:64px')&&contact.includes('누르면 전화 연결'),route+' clear primary mobile call button');
+    assert(html.indexOf(contact)<html.indexOf('class="service-head-links"'),route+' phone before navigation');
+    const sticky=html.match(/<nav class="regional-mobile-consult"[^>]*>[\s\S]*?<\/nav>/)?.[0];
+    assert(sticky&&sticky.includes('href="tel:18114294"'),route+' native sticky telephone action');
     assert(html.includes('href="/reviews/history/?kind='+kind),route+' evidence review link');
     assert(html.includes('southeast-five-locality-seo-20261123')&&html.indexOf('id="regional-direct-answer"')<html.indexOf('id="southeast-five-locality-seo-20261123"'),route+' reader gets direct answer first');
     for(const phrase of item.terms)assert(html.includes(phrase),route+' relevant actual local landmark '+phrase);
@@ -80,6 +83,8 @@ test('Five original southeast localities retain ten separate service-intent SEO 
    const res=await fetch(base+route,{redirect:'manual',signal:AbortSignal.timeout(23000)});assert.equal(res.status,200,route);
    const html=await res.text();const contact=html.match(/<div id="regional-header-consult-20261203"[\s\S]*?<\/div>/)?.[0];
    assert(contact&&contact.includes('href="tel:'+number+'"'),route+' correct service phone');
+   const sticky=html.match(/<nav class="regional-mobile-consult"[^>]*>[\s\S]*?<\/nav>/)?.[0];
+   assert(sticky&&sticky.includes('href="tel:'+number+'"'),route+' sticky correct service phone');
    assert(html.indexOf(contact)<html.indexOf('<main>'),route+' top contact');
   }
   assert.equal(allTitles.size,10);
