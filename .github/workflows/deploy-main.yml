@@ -294,7 +294,27 @@ jobs:
                     and '유입 경로 미확인' in tracker and 'acquisition();' in tracker)
                   region_stats_ok=('id="traffic-stats-panel"' in page
                     and 'id="exclude-my-visits"' in page)
+                  # Verify exact deployed UI assets, not merely successful HTTP status.
+                  homepage_layout_ok=(
+                    'src="/assets/kakao-consult-icon.svg"' in home
+                    and 'class="header-kakao-button"' in home
+                    and 'href="https://open.kakao.com/o/sGV88r7h"' in home
+                    and '전화클릭 <strong id="phone-click-number"' in home)
+                  ui_assets_ok=True
+                  for asset,content_type in [('assets/kakao-consult-icon.svg','image/svg+xml'),('assets/homepage-service-layout.css','text/css')]:
+                      # Legacy rollback deliberately omits the compact stylesheet.
+                      if asset.endswith('.css') and 'id="core-services-v2"' not in home:
+                          continue
+                      with urllib.request.urlopen(urllib.request.Request(
+                          'https://jeongukdaeri.kr/'+asset+'?v='+os.environ['DEPLOYED_COMMIT'],
+                          headers={'Cache-Control':'no-cache','Accept-Encoding':'identity'}),timeout=10) as response:
+                          live_bytes=response.read()
+                          ui_assets_ok=ui_assets_ok and response.status==200 and response.headers.get('Content-Type','').startswith(content_type) and hashlib.sha256(live_bytes).digest()==hashlib.sha256(Path(asset).read_bytes()).digest()
+                  if 'id="core-services-v2"' in home:
+                      homepage_layout_ok=homepage_layout_ok and 'href="/assets/homepage-service-layout.css?v=20261203"' in home and 'class="home-service-group"' in home
                   checks={
+                    'homepage_consultation_layout':homepage_layout_ok,
+                    'homepage_ui_asset_hashes':ui_assets_ok,
                     'regional_breadcrumb':'BreadcrumbList' in page,
                     'regional_main_taksong_link':'href="/taksong/">전국 탁송' in page,
                     'guide_single_h1':guide.count('<h1>')==1,
