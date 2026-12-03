@@ -16,3 +16,11 @@ test('sampled discovery distinguishes a two-hop page, missing paths and blocked 
  const r=discoveryReport(home,[make('/daeri/busan/',['/daeri/busan/haeundae-gu/']),make('/daeri/busan/haeundae-gu/',[]),make('/daeri/seoul/',['/daeri/seoul/gangnam-gu/'],[{content:'noindex'}]),make('/daeri/seoul/gangnam-gu/',[])]);
  assert.equal(r.homeDirect,1);assert.equal(r.withinTwo,2);assert.deepEqual(r.notReachedInSample,['/daeri/seoul/','/daeri/seoul/gangnam-gu/']);assert.equal(r.entries[1].via,'/daeri/busan/');
 });
+
+
+test('nested WebPage.about Service and standalone Service are both detected without claiming a separate top-level node',()=>{
+ const nested=aiMetadata('<script type="application/ld+json">{"@graph":[{"@type":"WebPage","about":{"@type":"Service","serviceType":"대리운전","areaServed":{"@type":"AdministrativeArea","name":"강릉시"},"provider":{"@type":"LocalBusiness"}}},{"@type":"BreadcrumbList"}]}</script>');
+ assert.ok(nested.types.includes('Service'));assert.ok(!nested.topLevelTypes.includes('Service'));assert.deepEqual(nested.services,[{serviceType:'대리운전',areaServed:true,provider:true}]);
+ const direct=aiMetadata('<script type="application/ld+json">{"@type":"Service","serviceType":"자동차탁송","areaServed":{"@type":"Country"},"provider":{"@type":"Organization"}}</script>');
+ assert.ok(direct.topLevelTypes.includes('Service'));assert.equal(direct.services.length,1);
+});
