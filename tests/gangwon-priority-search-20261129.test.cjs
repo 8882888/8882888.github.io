@@ -43,3 +43,18 @@ test('resort service aliases, four Paradise choices and verified existing canoni
  assert.equal(mod.generic('파라다이스호텔예약'),null);
  assert.equal(mod.paradise('파라다이스게임',registry,officialPath),null);
 });
+
+test('nine named accommodation locations connect both services, without new facility URLs',()=>{
+ const m=require('../lib/gangwon-priority-search-20261129.cjs');
+ assert.equal(m.facilities.length,9);
+ for(const f of m.facilities)for(const a of f[2])for(const [suffix,k] of [['대리운전','daeri'],['심야장거리대리운전','daeri'],['탁송','taksong'],['장거리자동차탁송','taksong']]){
+  const x=m.resolve(a+suffix,regions,path);assert.equal(x?.region.full_name,'강원특별자치도 정선군 '+f[1]);assert.equal(x.kind,k);
+ }
+ for(const a of ['하이원','하이원리조트','하이원콘도','하이원스키장'])assert.equal(m.resolve(a+'탁송',regions,path).region.full_name,'강원특별자치도 정선군');
+ for(const n of ['사북읍','고한읍'])for(const k of ['daeri','taksong']){
+  const full='강원특별자치도 정선군 '+n;
+  const html=m.section({...regions.get(full),slug:'test'},k,String);
+  for(const f of m.facilities.filter(f=>f[1]===n)){assert.ok(html.includes(f[0]));assert.ok(html.includes(f[4]));}
+  assert.ok(html.includes('시설 위치 참고'));assert.ok(html.includes('/fare/?service='+k));
+ }
+});
