@@ -38,9 +38,9 @@ test('Corporate national keyword intent: 80-char runtime override matches static
  assert.match(short.description,/후불 정산 가능 조건/);
  assert.equal(meta(docs.corporate,'description'),short.description);
  assert.equal(meta(docs.corporate,'og:description'),short.description);
- assert.match(title(docs.corporate),/^전국 법인대리운전 \| 법인카드·후불정산·기업 단체예약$/);
+ assert.match(title(docs.corporate),/^전국 법인대리운전 \| 법인카드·후불·영수증·단체예약$/);
  assert.equal(meta(docs.corporate,'og:title'),title(docs.corporate));
- assert.match(docs.corporate,/<h1>법인대리운전/);
+ assert.match(docs.corporate,/<h1>전국 법인대리운전/);
  assert.match(docs.corporate,/href="tel:18114294"/);
  assert.match(docs.corporate,/후불 이용은 계약 및 심사·협의 후 가능 여부가 결정됩니다/);
  assert.match(docs.corporate,/<link rel="canonical" href="https:\/\/jeongukdaeri.kr\/service\/corporate\/"/);
