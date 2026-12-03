@@ -538,8 +538,18 @@ async function get(p){return fetch('http://127.0.0.1:'+port+p)}
     'province coverage HTML must include canonical WebPage JSON-LD');
   for(const route of ['/taksong/','/daeri/']){
     const html=await (await get(route)).text();
-    assert(parsedSchemas(html).some(x=>x['@type']==='WebPage'&&x.url==='https://example.com'+route),
-      'service hub must retain canonical WebPage JSON-LD '+route);
+    const nodes=parsedSchemas(html);
+    const pages=nodes.filter(x=>x['@type']==='WebPage'&&x.url==='https://example.com'+route);
+    assert.equal(pages.length,1,'service hub must retain one canonical WebPage JSON-LD '+route);
+    const about=pages[0].about;
+    assert.equal(about?.['@type'],'Service');
+    assert.equal(about.serviceType,route==='/taksong/'?'자동차탁송':'대리운전');
+    assert.equal(about.url,'https://example.com'+route);
+    assert.equal(about.areaServed.name,'대한민국');
+    assert.equal(about.provider.telephone,'1811-4294');
+    assert.ok(!about.offers&&!about.aggregateRating&&!about.review);
+    const crumbs=pages[0].breadcrumb?.['@type']==='BreadcrumbList'?pages[0].breadcrumb:nodes.find(x=>x['@type']==='BreadcrumbList');
+    assert.ok(crumbs,'national hub breadcrumb');
   }
   // Representative province pages guard the shared 17-province renderer;
   // the read-only live auditor checks every taksong/daeri province pair.
