@@ -2122,5 +2122,35 @@
     "pickup": "금산읍 생활권과 추부면 외곽 차량은 실제 출발 위치에 따라 기사 접근 시간이 달라집니다.",
     "handover": "차량 키 인계와 주차장 출차 가능 시간, 시외 수령자의 인수 시각을 먼저 정합니다.",
     "related": "/service/long-distance-taksong/"
+  },
+  {
+    "id": 221,
+    "region": "강원특별자치도 화천군",
+    "kind": "taksong",
+    "keyword": "화천탁송",
+    "topic": "화천읍·사내면 외곽",
+    "pickup": "화천읍 도심과 사내면 외곽 차량 회수는 이동시간과 현장 접근 방법이 다를 수 있습니다.",
+    "handover": "산간 지역 출발은 차종과 실제 차량 위치, 주차장 출입 조건 및 기사 복귀 경로를 확인합니다.",
+    "related": "/service/long-distance-taksong/"
+  },
+  {
+    "id": 241,
+    "region": "경상북도 칠곡군",
+    "kind": "taksong",
+    "keyword": "칠곡탁송",
+    "topic": "왜관·석적 산업차량",
+    "pickup": "왜관읍과 석적읍 산업시설 출고는 사업장 보안 출입과 차량 반출 가능 시간을 확인합니다.",
+    "handover": "회사 차량의 반출 승인 담당자·운행 가능 상태와 수령지의 인계 시각을 지정합니다.",
+    "related": "/service/taksong/"
+  },
+  {
+    "id": 420,
+    "region": "광주광역시 광산구 수완동",
+    "kind": "taksong",
+    "keyword": "광주수완동탁송회사",
+    "topic": "수완지구·주거단지",
+    "pickup": "수완지구 공동주택 차량과 상업시설 차량은 주차층·방문등록 절차를 구분합니다.",
+    "handover": "아파트 인수는 주차동 안내와 주차권 처리, 목적지 수령 가능시각을 먼저 정합니다.",
+    "related": "/service/taksong/"
   }
 ]
