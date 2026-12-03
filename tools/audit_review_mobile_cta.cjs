@@ -19,6 +19,10 @@ async function run(){
  try{
   const cases=[
    {route:'/taksong/busan/',service:'taksong',regional:true},
+   {route:'/daeri/ulsan/',service:'daeri',regional:true},
+   {route:'/daeri/gyeongnam/',service:'daeri',regional:true},
+   {route:'/daeri/jeju/',service:'daeri',regional:true},
+   {route:'/taksong/jeju/',service:'taksong',regional:true,phone:'tel:18775245'},
    {route:'/daeri/gangwon/gangreung-si/',service:'daeri',regional:true},
    {route:'/daeri/daegu/',service:'daeri',regional:true},
    {route:'/reviews/history/?kind=taksong',service:'taksong'},
@@ -54,7 +58,7 @@ async function run(){
     const telHref=await call.getAttribute('href');
     assert(fareHref?.startsWith('/fare/?'),'fare path missing');
     if(item.service)assert(fareHref.includes('service='+item.service),'wrong service selection');
-    assert.equal(telHref,'tel:18114294','Wrong consultation number');
+    assert.equal(telHref,item.phone||'tel:18114294','Wrong consultation number');
     for(const link of [fare,call]){
      const rect=await link.boundingBox();
      assert(rect&&rect.width>=110&&rect.height>=44,'touch area too small '+item.route+' '+JSON.stringify(rect));
@@ -63,7 +67,7 @@ async function run(){
     if(item.regional){
      const top=page.locator('#regional-header-consult-20261203 a[href^="tel:"]');
      assert.equal(await top.count(),1,item.route+' one top phone link');
-     assert.equal(await top.getAttribute('href'),'tel:18114294');
+     assert.equal(await top.getAttribute('href'),item.phone||'tel:18114294');
      const box=await top.boundingBox();
      assert(box&&box.y>=0&&box.y+box.height<=844&&box.height>=64,item.route+' first-screen top phone');
      await page.evaluate(()=>{
@@ -92,6 +96,6 @@ async function run(){
    await context.close();
   }
  }finally{await browser.close()}
- console.log('PASS: 18 viewport-route mobile CTA checks. Native phone dialer/carrier connectivity not tested.');
+ console.log('PASS: 30 viewport-route mobile CTA checks. Native phone dialer/carrier connectivity not tested.');
 }
 run().catch(e=>{console.error('MOBILE_CTA_FAIL',e.stack||e);process.exitCode=1});
