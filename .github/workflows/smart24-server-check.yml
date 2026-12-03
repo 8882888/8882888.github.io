@@ -20,6 +20,9 @@ on:
       - '.github/workflows/smart24-server-check.yml'
   pull_request:
     paths:
+      - 'index.html'
+      - 'tests/nationwide-live-locality-search-20261107.test.js'
+      - '.github/workflows/deploy-main.yml'
       - 'server.js'
       - 'lib/canonical-host.cjs'
       - 'tests/canonical-host.test.cjs'
