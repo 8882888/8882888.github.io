@@ -2212,5 +2212,35 @@
     "pickup": "영덕읍 생활권과 강구항 주변 관광 차량의 인수 장소 및 출차 가능 시각을 확인합니다.",
     "handover": "동해안 자전거 종주 목적이라면 인증센터와 실제 차량 주차 장소를 따로 알려주세요.",
     "related": "/service/long-distance-taksong/"
+  },
+  {
+    "id": 111,
+    "region": "경기도 안양시",
+    "kind": "taksong",
+    "keyword": "안양탁송",
+    "topic": "평촌·범계 차량 인계",
+    "pickup": "안양 평촌신도시 아파트와 범계 업무시설에서는 차량이 있는 주차장 출입구를 정확히 구분해야 합니다.",
+    "handover": "서비스센터 출고라면 출고 승인과 인수시간을 확인하고 장거리라면 도착지 수령 가능 시간을 협의합니다.",
+    "related": "/service/taksong/"
+  },
+  {
+    "id": 113,
+    "region": "경기도 부천시",
+    "kind": "taksong",
+    "keyword": "부천탁송",
+    "topic": "중동·상동 차량 인수",
+    "pickup": "부천 중동·상동의 상업시설과 공동주택 차량은 같은 주소권이라도 지하주차장 동선이 다를 수 있습니다.",
+    "handover": "차량 주차층과 열쇠 전달자를 확인한 다음 서울·인천 등 목적지 인계 시간을 별도로 상담합니다.",
+    "related": "/service/long-distance-taksong/"
+  },
+  {
+    "id": 216,
+    "region": "경기도 동두천시",
+    "kind": "taksong",
+    "keyword": "동두천탁송",
+    "topic": "송내·지행 차량 출고",
+    "pickup": "송내동 주거지와 지행역 주변 업무시설 차량은 주차장 입구와 실제 인수 지점이 다를 수 있습니다.",
+    "handover": "시외 이동은 열쇠 인계와 도착지 수령 시각, 기사 복귀 교통편을 함께 상담합니다.",
+    "related": "/service/long-distance-taksong/"
   }
 ]
