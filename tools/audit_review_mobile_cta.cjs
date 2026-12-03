@@ -19,6 +19,7 @@ async function run(){
  try{
   const cases=[
    {route:'/taksong/busan/',service:'taksong',regional:true},
+   {route:'/daeri/gangwon/gangreung-si/',service:'daeri',regional:true},
    {route:'/daeri/daegu/',service:'daeri',regional:true},
    {route:'/reviews/history/?kind=taksong',service:'taksong'},
    {route:'/reviews/history/excel-0011/',detail:true}
@@ -26,6 +27,18 @@ async function run(){
   for(const width of [360,390,430]){
    const context=await browser.newContext({viewport:{width,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
    const page=await context.newPage();
+   await page.goto(base+'/',{waitUntil:'domcontentloaded'});
+   const homeCall=page.locator('header .header-call');
+   assert.equal(await homeCall.getAttribute('href'),'tel:18114294');
+   const box=await homeCall.boundingBox();
+   assert(box && box.y>=0 && box.y+box.height<=844 && box.height>=58,'Home phone must fit in first screen');
+   await homeCall.evaluate(link=>link.addEventListener('click',event=>{
+    event.preventDefault();
+    link.dataset.touchReceived='yes';
+   },{capture:true,once:true}));
+   await homeCall.tap();
+   assert.equal(await homeCall.getAttribute('data-touch-received'),'yes');
+   console.log('HOME_CALL_PASS',width);
    for(const item of cases){
     const resp=await page.goto(base+item.route,{waitUntil:'domcontentloaded',timeout:40000});
     assert.equal(resp?.status(),200,item.route+' HTTP');
@@ -79,6 +92,6 @@ async function run(){
    await context.close();
   }
  }finally{await browser.close()}
- console.log('PASS: 12 viewport-route mobile CTA checks. Native phone dialer/carrier connectivity not tested.');
+ console.log('PASS: 18 viewport-route mobile CTA checks. Native phone dialer/carrier connectivity not tested.');
 }
 run().catch(e=>{console.error('MOBILE_CTA_FAIL',e.stack||e);process.exitCode=1});
