@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'scripts/audit-live-migration-priority34.cjs'
+      - 'tests/live-priority138-discovery.test.cjs'
       - '.github/workflows/live-migration-priority34.yml'
   schedule:
     - cron: '25 0 * * 1'
@@ -18,7 +19,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: node --check scripts/audit-live-migration-priority34.cjs && node scripts/audit-live-migration-priority34.cjs
+      - run: node --check scripts/audit-live-migration-priority34.cjs && node --test tests/live-priority138-discovery.test.cjs
+      - run: node scripts/audit-live-migration-priority34.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -21,6 +21,33 @@ const sha=x=>crypto.createHash('sha256').update(x).digest('hex').slice(0,16);
 const tags=(s,t)=>[...s.matchAll(new RegExp('<'+t+'\\b[^>]*>','gi'))].map(x=>x[0]);
 const attr=(s,k)=>{const m=s.match(new RegExp('\\b'+k+'\\s*=\\s*(?:"([^"]*)"|\\x27([^\\x27]*)\\x27|([^\\s>]+))','i'));return m?(m[1]??m[2]??m[3]):''};
 const tagText=(s,t)=>[...s.matchAll(new RegExp('<'+t+'\\b[^>]*>([\\s\\S]*?)<\\/'+t+'>','gi'))].map(m=>m[1].replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim());
+// Analyze only server-rendered links to known canonicals. Do not infer Google/Naver index status.
+function internalOwnedLinks(html){
+ const clean=String(html).replace(/<!--[^]*?-->/g,'').replace(/<(script|style|noscript)\b[^>]*>[^]*?<\/\1>/gi,'');
+ return [...new Set(tags(clean,'a').flatMap(a=>{
+  if(/\bnofollow\b/i.test(attr(a,'rel')))return [];
+  const href=attr(a,'href');if(!href||href.startsWith('//')||(!href.startsWith('/')&&!href.startsWith(origin+'/')))return [];
+  try{const u=new URL(href.replace(/&amp;/g,'&'),origin);if(u.origin!==origin||u.search)return [];const p=decodeURIComponent(u.pathname);return Object.hasOwn(owners,p)?[p]:[]}catch{return []}
+ }))];
+}
+function aiMetadata(html){
+ const descriptions=tags(html,'meta').filter(x=>attr(x,'name').toLowerCase()==='description').map(x=>attr(x,'content'));
+ const og=tags(html,'meta').filter(x=>attr(x,'property').toLowerCase()==='og:description').map(x=>attr(x,'content'));
+ let invalidJsonLd=0;const types=new Set();
+ const visit=x=>{if(Array.isArray(x)){x.forEach(visit);return}if(!x||typeof x!=='object')return;for(const t of [x['@type']].flat())if(typeof t==='string')types.add(t);if(x['@graph'])visit(x['@graph'])};
+ for(const m of html.matchAll(/<script\b([^>]*)>([^]*?)<\/script>/gi)){if(attr('<script '+m[1]+'>','type').toLowerCase()!=='application/ld+json')continue;try{visit(JSON.parse(m[2]))}catch{invalidJsonLd++}}
+ return {descriptionCount:descriptions.length,descriptionChars:[...(descriptions[0]||'')].length,description:descriptions[0]||'',ogMatches:descriptions.length===1&&og.length===1&&descriptions[0]===og[0],invalidJsonLd,types:[...types].sort()};
+}
+function discoveryReport(home,rows){
+ // Only traverse audited, canonical, HTTP-200 pages. Other paths may still be reachable.
+ const valid=row=>row.browser?.status===200&&row.browser?.canonical?.length===1&&row.browser.canonical[0]===origin+row.path&&!/noindex|nofollow/i.test([row.browser.xRobots,...(row.browser.robots||[]).map(t=>t.content)].join(' '));
+ const graph=new Map(rows.filter(valid).map(r=>[r.path,r.browser.ownedLinks||[]]));
+ if(home.status===200&&home.canonical?.length===1&&home.canonical[0]===origin+'/'&&!/noindex|nofollow/i.test([home.xRobots,...(home.robots||[]).map(t=>t.content)].join(' ')))graph.set('/',home.ownedLinks||[]);
+ const via=new Map(),depth=new Map();const queue=graph.has('/')?['/']:[];if(queue.length)depth.set('/',0);
+ for(let i=0;i<queue.length;i++){const from=queue[i];for(const to of graph.get(from)||[]){if(!graph.has(to)||depth.has(to))continue;depth.set(to,depth.get(from)+1);via.set(to,from);queue.push(to);}}
+ const entries=rows.map(r=>({path:r.path,depth:depth.get(r.path)??null,via:via.get(r.path)??null}));
+ return {scope:'Audited canonical subset only; missing path is not proof of orphan or index status',homeDirect:entries.filter(r=>r.depth===1).length,withinTwo:entries.filter(r=>r.depth!==null&&r.depth<=2).length,withinThree:entries.filter(r=>r.depth!==null&&r.depth<=3).length,notReachedInSample:entries.filter(r=>r.depth===null).map(r=>r.path),entries};
+}
 function htmlFacts(s){
  const canonical=tags(s,'link').filter(x=>attr(x,'rel').toLowerCase().split(/\s+/).includes('canonical')).map(x=>attr(x,'href'));
  const robots=tags(s,'meta').filter(x=>/^(robots|yeti)$/i.test(attr(x,'name'))).map(x=>({name:attr(x,'name'),content:attr(x,'content')}));
@@ -35,7 +62,7 @@ async function probeOnce(url,agent='browser'){
  try{
   const r=await fetch(url,{redirect:'manual',signal:AbortSignal.timeout(15000),headers:{'User-Agent':ua[agent],'x-smart24-monitor':'github-health-probe','accept':'text/html,application/xml,text/plain,*/*'}});
   const s=await r.text(),ct=r.headers.get('content-type')||'';
-  return {url,agent,status:r.status,ms:Date.now()-start,bytes:Buffer.byteLength(s),location:r.headers.get('location'),xRobots:r.headers.get('x-robots-tag'),contentType:ct,...(/html/i.test(ct)?htmlFacts(s):{}),...(/\/health$/.test(url)?{health:(()=>{try{const j=JSON.parse(s);return {release:j.release,nationalSeoRelease:j.nationalSeoRelease}}catch{return null}})()}:{}),...(/\/robots\.txt$/.test(url)?{robotsText:s.slice(0,3000)}:{}),...(/\/sitemap-priority\.xml$/.test(url)?{locs:[...s.matchAll(/<loc>([^<]+)<\/loc>/g)].map(x=>x[1])}: {})};
+  return {url,agent,status:r.status,ms:Date.now()-start,bytes:Buffer.byteLength(s),location:r.headers.get('location'),xRobots:r.headers.get('x-robots-tag'),contentType:ct,...(/html/i.test(ct)?{...htmlFacts(s),...(new URL(url).origin===origin?{ownedLinks:internalOwnedLinks(s),metadata:aiMetadata(s)}:{})}:{}),...(/\/health$/.test(url)?{health:(()=>{try{const j=JSON.parse(s);return {release:j.release,nationalSeoRelease:j.nationalSeoRelease}}catch{return null}})()}:{}),...(/\/robots\.txt$/.test(url)?{robotsText:s.slice(0,3000)}:{}),...(/\/sitemap-priority\.xml$/.test(url)?{locs:[...s.matchAll(/<loc>([^<]+)<\/loc>/g)].map(x=>x[1])}: {})};
  }catch(e){return {url,agent,error:String(e),ms:Date.now()-start}}
 }
 // Preserve transient failures in the report; retry only network errors or 5xx/429 once.
@@ -72,10 +99,17 @@ async function main(){
   rows.push({path,feed,browser,yeti,listed,issues,naverIndexed:null});
   console.log('PRIORITY34 '+JSON.stringify({path,http:[browser.status,yeti.status],ms:[browser.ms,yeti.ms],bytes:[browser.bytes,yeti.bytes],canonical:yeti.canonical,listed,issues,naverIndexed:null}));
  }
+ const home=await probe(origin+'/');
+ const discovery=discoveryReport(home,rows);
+ const metaReview=rows.map(r=>({path:r.path,browser:r.browser.metadata||null,yeti:r.yeti.metadata||null}));
+ const metaSummary={missingDescription:metaReview.filter(r=>!r.browser?.description||r.browser.descriptionCount!==1).map(r=>r.path),over80Chars:metaReview.filter(r=>r.browser?.descriptionChars>80).map(r=>r.path),ogMismatch:metaReview.filter(r=>r.browser&&!r.browser.ogMatches).map(r=>r.path),invalidJsonLd:metaReview.filter(r=>r.browser?.invalidJsonLd||r.yeti?.invalidJsonLd).map(r=>r.path),webPage:metaReview.filter(r=>r.browser?.types.includes('WebPage')).length,service:metaReview.filter(r=>r.browser?.types.includes('Service')).length,breadcrumb:metaReview.filter(r=>r.browser?.types.includes('BreadcrumbList')).length};
+ console.log('PRIORITY_DISCOVERY '+JSON.stringify({...discovery,entries:undefined,naverIndexed:null}));
+ console.log('PRIORITY_AI_METADATA '+JSON.stringify(metaSummary));
  const comparison=[];
- for(const url of [origin+'/',origin+'/daeri/',origin+'/taksong/','https://kdaeri.co.kr/','https://k-daeri.com/'])comparison.push(await probe(url));
+ for(const url of [origin+'/',origin+'/daeri/',origin+'/taksong/','https://kdaeri.co.kr/','https://k-daeri.com/'])comparison.push(url===origin+'/'?home:await probe(url));
  const summary={scope:'Public read-only HTTP; simulated Yeti, never genuine Naver or actual index',expectedServerFingerprint:expected,liveServerFingerprint:health.health?.release||null,serverFingerprintMatch:health.health?.release===expected,nationalSeoFingerprintMatch:require('../lib/national-seo-release-proof.cjs').matches(expectedNationalSeo,health.health?.nationalSeoRelease),priority34:paths.length,focusMarkets:focusPaths.length,additionalRegionalURLs:addedPaths.length,nationalServiceURLs:nationalServices.length,totalAudited:rows.length,focusMarketMissingOwnership:focusMarkets.flatMap(p=>['daeri','taksong'].map(k=>'/'+k+'/'+p+'/')).filter(p=>!owners[p]),technicalIssues:rows.filter(x=>x.issues.length).length,transientRetries:rows.flatMap(x=>[x.browser,x.yeti]).filter(x=>x.attempts===2).length,naverIndexed:null,health,robots,priority:{status:priority.status,entries:priority.locs?.length||0},aliases,comparison};
  console.log('MIGRATION_SUMMARY '+JSON.stringify(summary));
- fs.writeFileSync('live-migration-priority34.json',JSON.stringify({summary,rows},null,2)+'\n');
+ fs.writeFileSync('live-migration-priority34.json',JSON.stringify({summary,rows,discovery,metaSummary,metaReview},null,2)+'\n');
 }
-main().catch(e=>{console.error(e);process.exitCode=1});
+if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1});
+module.exports={internalOwnedLinks,aiMetadata,discoveryReport};
