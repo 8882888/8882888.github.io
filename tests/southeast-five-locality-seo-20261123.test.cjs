@@ -5,7 +5,7 @@ const {spawn}=require('node:child_process');
 const path=require('node:path');
 const fs=require('node:fs');
 
-const root=path.resolve(__dirname,'..'),port=39374,base='http://127.0.0.1:'+port;
+const root=path.resolve(__dirname,'..');
 const modulePath=path.join(root,'lib/southeast-five-locality-seo.cjs');
 const naverFocus2900=fs.readdirSync(path.join(root,'data')).filter(f=>/^naver-regional-focus-.*\.json$/.test(f)&&!f.includes('candidates')).flatMap(f=>JSON.parse(fs.readFileSync(path.join(root,'data',f),'utf8')).priority);
 assert.equal(naverFocus2900.length,2900);
@@ -21,16 +21,19 @@ const attr=(html,re)=>html.match(re)?.[1]||'';
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 
 test('Five original southeast localities retain ten separate service-intent SEO pages and exact canonical URLs',{timeout:170000},async()=>{
- const child=spawn(process.execPath,['server.js'],{cwd:root,env:{...process.env,PORT:String(port),PUBLIC_HOST:'jeongukdaeri.kr'},stdio:['ignore','ignore','pipe']});
- let startupError='';child.stderr.on('data',chunk=>{startupError=(startupError+chunk.toString()).slice(-6000)});
+ // Ask the OS for a free port; only probe the port reported by this child.
+ const child=spawn(process.execPath,['server.js'],{cwd:root,env:{...process.env,PORT:'0',PUBLIC_HOST:'jeongukdaeri.kr'},stdio:['ignore','pipe','pipe']});
+ let startupError='',startupOutput='',base='';
+ child.stderr.on('data',chunk=>{startupError=(startupError+chunk.toString()).slice(-6000)});
+ child.stdout.on('data',chunk=>{startupOutput=(startupOutput+chunk.toString()).slice(-6000);const match=startupOutput.match(/Dynamic website listening on (\d+)\r?\n/);if(match&&Number(match[1])>0&&Number(match[1])<=65535)base='http://127.0.0.1:'+match[1];});
  try{
   let ready=false;
   for(let i=0;i<115;i++){
-   if(child.exitCode!==null)throw Error('Server exited during locality SEO test: '+startupError);
-   try{const r=await fetch(base+'/health',{signal:AbortSignal.timeout(1200)});if(r.ok){ready=true;break;}}catch{}
+   if(child.exitCode!==null||child.signalCode!==null)throw Error('Server exited during locality SEO test: '+startupError);
+   if(base){try{const r=await fetch(base+'/health',{signal:AbortSignal.timeout(1200)});if(r.ok&&child.exitCode===null&&child.signalCode===null){ready=true;break;}}catch{}}
    await wait(250);
   }
-  assert(ready,'local server started');
+  assert(ready&&base,'own local server started on an OS-assigned port: '+startupError);
   const allTitles=new Set(),allDescriptions=new Set();
   for(const item of targets){
    for(const kind of ['daeri','taksong']){

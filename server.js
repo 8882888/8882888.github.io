@@ -5144,4 +5144,4 @@ try{
  if(req.method==='HEAD')return res.end();
  return fs.createReadStream(p).on('error',()=>res.destroy()).pipe(res);
 }catch{return respond(res,404,'페이지를 찾을 수 없습니다')}
-}).listen(PORT,'0.0.0.0',()=>console.log('Dynamic website listening on '+PORT));
+}).listen(PORT,'0.0.0.0',function(){console.log('Dynamic website listening on '+this.address().port);});
