@@ -20,6 +20,7 @@ const changedServiceHtml=Object.freeze({
  'special/cycling-trail-transport/index.html':'/special/cycling-trail-transport/',
  'special/national-cycling-tour/index.html':'/special/national-cycling-tour/',
  'service/corporate/index.html':'/service/corporate/',
+ 'service/golf/index.html':'/service/golf/',
  'service/taksong/index.html':'/service/taksong/',
  'service/daily-driver/index.html':'/service/daily-driver/',
  'service/long-distance-daeri/index.html':'/service/long-distance-daeri/',
@@ -1023,6 +1024,21 @@ function editorialRecoveryForRevision(files){
  const revisions={before:manifest.sourceRevision+'^',after:manifest.sourceRevision,current:deployed};
  return editorialRecoveryTargets(manifest,(file,side)=>read(revisions[side],file),read(deployed,'data/sitemap-url-owners.json'));
 }
+// A bounded one-time editorial discovery release: compare the actual source
+// marker across revisions, not every future change to the shared renderer.
+const activityReleaseMarkers=Object.freeze({
+ 'lodging-booking-20261204':['/activities/stay/','/daeri/activities/stay/','/taksong/activities/stay/'],
+ 'golf-booking-20261204':['/activities/golf/','/daeri/activities/golf/','/taksong/activities/golf/']
+});
+function activityReleaseTargets(files,options={}){
+ const file='lib/keyword-engine.js';
+ if(!files.includes(file))return [];
+ const rev=process.env.INDEXNOW_DEPLOY_SHA||'HEAD';
+ if(rev!=='HEAD'&&!/^[0-9a-f]{40}$/i.test(rev))throw Error('Invalid deployed revision');
+ const read=(side)=>options.activitySource?.[side]??execFileSync('git',['show',rev+(side==='before'?'^':'')+':'+file],{cwd:root,encoding:'utf8',timeout:10000});
+ const before=read('before'),after=read('after');
+ return Object.entries(activityReleaseMarkers).flatMap(([id,urls])=>!before.includes('id="'+id+'"')&&after.includes('id="'+id+'"')?urls:[]);
+}
 function changedPaths(files,manual='',options={}){
  const explicit=String(manual||'').trim().split(/[\s,]+/).filter(Boolean);
  if(explicit.length){
@@ -1143,6 +1159,7 @@ function changedPaths(files,manual='',options={}){
    }
   }
  }
+ include(activityReleaseTargets(files,options));
  const changedBlogs=blogHashtagPaths.filter(url=>input.has(url.slice(1)+'index.html'));
  include(changedBlogs);
  for(const [file,route] of Object.entries(changedServiceHtml))if(input.has(file))include([route]);
@@ -1311,6 +1328,24 @@ async function main(){
    for(const url of reviewedLocalityFeedUrls(targets,owners,feed,await response.text(),changedSeoRoutes))accepted.add(url);
   }
  }
+ const activityTargets=manual.trim()?[]:activityReleaseTargets(files);
+ if(activityTargets.length){
+  const owners=require('../data/sitemap-url-owners.json');
+  const feed='/sitemap-regional-guides.xml';
+  const regional=activityTargets.filter(route=>owners[route]===feed);
+  if(activityTargets.some(route=>![feed,'/sitemap-priority.xml'].includes(owners[route])))throw Error('Unexpected activity sitemap owner');
+  const response=await get(feed);
+  if(response.status!==200)throw Error('Activity sitemap HTTP '+response.status);
+  const xml=await response.text();
+  if(!/<urlset\b/i.test(xml))throw Error('Invalid activity sitemap');
+  const listed=[...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>new URL(m[1]).href);
+  if(new Set(listed).size!==listed.length||listed.some(url=>new URL(url).origin!=='https://jeongukdaeri.kr'))throw Error('Invalid activity sitemap URLs');
+  for(const route of regional){
+   const url=new URL(route,base).href;
+   if(!listed.includes(url))throw Error('Changed activity URL missing from sitemap: '+url);
+   accepted.add(url);
+  }
+ }
  const urls=targets.map(route=>new URL(route,'https://jeongukdaeri.kr').href);
  for(const url of urls){
   if(!accepted.has(url))throw Error('Changed URL not in verified published or curated sitemap: '+url);
@@ -1324,6 +1359,7 @@ async function main(){
    await page.body?.cancel();throw Error('Page is X-Robots-Tag noindex: '+url);
   }
   const html=await page.text();
+  for(const [marker,routes] of Object.entries(activityReleaseMarkers))if(activityTargets.includes(u.pathname)&&routes.includes(u.pathname)&&!html.includes('id="'+marker+'"'))throw Error('Updated activity guide not deployed: '+u.pathname);
   if(locationReferenceBatch.has(u.pathname))assertLocationReferenceBody(u.pathname,html,locationReferenceBatch.get(u.pathname));
   if(!manual.trim())assertReviewedLocalityBody(u.pathname,html,file=>{
    const revision=process.env.INDEXNOW_DEPLOY_SHA;
@@ -1347,4 +1383,4 @@ async function main(){
  console.log('Submission acknowledgement only; '+urls.length+' URLs sent in '+batches.length+' batches. Real crawler requests, URL indexing and ranking are unconfirmed.');
 }
 if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1});
-module.exports={editorialRecoveryTargets,locationReferenceTargets,assertLocationReferenceBody,priorityPaths,blogHashtagPaths,changedPaths,filesInRevision,verify,batchUrls,notificationRequest,manualEvidenceUrls,reviewedLocalityTargets,extendReviewedLocalities,reviewedLocalityFeedUrls,assertReviewedLocalityBody,sitemapWindow:{focusCount,sparseVillageAllowance,minimumCount,maximumCount,requiredPaths}};
+module.exports={activityReleaseTargets,editorialRecoveryTargets,locationReferenceTargets,assertLocationReferenceBody,priorityPaths,blogHashtagPaths,changedPaths,filesInRevision,verify,batchUrls,notificationRequest,manualEvidenceUrls,reviewedLocalityTargets,extendReviewedLocalities,reviewedLocalityFeedUrls,assertReviewedLocalityBody,sitemapWindow:{focusCount,sparseVillageAllowance,minimumCount,maximumCount,requiredPaths}};
