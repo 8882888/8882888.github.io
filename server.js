@@ -227,7 +227,7 @@ function resolveRegionalCardKeyword(query){
 
 
 const {localitySearchDescription,localityBookingDescription,bookingPlace,pickupAnswer,pickupAnswerId}=require('./lib/locality-source-evidence.cjs');
-const localityEvidenceGuide=require('./lib/locality-evidence-guide-20261127.cjs').create({rows:naverFocus2900,regions,servicePath,esc,historyFor:(r,kind)=>cachedRegionalRideLookups(r,kind).regionalBatchMatches,publishedPosts:publishedBlogPosts});
+const localityEvidenceGuide=require('./lib/locality-evidence-guide-20261127.cjs').create({rows:naverFocus2900,regions,servicePath,esc,historyFor:(r,kind)=>cachedRegionalRideLookups(r,kind).regionalBatchMatches,publicEvidenceFor:(r,kind)=>regionalPublicEvidence(r,kind,cachedRegionalRideLookups(r,kind).matches,regionalServiceEvidence(r,kind)),publishedPosts:publishedBlogPosts});
 const sitemapBookingPlaces=load('data/sitemap-owned-location-references.json');
 function naverFocus50Guide(r,kind){
  const info=focus50ByKey.get(kind+'|'+r.full_name);
