@@ -38,13 +38,14 @@ async function main(){
    window.smart24ObservedLcpMs=0;
    try{new PerformanceObserver(list=>{for(const e of list.getEntries())window.smart24ObservedLcpMs=e.startTime}).observe({type:'largest-contentful-paint',buffered:true});}catch(_){}
   });
-  let externalHistoryCalls=0;
-  page.on('request',r=>{if(r.url().includes('/rest/v1/ride_history?'))externalHistoryCalls++});
+  let externalHistoryCalls=0,publicHistoryCalls=0;
+  page.on('request',r=>{if(r.url().includes('/rest/v1/ride_history?'))externalHistoryCalls++;if(r.url().includes('/api/public-rides')&&r.method()==='GET')publicHistoryCalls++});
   const resp=await page.goto(BASE+'/?internal=1',{waitUntil:'domcontentloaded',timeout:45000});
   assert.equal(resp.status(),200,'mobile homepage status');
   await page.waitForLoadState('load',{timeout:30000});
   await page.waitForTimeout(700);
   assert.equal(externalHistoryCalls,0,'Offscreen Supabase ride-history request must not block initial mobile load');
+  assert.equal(publicHistoryCalls,0,'Public history should remain lazy before scroll');
   assert.equal(await page.locator('#ride-history-rows tr').count(),1,'History table should remain a single lightweight placeholder at first paint');
   assert.equal(await page.locator('form[action="/fare/"]').count(),1,'Do not duplicate departure/destination fare form');
   assert.equal(await page.locator('#homepage-fare-top input[name="from"]').count(),1,'Upfront fare estimate form missing');
@@ -68,7 +69,7 @@ async function main(){
   assert(count<=80,'Homepage must not create more than 80 history table rows: '+count);
   const status=await page.locator('#ride-search-status').textContent();
   assert(status.includes('검색 결과'),'History failed to load after scrolling: '+status);
-  console.log('SMART24_HOME_MOBILE PASS',JSON.stringify({...initial,renderedRideRows:count,historyRequestsAfterScroll:externalHistoryCalls}));
+  console.log('SMART24_HOME_MOBILE PASS',JSON.stringify({...initial,renderedRideRows:count,historyRequestsAfterScroll:publicHistoryCalls,externalHistoryCalls}));
   await context.close();
  }finally{await browser.close()}
 }
