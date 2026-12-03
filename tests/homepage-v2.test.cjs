@@ -165,6 +165,9 @@ test('approved Kakao consultation icon survives production visual policy without
 });
 
 test('homepage native one-tap telephone action is visible before scrolling and fixed on mobile',()=>{
+ const top=html.match(/<a class="header-call"[^>]*>[\s\S]*?<\/a>/)?.[0];
+ assert.ok(top&&top.includes('href="tel:18114294"')&&top.includes('누르면 전화 연결')&&top.includes('min-height:68px'));
+ assert.ok(html.indexOf(top)<html.indexOf('id="traffic-stats-panel"'));
  const direct=html.match(/<div id="homepage-direct-booking-20261203"[\s\S]*?<\/div>/)?.[0];
  assert.ok(direct&&direct.includes('href="tel:18114294"'));
  assert.ok(html.indexOf(direct)<html.indexOf('id="homepage-fare-form"'));
