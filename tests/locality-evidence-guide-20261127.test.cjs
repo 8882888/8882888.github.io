@@ -182,7 +182,7 @@ test('bulk remediation covers every one of the 858 duplicate pages with real arc
   if(reviewed){reviewedMatched++;if(!originals&&!records.length&&!curated)reviewedAdditional++;}
   counts.archiveLinks+=records.length;
   for(const record of records)assert(html.includes('/reviews/history/'+record.id+'/'));
-  if(!records.length)assert(html.includes('이 안내에 연결된 공개 완료 운행기록이 없습니다.'));
+  if(!records.length){assert(html.includes('이 안내에 표시할 공개 완료 운행기록은 현재 확인되지 않습니다.'));assert(html.includes('다른 지역의 운행을 이 지역의 실적으로 표시하지 않습니다.'));}
   assert.equal((html.match(/href="\/reviews\/history\/excel-\d+\/"/g)||[]).length,records.length);
  }
  assert.equal(counts.processed,858);
