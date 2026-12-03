@@ -2212,5 +2212,35 @@
     "pickup": "영덕읍 생활권과 강구항 주변 관광 차량의 인수 장소 및 출차 가능 시각을 확인합니다.",
     "handover": "동해안 자전거 종주 목적이라면 인증센터와 실제 차량 주차 장소를 따로 알려주세요.",
     "related": "/service/long-distance-taksong/"
+  },
+  {
+    "id": 212,
+    "region": "경기도 구리시",
+    "kind": "taksong",
+    "keyword": "구리탁송",
+    "topic": "갈매·인창 차량 인계",
+    "pickup": "갈매지구 공동주택과 인창동 상가에 있는 차량은 건물 출입구와 주차층 정보를 구분합니다.",
+    "handover": "도심 출차 시 방문등록과 주차권 정산 여부를 확인하고 타지역 수령지 주차 위치를 전달합니다.",
+    "related": "/service/long-distance-taksong/"
+  },
+  {
+    "id": 214,
+    "region": "경기도 군포시",
+    "kind": "taksong",
+    "keyword": "군포탁송",
+    "topic": "산본·금정 차량 인수",
+    "pickup": "산본신도시 주거단지와 금정역 주변 업무시설은 차량 인수 장소와 출차 절차가 서로 다릅니다.",
+    "handover": "방문차량 등록·차량 키 보관 위치, 목적지 수령 가능 시각을 확인한 뒤 운행을 협의합니다.",
+    "related": "/service/taksong/"
+  },
+  {
+    "id": 217,
+    "region": "경기도 가평군",
+    "kind": "taksong",
+    "keyword": "가평탁송",
+    "topic": "청평·설악 관광지 회수",
+    "pickup": "청평면과 설악면 관광 숙박시설 출발은 숙소 주차장인지 공용 주차장인지 구분해야 합니다.",
+    "handover": "차량 보관 장소와 체크아웃 시간·주차비를 확인하고 외곽 기사 복귀 여건을 먼저 상담합니다.",
+    "related": "/service/long-distance-taksong/"
   }
 ]
