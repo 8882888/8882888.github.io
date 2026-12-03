@@ -30,13 +30,21 @@ function htmlFacts(s){
  const paragraphs=tagText(main,'p').filter(Boolean);
  return {canonical,robots,title:tagText(s,'title')[0]||'',h1:tagText(main,'h1'),headings:headings.length,links:links.length,uniqueLinks:new Set(links).size,paragraphs:paragraphs.length,exactRepeatedParagraphs:paragraphs.length-new Set(paragraphs).size,visibleTextApproxChars:main.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().length,bodyHash:sha(main)};
 }
-async function probe(url,agent='browser'){
+async function probeOnce(url,agent='browser'){
  const start=Date.now();
  try{
   const r=await fetch(url,{redirect:'manual',signal:AbortSignal.timeout(15000),headers:{'User-Agent':ua[agent],'x-smart24-monitor':'github-health-probe','accept':'text/html,application/xml,text/plain,*/*'}});
   const s=await r.text(),ct=r.headers.get('content-type')||'';
   return {url,agent,status:r.status,ms:Date.now()-start,bytes:Buffer.byteLength(s),location:r.headers.get('location'),xRobots:r.headers.get('x-robots-tag'),contentType:ct,...(/html/i.test(ct)?htmlFacts(s):{}),...(/\/health$/.test(url)?{health:(()=>{try{const j=JSON.parse(s);return {release:j.release,nationalSeoRelease:j.nationalSeoRelease}}catch{return null}})()}:{}),...(/\/robots\.txt$/.test(url)?{robotsText:s.slice(0,3000)}:{}),...(/\/sitemap-priority\.xml$/.test(url)?{locs:[...s.matchAll(/<loc>([^<]+)<\/loc>/g)].map(x=>x[1])}: {})};
  }catch(e){return {url,agent,error:String(e),ms:Date.now()-start}}
+}
+// Preserve transient failures in the report; retry only network errors or 5xx/429 once.
+async function probe(url,agent='browser'){
+ const first=await probeOnce(url,agent);
+ if(!first.error&&first.status!==429&&!(first.status>=500))return first;
+ await new Promise(r=>setTimeout(r,900));
+ const second=await probeOnce(url,agent);
+ return {...second,firstAttempt:{status:first.status??null,error:first.error??null,ms:first.ms},attempts:2};
 }
 async function main(){
  const expected='sha256-'+sha(fs.readFileSync(require.resolve('../server.js')));
@@ -66,7 +74,7 @@ async function main(){
  }
  const comparison=[];
  for(const url of [origin+'/',origin+'/daeri/',origin+'/taksong/','https://kdaeri.co.kr/','https://k-daeri.com/'])comparison.push(await probe(url));
- const summary={scope:'Public read-only HTTP; simulated Yeti, never genuine Naver or actual index',expectedServerFingerprint:expected,liveServerFingerprint:health.health?.release||null,serverFingerprintMatch:health.health?.release===expected,nationalSeoFingerprintMatch:require('../lib/national-seo-release-proof.cjs').matches(expectedNationalSeo,health.health?.nationalSeoRelease),priority34:paths.length,focusMarkets:focusPaths.length,additionalRegionalURLs:addedPaths.length,nationalServiceURLs:nationalServices.length,totalAudited:rows.length,focusMarketMissingOwnership:focusMarkets.flatMap(p=>['daeri','taksong'].map(k=>'/'+k+'/'+p+'/')).filter(p=>!owners[p]),technicalIssues:rows.filter(x=>x.issues.length).length,naverIndexed:null,health,robots,priority:{status:priority.status,entries:priority.locs?.length||0},aliases,comparison};
+ const summary={scope:'Public read-only HTTP; simulated Yeti, never genuine Naver or actual index',expectedServerFingerprint:expected,liveServerFingerprint:health.health?.release||null,serverFingerprintMatch:health.health?.release===expected,nationalSeoFingerprintMatch:require('../lib/national-seo-release-proof.cjs').matches(expectedNationalSeo,health.health?.nationalSeoRelease),priority34:paths.length,focusMarkets:focusPaths.length,additionalRegionalURLs:addedPaths.length,nationalServiceURLs:nationalServices.length,totalAudited:rows.length,focusMarketMissingOwnership:focusMarkets.flatMap(p=>['daeri','taksong'].map(k=>'/'+k+'/'+p+'/')).filter(p=>!owners[p]),technicalIssues:rows.filter(x=>x.issues.length).length,transientRetries:rows.flatMap(x=>[x.browser,x.yeti]).filter(x=>x.attempts===2).length,naverIndexed:null,health,robots,priority:{status:priority.status,entries:priority.locs?.length||0},aliases,comparison};
  console.log('MIGRATION_SUMMARY '+JSON.stringify(summary));
  fs.writeFileSync('live-migration-priority34.json',JSON.stringify({summary,rows},null,2)+'\n');
 }

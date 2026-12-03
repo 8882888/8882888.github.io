@@ -3,6 +3,9 @@ on:
   pull_request:
     paths:
       - 'lib/homepage-v2.cjs'
+      - 'assets/homepage-service-layout.css'
+      - 'assets/kakao-consult-icon.svg'
+      - 'index.html'
       - 'lib/national-hub-v2.cjs'
       - 'lib/regional-answer-v2.cjs'
       - 'lib/priority-discovery-v2.cjs'
