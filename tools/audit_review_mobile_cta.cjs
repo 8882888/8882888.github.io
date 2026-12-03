@@ -13,9 +13,11 @@ async function checkRelease(){
  const d=await res.json();
  for(const [file,digest] of Object.entries(expected))assert.equal(d.deployment_hashes?.[file],digest,'Stale deployment: '+file);
 }
+async function callLinkCount(page){return page.locator('#regional-header-consult-20261203 a[href^="tel:"]').count();}
 async function run(){
  await checkRelease();
  const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+ let nightPass=0,viewportRoutePass=0,shortcutPass=0;
  try{
   const cases=[
    {route:'/taksong/busan/',service:'taksong',regional:true},
@@ -42,6 +44,7 @@ async function run(){
    },{capture:true,once:true}));
    await homeCall.tap();
    assert.equal(await homeCall.getAttribute('data-touch-received'),'yes');
+   viewportRoutePass++;
    console.log('HOME_CALL_PASS',width);
    for(const id of ['homepage-fare-top','nationwide-live-locality-20261107']){
     await page.locator('.home-task-links a[href="#'+id+'"]').tap();
@@ -50,6 +53,7 @@ async function run(){
      const rect=section.getBoundingClientRect();
      return location.hash==='#'+id && rect.top>=-1 && rect.top<innerHeight/2;
     },id,{timeout:5000});
+    shortcutPass++;
     console.log('HOME_SHORTCUT_PASS',width,id);
    }
    for(const item of cases){
@@ -100,9 +104,10 @@ async function run(){
     await fare.tap();
     await page.waitForURL(/\/fare\//,{timeout:15000});
     assert(page.url().includes('/fare/'),'fare tap did not navigate');
+    viewportRoutePass++;
     console.log('MOBILE_CTA_PASS',width,item.route,telHref,fareHref);
    }
-   if(width===390){
+   {
     const regions=[
      ['서울','seoul'],
      ['부산','busan'],
@@ -137,19 +142,24 @@ async function run(){
       console.log('NIGHT_CARD_LINKS',query,await destination.evaluateAll(links=>links.map(a=>a.getAttribute('href'))));
       await card.locator('a[href="'+route+'"]').first().tap({timeout:10000});
       await page.waitForURL(base+route);
+      assert.equal(await callLinkCount(page),1,query+' unique first-screen call');
       const call=page.locator('#regional-header-consult-20261203 a[href="tel:18114294"]');
       const box=await call.boundingBox();
-      assert(box && box.y>=0 && box.y+box.height<=844,query+' first-screen phone');
+      assert(box && box.y>=0 && box.y+box.height<=844 && box.height>=64 && box.width>=110,query+' visible first-screen phone');
       await call.evaluate(a=>a.addEventListener('click',e=>{e.preventDefault();a.dataset.nightTap='yes'},{once:true,capture:true}));
       await call.tap();
       assert.equal(await call.getAttribute('data-night-tap'),'yes');
-      console.log('NIGHT_JOURNEY_PASS',query,route);
+      nightPass++;
+      console.log('NIGHT_JOURNEY_PASS',query,route,width);
      }
     }
    }
    await context.close();
   }
  }finally{await browser.close()}
- console.log('PASS: 30 viewport-route mobile CTA checks. Native phone dialer/carrier connectivity not tested.');
+ assert.equal(viewportRoutePass,30,'All homepage and representative CTA viewport cases must complete');
+ assert.equal(shortcutPass,6,'All first-screen shortcut taps must complete');
+ assert.equal(nightPass,108,'All 18 regions × 2 intents × 3 mobile widths must complete');
+ console.log('PASS: '+viewportRoutePass+' viewport-route CTA checks, '+shortcutPass+' shortcuts, '+nightPass+' nighttime search-to-call journeys. Native phone dialer/carrier connectivity not tested.');
 }
 run().catch(e=>{console.error('MOBILE_CTA_FAIL',e.stack||e);process.exitCode=1});

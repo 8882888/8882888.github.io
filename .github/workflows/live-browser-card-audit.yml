@@ -20,6 +20,10 @@ on:
       - 'server.js'
       - 'assets/cycling-routes/*.svg'
       - '.github/workflows/live-browser-card-audit.yml'
+  workflow_run:
+    workflows: [Deploy to Cloudtype]
+    types: [completed]
+    branches: [main]
   schedule:
     - cron: '15 21 * * *' # 06:15 Asia/Seoul daily live browser smoke + 100 mobile checks
   workflow_dispatch:
@@ -27,11 +31,14 @@ permissions:
   contents: read
 jobs:
   browser:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     # Playwright 1.56.1 has no Ubuntu 26.04 Chromium build; pin supported runner.
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -87,6 +94,7 @@ jobs:
         run: |
           node --check tools/audit_live_browser_cards.cjs
           node --check tools/audit_mobile_100.cjs
+          node --check tools/audit_review_mobile_cta.cjs
       - name: Install isolated browser test tooling
         run: |
           mkdir -p /tmp/smart24-browser-tooling
