@@ -3298,6 +3298,19 @@ function applySeo(html,route){
    description:rule.description||'스마트24 대리운전·자동차탁송 안내',
    isPartOf:{'@type':'WebSite',name:SITE_NAME,url:host+'/','@id':host+'/#website'}
   };
+  // The two national canonical hubs describe distinct services, not local
+  // branches, prices, reviews or guaranteed dispatch. Keep one page entity.
+  if(route==='/daeri/'||route==='/taksong/'){
+   const isT=route==='/taksong/',label=isT?'전국 자동차탁송':'전국 대리운전',url=host+route;
+   schema.about={'@type':'Service','@id':url+'#service',url,name:label,
+    serviceType:isT?'자동차탁송':'대리운전',
+    description:isT?'고객 차량만 출발지에서 인수하여 지정 목적지로 이동하고 인계하는 서비스.':'고객이 동승한 차량을 기사가 대신 운전하여 목적지로 이동하는 서비스.',
+    areaServed:{'@type':'Country',name:'대한민국'},
+    provider:{'@type':'LocalBusiness','@id':host+'/#organization',name:SITE_NAME,url:host+'/',telephone:PHONE}};
+   if(!html.includes('"@type":"BreadcrumbList"'))schema.breadcrumb={'@type':'BreadcrumbList','@id':url+'#breadcrumb',itemListElement:[
+    {'@type':'ListItem',position:1,name:'홈',item:host+'/'},
+    {'@type':'ListItem',position:2,name:label,item:url}]};
+  }
   const safe=JSON.stringify(schema).replace(/</g,'\u005c\u0075'+'003c');
   html=html.replace('</head>','<script type="application/ld+json">'+safe+'</script></head>');
  }
