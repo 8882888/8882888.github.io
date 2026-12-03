@@ -17,7 +17,7 @@ test('keep working forms, both service choices and full evidence discovery',()=>
  for(const s of ['action="/fare/"','action="/region/"','name="from"','name="to"','name="service"','value="daeri"','value="taksong"','smart24_explicit_quote_submit','/reviews/history/','/reviews/verified/','/route-taksong/centers/'])assert.ok(html.includes(s),s);
  assert.doesNotMatch(html,/1670-3385|U전국서비스/);
  const images=[...html.matchAll(/<img\b[^>]*\bsrc="([^"]+)"/g)].map(m=>m[1]);
- assert.deepEqual(images,['/assets/seoraksan-taksong-fares.svg','/assets/jirisan-taksong-fares.svg','/assets/cycling-routes/nationwide-taksong.svg']);
+ assert.deepEqual(images,['/assets/kakao-consult-icon.svg','/assets/seoraksan-taksong-fares.svg','/assets/jirisan-taksong-fares.svg','/assets/cycling-routes/nationwide-taksong.svg']);
  for(const s of ['id="mobile-direct-image-priority"','mobile-direct-image-priority-20261102','class="mobile-consult-actions"','id="ride-history"','id="ride-history-rows"','/api/public-rides','IntersectionObserver','slice(0,80)','id="contact"','https://open.kakao.com/'])assert.ok(html.includes(s),s);
  assert.ok(!html.includes('/rest/v1/ride_history?'),'compact history only reads the privacy-filtered server endpoint');
 });
@@ -62,7 +62,7 @@ test('production national SEO release fingerprint includes compact homepage sour
   const files=[...fixed,...Array.from({length:17},(_,i)=>'data/legal-regions/'+String(i+1).padStart(2,'0')+'.json'),'data/naver-regional-focus-fixture.json'];
   for(const file of files){const target=path.join(root,file);fs.mkdirSync(path.dirname(target),{recursive:true});fs.writeFileSync(target,'fixture');}
   const before=seoRelease(root);
-  for(const file of ["index.html","lib/homepage-v2.cjs","lib/national-hub-v2.cjs","lib/priority-discovery-v2.cjs","lib/regional-answer-v2.cjs"]){assert.ok(fixed.includes(file),file);const target=path.join(root,file);fs.writeFileSync(target,'updated');assert.notEqual(seoRelease(root).revision,before.revision,file);fs.writeFileSync(target,'fixture');assert.equal(seoRelease(root).revision,before.revision);}
+  for(const file of ["index.html","lib/homepage-v2.cjs","assets/homepage-service-layout.css","assets/kakao-consult-icon.svg","lib/national-hub-v2.cjs","lib/priority-discovery-v2.cjs","lib/regional-answer-v2.cjs"]){assert.ok(fixed.includes(file),file);const target=path.join(root,file);fs.writeFileSync(target,'updated');assert.notEqual(seoRelease(root).revision,before.revision,file);fs.writeFileSync(target,'fixture');assert.equal(seoRelease(root).revision,before.revision);}
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
 
@@ -140,4 +140,17 @@ test('compact homepage satisfies live mobile fare and four-field privacy contrac
 test('fare details and completed-record links preserve source content when redundant inline decoration is removed',()=>{
  const strip=s=>s.replace(/ style="[^"]*"/g,'');
  for(const pattern of [/<div class="fare-above-photos" id="top-fare-calculator">[\s\S]*?<\/section>\s*<\/div>/,/<section id="real-completed-service-hubs-202611"[\s\S]*?<\/section>/]){assert.ok(original.match(pattern));assert.ok(html.match(pattern));assert.equal(strip(html.match(pattern)[0]),strip(original.match(pattern)[0]));}
+});
+
+
+test('homepage uses requested phone click wording and a visual Kakao button without changing the contact or traffic ids',()=>{
+ assert.ok(html.includes('전화클릭 <strong id="phone-click-number"'));
+ assert.ok(!html.includes('전화버튼 클릭 <strong id="phone-click-number"'));
+ const kakao=html.match(/<a[^>]*class="header-kakao-button"[^>]*>[\s\S]*?<\/a>/)?.[0]||'';
+ assert.ok(kakao.includes('href="https://open.kakao.com/o/sGV88r7h"'));
+ assert.ok(kakao.includes('src="/assets/kakao-consult-icon.svg"'));
+ assert.ok(kakao.includes('카카오톡 상담 바로가기'));
+ assert.ok(html.includes('08:00~20:00')&&html.includes('010-3471-7001'));
+ assert.ok(html.includes('href="/assets/homepage-service-layout.css?v=20261203"'));
+ assert.ok(html.includes('class="home-service-group"'));
 });
