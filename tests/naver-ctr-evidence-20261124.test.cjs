@@ -107,3 +107,16 @@ test('Nov 25 owner supplied diagnosis is separate from TOP table and crawl graph
  assert.equal(s.priorityReview.paths[0],g.path);
  assert.equal(s.priorityReview.technicalCrawlabilityIsNotOfficialIndexing,true);
 });
+
+
+test('December 2 Search Advisor owner report retains independent reporting dates and does not invent crawl/index URLs',()=>{
+ const s=JSON.parse(read('data/naver-search-advisor-baseline-20261202.json'));
+ assert.equal(s.updatedAt,'2026-12-02');assert.equal(s.diagnosis.updatedAt,'2026-12-01');assert.equal(s.crawl.updatedAt,'2026-12-03');
+ assert.deepEqual([s.siteMetrics.clicksRawLabel,s.siteMetrics.impressionsRawLabel,s.siteMetrics.displayedAverageCtrPercent],['1.4백','9.1천',1.5]);
+ assert.deepEqual([s.diagnosis.indexed,s.diagnosis.collectionLimited,s.diagnosis.excluded,s.diagnosis.seoIssues],[14,0,0,0]);
+ assert.equal(s.diagnosis.indexedUrls,null);for(const k of ['completed','limited','downloadSize','downloadTime'])assert.equal(s.crawl[k],null);
+ assert.equal(s.topDocuments.length,10);assert.equal(s.topQueries.length,10);
+ const g=s.topDocuments.find(p=>p.path==='/daeri/gangwon/gangreung-si/');assert.deepEqual([g.clicks,g.impressions,g.ctrPercent],[6,2265,0.3]);
+ assert.deepEqual(s.topQueries.find(q=>q.query==='설악산탁송'),{query:'설악산탁송',clicks:22,impressions:53,ctrPercent:41.5});
+ assert.equal(s.priorityReview.technicalCrawlabilityIsNotOfficialIndexing,true);assert.equal(s.priorityReview.preserveHighPerformingMountainRoutes,true);
+});
