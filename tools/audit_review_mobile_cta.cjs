@@ -93,6 +93,30 @@ async function run(){
     assert(page.url().includes('/fare/'),'fare tap did not navigate');
     console.log('MOBILE_CTA_PASS',width,item.route,telHref,fareHref);
    }
+   if(width===390){
+    for(const [place,route] of [['강릉','/daeri/gangwon/gangreung-si/'],['울산','/daeri/ulsan/'],['경남','/daeri/gyeongnam/']]){
+     for(const intent of ['야간','심야']){
+      const query=place+' '+intent+' 대리운전';
+      await page.goto(base+'/',{waitUntil:'domcontentloaded'});
+      const form=page.locator('form[data-card-preview-form]').first();
+      await form.locator('input[name="q"]').fill(query);
+      await form.locator('button[type="submit"]').tap();
+      const card=page.locator('[data-card-preview-output] .smart24-card-panel').first();
+      const destination=card.locator('a').filter({visible:true});
+      await card.waitFor();
+      console.log('NIGHT_CARD_LINKS',query,await destination.evaluateAll(links=>links.map(a=>a.getAttribute('href'))));
+      await card.locator('a[href="'+route+'"]').first().tap({timeout:10000});
+      await page.waitForURL(base+route);
+      const call=page.locator('#regional-header-consult-20261203 a[href="tel:18114294"]');
+      const box=await call.boundingBox();
+      assert(box && box.y>=0 && box.y+box.height<=844,query+' first-screen phone');
+      await call.evaluate(a=>a.addEventListener('click',e=>{e.preventDefault();a.dataset.nightTap='yes'},{once:true,capture:true}));
+      await call.tap();
+      assert.equal(await call.getAttribute('data-night-tap'),'yes');
+      console.log('NIGHT_JOURNEY_PASS',query,route);
+     }
+    }
+   }
    await context.close();
   }
  }finally{await browser.close()}
