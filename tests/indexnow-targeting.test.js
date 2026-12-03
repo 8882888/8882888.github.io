@@ -235,9 +235,9 @@ console.log('PASS: published bookingBody changes and explicit evidence sitemap U
 
 const {reviewedLocalityTargets,extendReviewedLocalities,reviewedLocalityFeedUrls,assertReviewedLocalityBody}=require('../scripts/indexnow-notify');
 const approvedLocalMap=extendReviewedLocalities(new Map(),owners);
-assert.equal(approvedLocalMap.size,214);
-assert.equal(new Set(reviewedLocalityTargets.map(x=>x[0])).size,214,'unique reviewed identities');
-assert.equal(new Set(reviewedLocalityTargets.map(x=>x[1])).size,214,'unique reviewed canonical URLs');
+assert.equal(approvedLocalMap.size,221);
+assert.equal(new Set(reviewedLocalityTargets.map(x=>x[0])).size,221,'unique reviewed identities');
+assert.equal(new Set(reviewedLocalityTargets.map(x=>x[1])).size,221,'unique reviewed canonical URLs');
 const dec2File='data/naver-regional-focus-fourteenth-daeri-100.json';
 const dec2Current=require('../'+dec2File);
 const dec2ChangedIds=new Set([1474,1475,1483,1488,1489]);
@@ -285,14 +285,14 @@ for(let offset=0;offset<reviewedLocalityTargets.length;offset+=10){
  assert.deepEqual(changedPaths(Object.keys(localityNew),'',{...localityOptions,previousDocuments:earlier}).sort(),group.map(x=>x[1]).sort());
 }
 assert.deepEqual(changedPaths(Object.keys(localityNew),'',{...localityOptions,previousDocuments:localityNew}),[]);
-for(const feed of ['/sitemap-daeri.xml','/sitemap-taksong.xml','/sitemap-localities-district.xml','/sitemap-localities-city.xml','/sitemap-verified-regions.xml','/sitemap-locality-evidence.xml']){
+for(const feed of ['/sitemap-daeri.xml','/sitemap-taksong.xml','/sitemap-localities-district.xml','/sitemap-localities-city.xml','/sitemap-localities-county.xml','/sitemap-chungnam-port-guides.xml','/sitemap-verified-regions.xml','/sitemap-locality-evidence.xml']){
  const expected=four.filter(route=>owners[route]===feed).map(route=>'https://jeongukdaeri.kr'+route);
  const xml='<urlset>'+expected.map(url=>'<url><loc>'+url+'</loc></url>').join('')+'</urlset>';
  assert.deepEqual(reviewedLocalityFeedUrls([...four,'/taksong/busan/haeundae-gu/seokdae-dong/'],owners,feed,xml),expected);
  assert.throws(()=>reviewedLocalityFeedUrls(four,owners,feed,'<urlset/>'),/missing from live sitemap/);
  assert.throws(()=>reviewedLocalityFeedUrls(four,owners,feed,xml.replace('</urlset>','<url><loc>'+expected[0]+'</loc></url></urlset>')),/duplicate/);
 }
-console.log('PASS: 214 individually reviewed non-priority locality mappings, bounded per revision, unchanged and off-sitemap candidates excluded, current booking body verified');
+console.log('PASS: 221 individually reviewed non-priority locality mappings, bounded per revision, unchanged and off-sitemap candidates excluded, current booking body verified');
 
 // Revision 110: exactly three changed booking bodies; unchanged siblings excluded.
 const revision110File='data/naver-regional-focus-next-50.json';
@@ -984,4 +984,24 @@ assert.deepEqual(changedPaths(revision121Files,'',{previousDocuments:revision121
  assert.throws(()=>editorialRecoveryTargets(manifest,f=>docs[f],owners),/unchanged, missing or stale/);
  assert.throws(()=>editorialRecoveryTargets(manifest,load,{...owners,[entries[4][1]]:'/sitemap-priority.xml'}),/unique reviewed sitemap owner/);
  console.log('PASS: six exact reviewed transfer routes and bounded city-sitemap recovery');
+}
+
+{
+ const entries=[["taksong|강원특별자치도 화천군","/taksong/gangwon/hwacheon-gun/","data/naver-regional-focus-fifth-taksong-50.json",221,"/sitemap-localities-county.xml"],["taksong|경상북도 칠곡군","/taksong/gyeongbuk/chilgok-gun/","data/naver-regional-focus-fifth-taksong-50.json",241,"/sitemap-localities-county.xml"],["taksong|광주광역시 광산구 수완동","/taksong/gwangju/gwangsan-gu/suwan-dong/","data/naver-regional-focus-seventh-100.json",420,"/sitemap-taksong.xml"],["taksong|충청남도 논산시","/taksong/chungnam/nonsan-si/","data/naver-regional-focus-fourth-50.json",161,"/sitemap-chungnam-port-guides.xml"],["taksong|충청남도 홍성군","/taksong/chungnam/hongseong-gun/","data/naver-regional-focus-fourth-50.json",163,"/sitemap-chungnam-port-guides.xml"],["taksong|충청남도 예산군","/taksong/chungnam/yesan-gun/","data/naver-regional-focus-fourth-50.json",164,"/sitemap-chungnam-port-guides.xml"],["taksong|충청남도 금산군","/taksong/chungnam/geumsan-gun/","data/naver-regional-focus-fifth-taksong-50.json",228,"/sitemap-chungnam-port-guides.xml"]];
+ const files=[...new Set(entries.map(e=>e[2]))];
+ const docs=Object.fromEntries(files.map(f=>[f,require('../'+f)]));
+ const keys=new Set(entries.map(e=>e[0]));
+ const before=Object.fromEntries(files.map(f=>[f,{...docs[f],priority:docs[f].priority.map(row=>keys.has(row.kind+'|'+row.region)?{...row,bookingBody:{...row.bookingBody,pickup:'prior guide'}}:row)}]));
+ const map=extendReviewedLocalities(new Map(),owners);
+ assert.deepEqual(changedPaths(files,'',{previousDocuments:before,currentDocuments:docs,priorityHrefMap:map}).sort(),entries.map(e=>e[1]).sort());
+ assert.deepEqual(changedPaths(files,'',{previousDocuments:docs,currentDocuments:docs,priorityHrefMap:map}),[]);
+ const {editorialRecoveryTargets}=require('../scripts/indexnow-notify');
+ for(const [revision,group] of [['6c25e6fbb269cb3aff465e51143094721dd8b4f2',entries.slice(0,3)],['cd38e892d7d24d8dae10e893119f6f9279ad0324',entries.slice(3)]]){
+  const manifest={sourceRevision:revision,identities:group.map(e=>e[0])};
+  const load=(file,side)=>side==='before'?before[file]:docs[file];
+  assert.deepEqual([...editorialRecoveryTargets(manifest,load,owners).keys()],group.map(e=>e[1]));
+  assert.throws(()=>editorialRecoveryTargets(manifest,f=>docs[f],owners),/unchanged, missing or stale/);
+  assert.throws(()=>editorialRecoveryTargets(manifest,load,{...owners,[group[0][1]]:'/sitemap-priority.xml'}),/unique reviewed sitemap owner/);
+ }
+ console.log('PASS: seven exact county, Gwangju and Chungnam transfer URL mappings and bounded recovery');
 }

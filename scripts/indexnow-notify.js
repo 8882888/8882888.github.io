@@ -821,7 +821,14 @@ const reviewedLocalityTargets=Object.freeze([
   ["taksong|경상북도 영천시","/taksong/gyeongbuk/yeongcheon-si/","data/naver-regional-focus-fourth-50.json",178,"/sitemap-localities-city.xml"],
   ["taksong|경상북도 영덕군","/taksong/gyeongbuk/yeongdeok-gun/","data/naver-regional-focus-fifth-taksong-50.json",244,"/sitemap-verified-regions.xml"],
   ["taksong|경상북도 영주시","/taksong/gyeongbuk/yeongju-si/","data/naver-regional-focus-fourth-50.json",177,"/sitemap-localities-city.xml"],
-  ["taksong|경기도 안산시","/taksong/gyeonggi/ansan-si/","data/naver-regional-focus-third-50.json",110,"/sitemap-verified-regions.xml"]
+  ["taksong|경기도 안산시","/taksong/gyeonggi/ansan-si/","data/naver-regional-focus-third-50.json",110,"/sitemap-verified-regions.xml"],
+  ["taksong|강원특별자치도 화천군","/taksong/gangwon/hwacheon-gun/","data/naver-regional-focus-fifth-taksong-50.json",221,"/sitemap-localities-county.xml"],
+  ["taksong|경상북도 칠곡군","/taksong/gyeongbuk/chilgok-gun/","data/naver-regional-focus-fifth-taksong-50.json",241,"/sitemap-localities-county.xml"],
+  ["taksong|광주광역시 광산구 수완동","/taksong/gwangju/gwangsan-gu/suwan-dong/","data/naver-regional-focus-seventh-100.json",420,"/sitemap-taksong.xml"],
+  ["taksong|충청남도 논산시","/taksong/chungnam/nonsan-si/","data/naver-regional-focus-fourth-50.json",161,"/sitemap-chungnam-port-guides.xml"],
+  ["taksong|충청남도 홍성군","/taksong/chungnam/hongseong-gun/","data/naver-regional-focus-fourth-50.json",163,"/sitemap-chungnam-port-guides.xml"],
+  ["taksong|충청남도 예산군","/taksong/chungnam/yesan-gun/","data/naver-regional-focus-fourth-50.json",164,"/sitemap-chungnam-port-guides.xml"],
+  ["taksong|충청남도 금산군","/taksong/chungnam/geumsan-gun/","data/naver-regional-focus-fifth-taksong-50.json",228,"/sitemap-chungnam-port-guides.xml"]
 ]);
 function extendReviewedLocalities(map,owners){
  for(const [identity,route,,,owner] of reviewedLocalityTargets){
@@ -835,7 +842,7 @@ function reviewedLocalityFeedUrls(targets,owners,feed,xml,changedSeoRoutes=[]){
  const reviewedRoutes=new Set([...reviewedLocalityTargets.map(([,route])=>route),...changedSeoRoutes]);
  const selected=targets.filter(route=>reviewedRoutes.has(route)&&owners[route]===feed);
  if(!selected.length)return [];
- if(!['/sitemap-daeri.xml','/sitemap-taksong.xml','/sitemap-localities-district.xml','/sitemap-localities-city.xml','/sitemap-verified-regions.xml','/sitemap-locality-evidence.xml'].includes(feed)||!/<urlset\b/i.test(xml))throw Error('Invalid reviewed locality sitemap');
+ if(!['/sitemap-daeri.xml','/sitemap-taksong.xml','/sitemap-localities-district.xml','/sitemap-localities-city.xml','/sitemap-localities-county.xml','/sitemap-chungnam-port-guides.xml','/sitemap-verified-regions.xml','/sitemap-locality-evidence.xml'].includes(feed)||!/<urlset\b/i.test(xml))throw Error('Invalid reviewed locality sitemap');
  const urls=[...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>new URL(m[1]).href);
  if(new Set(urls).size!==urls.length||urls.some(url=>{const u=new URL(url);return u.origin!=='https://jeongukdaeri.kr'||u.search||u.hash;}))throw Error('Invalid or duplicate reviewed locality sitemap URL');
  return selected.map(route=>{
@@ -979,7 +986,7 @@ function editorialRecoveryTargets(manifest,load,owners){
   const target=reviewedLocalityTargets.find(x=>x[0]===identity);
   if(!target)throw Error('Editorial recovery identity not individually reviewed: '+identity);
   const [,route,file,id,owner]=target;
-  if(!['/sitemap-priority.xml',...['/sitemap-daeri.xml','/sitemap-taksong.xml','/sitemap-localities-district.xml','/sitemap-localities-city.xml','/sitemap-verified-regions.xml','/sitemap-locality-evidence.xml']].includes(owner)||owners[route]!==owner||targets.has(route))throw Error('Editorial recovery requires unique reviewed sitemap owner: '+route);
+  if(!['/sitemap-priority.xml',...['/sitemap-daeri.xml','/sitemap-taksong.xml','/sitemap-localities-district.xml','/sitemap-localities-city.xml','/sitemap-localities-county.xml','/sitemap-chungnam-port-guides.xml','/sitemap-verified-regions.xml','/sitemap-locality-evidence.xml']].includes(owner)||owners[route]!==owner||targets.has(route))throw Error('Editorial recovery requires unique reviewed sitemap owner: '+route);
   const row=side=>load(file,side).priority.find(x=>x.id===id&&x.kind+'|'+x.region===identity);
   const before=row('before'),after=row('after'),current=row('current');
   if(!before||!after?.bookingBody?.pickup||!after.bookingBody.handover||body(before)===body(after)||body(current)!==body(after))throw Error('Editorial recovery source unchanged, missing or stale: '+identity);
@@ -1283,7 +1290,7 @@ async function main(){
   const owners=require('../data/sitemap-url-owners.json');
   const changedSeoRoutes=files.includes('data/seo-pages.json')?changedPaths(['data/seo-pages.json'],''):[];
   const reviewedRoutes=new Set([...reviewedLocalityTargets.map(([,route])=>route),...changedSeoRoutes]);
-  for(const feed of ['/sitemap-daeri.xml','/sitemap-taksong.xml','/sitemap-localities-district.xml','/sitemap-localities-city.xml','/sitemap-verified-regions.xml','/sitemap-locality-evidence.xml']){
+  for(const feed of ['/sitemap-daeri.xml','/sitemap-taksong.xml','/sitemap-localities-district.xml','/sitemap-localities-city.xml','/sitemap-localities-county.xml','/sitemap-chungnam-port-guides.xml','/sitemap-verified-regions.xml','/sitemap-locality-evidence.xml']){
    if(!targets.some(route=>reviewedRoutes.has(route)&&owners[route]===feed))continue;
    const response=await get(feed);
    if(response.status!==200)throw Error('Reviewed locality sitemap HTTP '+response.status);
