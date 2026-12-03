@@ -8,7 +8,7 @@ const base='http://127.0.0.1:39876';
  for(const width of [320,360,390,430,600,1280]){
   const page=await browser.newPage({viewport:{width,height:844}});
   let historyCalls=0;
-  await page.route('**/api/public-rides',route=>{historyCalls++;const today=new Date().toISOString().slice(0,10);return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(Array.from({length:90},(_,i)=>({date:today,departure:'테스트 출발 '+i,destination:'테스트 도착',fare:'10,000원'})).concat([{date:today,departure:'010-1234-5678',destination:'비공개 검증',fare:'10,000원'}]))});});
+  await page.route('**/api/public-rides',route=>{historyCalls++;const today=new Date().toISOString().slice(0,10);return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(Array.from({length:90},(_,i)=>({date:today,departure:'테스트 출발 '+i,destination:'테스트 도착',fare:'10,000원'})).concat([{date:today,departure:'010-1234-5678',destination:'비공개 검증',fare:'10,000원'},{date:today,departure:'누락 요금 검증',destination:'테스트 도착',fare:''}]))});});
   const response=await page.goto(base+'/',{waitUntil:'domcontentloaded'});
   assert.equal(response.status(),200);
   assert.equal(await page.locator('h1').count(),1);
@@ -30,6 +30,8 @@ const base='http://127.0.0.1:39876';
   assert.equal(historyCalls,1);
   assert.equal(await page.locator('#ride-history-rows tr').count(),80);
   assert.ok(!(await page.locator('#ride-history-rows').textContent()).includes('010-1234-5678'));
+  await page.locator('#ride-search').fill('누락 요금 검증');
+  assert.ok((await page.locator('#ride-history-rows').textContent()).includes('공개 가능한 완료 운행 기록이 없습니다.'));
   await page.locator('#ride-search').fill('테스트 출발 89');
   assert.equal(await page.locator('#ride-history-rows tr').count(),1);
   assert.ok((await page.locator('#ride-history-rows').textContent()).includes('테스트 출발 89'));

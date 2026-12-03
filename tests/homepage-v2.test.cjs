@@ -129,3 +129,9 @@ test('existing professional driver and business entry remain visible and priorit
 
 
 test('mobile consultation links retain at least 48px height and 112px width',()=>{assert.match(html,/\.mobile-consult-actions a\{[^}]*min-height:48px;min-width:112px/);});
+
+
+test('compact homepage satisfies live mobile fare and four-field privacy contracts',()=>{
+ for(const marker of ['id="homepage-mobile-first-20261107"','id="homepage-primary-services-20261106"','action="/fare/" method="get" id="homepage-fare-form"','<option value="taksong">탁송</option>','<option value="daeri">대리운전</option>','v.length===4','v.every(x=>String(x??\'\').trim())','allowed.map(k=>r[k])','phonePattern.test','rrnPattern.test'])assert.ok(html.includes(marker),marker);
+ assert.ok(html.indexOf('id="homepage-fare-top"')<html.indexOf('id="homepage-primary-services-20261106"'));
+});
