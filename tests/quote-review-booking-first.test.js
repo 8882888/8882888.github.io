@@ -35,7 +35,8 @@ for(const item of ['id="service"','id="from"','id="to"','id="submit"','id="resul
 assert(server.includes('aria-label="실제 완료 운행후기 검색"'),'Review search needs accessible form');
 assert(server.includes('type="search" maxlength="40" autocomplete="off"'),'Native mobile review search');
 assert(server.includes('id="priority-locality-customer-checklist-20261105"'),'Regional checklist');
-assert(server.includes('mobileReviewBookingBar(kind,name)'),'Mobile regional booking');
+assert(server.includes('<nav class="regional-mobile-consult"'), 'Regional pages need the mobile consultation bar');
+assert(!server.includes('mobileReviewBookingBar(kind,name)'), 'Regional pages must not mount a second fixed booking bar');
 assert(corporate.includes('id="corporate-first-action-20261105"'),'Corporate contract CTA');
 assert(corporate.includes('후불 정산은 자동 승인되는 상품이 아닙니다'),'Conditional credit reminder');
 console.log('PASS: quote is first, preset fields preserved, review search and contact in one journey');
