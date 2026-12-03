@@ -837,7 +837,12 @@ const reviewedLocalityTargets=Object.freeze([
   ["daeri|경상남도 하동군 하동읍","/daeri/gyeongnam/hadong-gun/hadong-eup/","data/naver-regional-focus-eighteenth-daeri-100.json",2245,"/sitemap-locality-evidence.xml"],
   ["taksong|전라남도 곡성군 곡성읍","/taksong/jeonnam/gokseong-gun/gokseong-eup/","data/naver-regional-focus-eighteenth-taksong-100.json",2140,"/sitemap-taksong.xml"],
   ["taksong|전라남도 고흥군 고흥읍","/taksong/jeonnam/goheung-gun/goheung-eup/","data/naver-regional-focus-eighteenth-taksong-100.json",2141,"/sitemap-taksong.xml"],
-  ["taksong|경상남도 하동군 하동읍","/taksong/gyeongnam/hadong-gun/hadong-eup/","data/naver-regional-focus-eighteenth-taksong-100.json",2145,"/sitemap-locality-evidence.xml"]
+  ["taksong|경상남도 하동군 하동읍","/taksong/gyeongnam/hadong-gun/hadong-eup/","data/naver-regional-focus-eighteenth-taksong-100.json",2145,"/sitemap-locality-evidence.xml"],
+  ["daeri|울산광역시 동구 방어동","/daeri/ulsan/dong-gu/bangeo-dong/","data/naver-regional-focus-fifteenth-daeri-100.json",1645,"/sitemap-daeri.xml"],
+  ["taksong|울산광역시 동구 방어동","/taksong/ulsan/dong-gu/bangeo-dong/","data/naver-regional-focus-fifteenth-taksong-100.json",1545,"/sitemap-taksong.xml"],
+  ["daeri|울산광역시 북구 염포동","/daeri/ulsan/buk-gu/yeompo-dong/","data/naver-regional-focus-nineteenth-daeri-100.json",2441,"/sitemap-daeri.xml"],
+  ["daeri|경상남도 김해시 내동","/daeri/gyeongnam/gimhae-si/nae-dong/","data/naver-regional-focus-fifteenth-daeri-100.json",1695,"/sitemap-daeri.xml"],
+  ["taksong|경상남도 김해시 내동","/taksong/gyeongnam/gimhae-si/nae-dong/","data/naver-regional-focus-fifteenth-taksong-100.json",1595,"/sitemap-taksong.xml"]
 ]);
 function extendReviewedLocalities(map,owners){
  for(const [identity,route,,,owner] of reviewedLocalityTargets){
