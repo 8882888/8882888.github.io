@@ -106,7 +106,7 @@ check('45 Completed rides explicitly separated from Naver posts',async()=>{const
 check('46 Naver blog archive directory works',async()=>{const r=await page('/blog/');assert.equal(r.res.status,200);has(r.body,'네이버 블로그')});
 check('47 Taksong historical reviews filter works',async()=>{const r=await page('/reviews/history/?kind=taksong');assert.equal(r.res.status,200);has(r.body,'자동차탁송')});
 check('48 Daeri historical reviews filter works',async()=>{const r=await page('/reviews/history/?kind=daeri');assert.equal(r.res.status,200);has(r.body,'대리운전')});
-check('49 Homepage counters labelled, not called search impressions',async()=>{const h=await home();hasAll(h,['오늘 접속기록','누적 접속기록','전화버튼 클릭','네이버 검색'])});
+check('49 Homepage counters labelled, not called search impressions',async()=>{const h=await home();hasAll(h,['오늘 접속기록','누적 접속기록','전화클릭','네이버 검색','id="phone-click-number"','id="traffic-call-trigger"']);assert.match(h,/전화클릭\s*<strong id="phone-click-number"/);assert.ok(!h.includes('전화버튼 클릭 <strong id="phone-click-number"'))});
 check('50 Public rides API excludes precise departure times',async()=>{const data=await json('/api/public-rides');assert.ok(Array.isArray(data));assert.ok(data.every(r=>!('time' in r)&&!('departure_time' in r)))});
 async function main(){
  assert.equal(checks.length,50,'Exactly 50 independent checks');
