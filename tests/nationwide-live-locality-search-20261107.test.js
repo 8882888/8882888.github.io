@@ -65,3 +65,17 @@ assert(match,'Live client script missing');
 assert.doesNotThrow(()=>new Function(match[1]),'Live search JavaScript syntax invalid');
 assert.equal(JSON.parse(read('data/ride-history.json')).length,2591,'Verified ride history must be preserved');
 console.log('PASS 17-province live locality search, 20562 actual places, ambiguity safeguards, mobile quote/phone');
+
+const provinceAliases=['서울','부산','대구','인천','광주광역시','대전','울산','세종','경기','강원','충북','충남','전북','전남','경북','경남','제주'];
+let checked=0;
+for(const p of provinceAliases)for(const category of ['리조트','호텔','모텔','골프장'])for(const [suffix,kind] of [['심야대리운전','daeri'],['장거리자동차탁송','taksong']]){
+ const x=explorer.resolvePlaceCategory(p+category+suffix);
+ assert.ok(x,p+category+suffix);assert.equal(x.kind,kind);assert.equal(x.canonical,x.url);assert.equal(x.category,category);checked++;
+}
+assert.equal(checked,136);
+for(const q of ['중구호텔대리운전','광주모텔탁송','없는지명리조트탁송','호텔예약'])assert.equal(explorer.resolvePlaceCategory(q),null,q);
+const keywordExpansion=require('../lib/keyword-card-expansion');
+for(const q of ['호텔대리운전','전국모텔심야대리운전','리조트장거리탁송','전국골프장자동차탁송']){
+ const x=keywordExpansion.resolve(q);assert.ok(x,q);assert.ok(/\/activities\/(stay|golf)\/$/.test(x.url));assert.ok(keywordExpansion.svg(x.slug));
+}
+console.log('PASS 136 province/category/service combinations plus generic accommodation and golf routes');
