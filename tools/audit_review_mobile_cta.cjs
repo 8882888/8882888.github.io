@@ -29,7 +29,8 @@ async function run(){
    for(const item of cases){
     const resp=await page.goto(base+item.route,{waitUntil:'domcontentloaded',timeout:40000});
     assert.equal(resp?.status(),200,item.route+' HTTP');
-    const selector='.review-mobile-booking-bar';
+    const selector=item.regional?'.regional-mobile-consult':'.review-mobile-booking-bar';
+    assert.equal(await page.locator(item.regional?'.review-mobile-booking-bar':'.regional-mobile-consult').count(),0,item.route+' no competing fixed call bar');
     const nav=page.locator(selector);
     assert.equal(await nav.count(),1,item.route+' one mobile action bar');
     assert(await nav.isVisible(),item.route+' mobile bar visible');
@@ -46,14 +47,27 @@ async function run(){
      assert(rect&&rect.width>=110&&rect.height>=44,'touch area too small '+item.route+' '+JSON.stringify(rect));
      assert(rect.y>=0&&rect.y+rect.height<=844,'fixed link not fully in viewport');
     }
+    if(item.regional){
+     const top=page.locator('#regional-header-consult-20261203 a[href^="tel:"]');
+     assert.equal(await top.count(),1,item.route+' one top phone link');
+     assert.equal(await top.getAttribute('href'),'tel:18114294');
+     const box=await top.boundingBox();
+     assert(box&&box.y>=0&&box.y+box.height<=844&&box.height>=64,item.route+' first-screen top phone');
+     await page.evaluate(()=>{
+      window.__topPhoneTapCount=0;
+      document.querySelector('#regional-header-consult-20261203 a[href^="tel:"]').addEventListener('click',e=>{window.__topPhoneTapCount++;e.preventDefault()},{capture:true});
+     });
+     await top.tap();
+     assert.equal(await page.evaluate(()=>window.__topPhoneTapCount),1,item.route+' top touch reaches phone link');
+    }
     // Prevent telephone OS launch, then verify an actual Chromium touch tap delivered the click.
-    await page.evaluate(()=>{
+    await page.evaluate(selector=>{
      window.__smart24PhoneTapCount=0;
-     document.querySelector('.review-mobile-booking-bar a[href^="tel:"]').addEventListener('click',event=>{
+     document.querySelector(selector+' a[href^="tel:"]').addEventListener('click',event=>{
       window.__smart24PhoneTapCount++;
       event.preventDefault();
      },{capture:true});
-    });
+    },selector);
     await call.tap();
     assert.equal(await page.evaluate(()=>window.__smart24PhoneTapCount),1,'touch tap did not reach phone link');
     // Navigate via the fare button and confirm it enters the real fare page.
