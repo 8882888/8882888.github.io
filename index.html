@@ -548,10 +548,28 @@ body>header #header-kakao-consult span,body>header #header-kakao-consult span st
 body>header #header-kakao-consult span{display:block!important;font-weight:700;white-space:normal;text-align:center}
 body>header #header-kakao-consult span strong{display:inline!important;font-weight:800;white-space:nowrap;user-select:text}
 </style>
+<style>
+@media (max-width: 760px) {
+  body header .header-phone-actions .header-phone-line .header-call {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 58px;
+    box-sizing: border-box;
+    border-radius: 10px;
+    background: #ffdf54;
+    color: #15263b;
+    font-size: 20px !important;
+    text-decoration: none;
+    touch-action: manipulation;
+  }
+}
+</style>
 </head>
 <body id="page-start">
 
-<header><strong>전국대리운전</strong><div class="header-phone-actions"><div class="header-phone-line"><a class="header-call" href="tel:18114294" aria-label="대표 상담 전화 1811-4294">☎ 대표 상담 1811-4294</a></div><div id="header-kakao-consult" class="header-kakao-consult" aria-label="카카오톡 상담 안내"><a href="https://open.kakao.com/o/sGV88r7h" target="_blank" rel="noopener noreferrer" class="header-kakao-button"><img src="/assets/kakao-consult-icon.svg" width="30" height="30" alt="" style="vertical-align:middle"> 카카오톡 상담 바로가기</a><span>카카오톡 상담시간 08:00~20:00</span><span>카카오톡 친구추가 <strong>010-3471-7001</strong></span></div><aside class="traffic-stats" id="traffic-stats-panel" aria-label="스마트24 접속 기록 및 전화 버튼 통계">
+<header><strong>전국대리운전</strong><div class="header-phone-actions"><div class="header-phone-line"><a class="header-call" href="tel:18114294" aria-label="지금 전화하기 1811-4294">☎ 지금 전화하기 · 1811-4294</a></div><div id="header-kakao-consult" class="header-kakao-consult" aria-label="카카오톡 상담 안내"><a href="https://open.kakao.com/o/sGV88r7h" target="_blank" rel="noopener noreferrer" class="header-kakao-button"><img src="/assets/kakao-consult-icon.svg" width="30" height="30" alt="" style="vertical-align:middle"> 카카오톡 상담 바로가기</a><span>카카오톡 상담시간 08:00~20:00</span><span>카카오톡 친구추가 <strong>010-3471-7001</strong></span></div><aside class="traffic-stats" id="traffic-stats-panel" aria-label="스마트24 접속 기록 및 전화 버튼 통계">
  <div class="traffic-stats-lines" aria-live="polite">
   <span class="traffic-stat" title="검색 노출 수가 아닌 브라우저 접속 기록입니다. 점검 방문이 포함될 수 있습니다.">오늘 접속기록 <strong id="today-visit-number">—</strong></span>
   <span class="traffic-stat" title="집계 시작 이후 기록된 브라우저 접속 횟수입니다.">누적 접속기록 <strong id="total-visit-number">—</strong></span>

@@ -32,7 +32,7 @@ const checks=[
  x=>assert(x.pickup.trim()===x.pickup,'normalized pickup guidance'),
  x=>assert(x.handover.trim()===x.handover,'normalized handover guidance'),
  x=>assert(server.includes('matchingHistoryRegion(x,r,regions)'),'authentic regional review matching'),
- x=>assert(server.includes('mobileReviewBookingBar(kind,name)'),'direct mobile region booking'),
+ x=>assert(server.includes('${mobileRegionConversion(canonicalUrl)}') && !server.includes('mobileReviewBookingBar(kind,name)'),'direct mobile region booking'),
  x=>assert(home.includes('href="tel:18114294"')&&home.includes('id="homepage-fare-top"'),'homepage fare and phone entry')
 ];
 assert.equal(checks.length,20);

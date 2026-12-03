@@ -72,7 +72,7 @@ for(const token of [
  'aria-label="모바일 운행후기 바로 예약"',
  "mobileReviewBookingBar(x.service,x.departure",
  "mobileReviewBookingBar(kind,matchedRegion?matchedRegion.full_name:'')",
- "const body=mobileReviewBookingBar(kind,name)+daeguTaksongGuide",
+ "${mobileRegionConversion(canonicalUrl)}",
  'href="tel:18114294">전화 예약상담'
 ])assert(server.includes(token),'Mobile conversion regression: '+token);
 console.log('PASS: 2,591 distinct source-linked reviews, 9 archive batches, privacy/region safeguards and fare/booking paths');
