@@ -450,3 +450,20 @@ test('regional lower evidence uses the same public sample as booking panel, not 
  assert.ok(!renderLocalityRideEvidence([{...rows[0],destination:'지역 비공개'}],escapeHtml).includes(rows[0].url));
  assert.ok(server.includes("publicEvidenceFor:(r,kind)=>regionalPublicEvidence(r,kind,cachedRegionalRideLookups(r,kind).matches,regionalServiceEvidence(r,kind))"));
 });
+
+
+test('national long-distance taksong and corporate pages answer the customer intent with consistent source-backed schema',()=>{
+ const {normalizeSeoHead}=require('../lib/seo-head-guard.cjs');
+ const owners=require('../data/sitemap-url-owners.json');
+ for(const route of ['/service/long-distance-taksong/','/service/corporate/']){
+  const raw=fs.readFileSync(path.join(root,route.slice(1),'index.html'),'utf8'),html=normalizeSeoHead(raw);
+  const url='https://jeongukdaeri.kr'+route,title=html.match(/<title>([^<]+)<\/title>/)[1],desc=html.match(/<meta name="description" content="([^"]+)"/)[1];
+  assert.ok(owners[route]);assert.ok([...desc].length<=80);assert.equal((html.match(/<h1\b/g)||[]).length,1);assert.ok(html.includes('rel="canonical" href="'+url+'"'));
+  assert.ok(html.includes('property="og:title" content="'+title+'"'));assert.ok(html.includes('property="og:description" content="'+desc+'"'));
+  const schemas=[...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].flatMap(m=>{const d=JSON.parse(m[1]);return d['@graph']||[d]});
+  const pages=schemas.filter(x=>x['@type']==='WebPage'),services=schemas.filter(x=>x['@type']==='Service');
+  assert.equal(pages.length,1);assert.equal(pages[0].url,url);assert.equal(pages[0].name,title);assert.equal(pages[0].description,desc);assert.equal(services.length,1);assert.equal(services[0].url,url);assert.equal(services[0].provider.telephone,'1811-4294');assert.ok(!services[0].offers&&!services[0].aggregateRating);
+  assert.ok(html.includes('href="/fare/?service='+(route.includes('taksong')?'taksong':'daeri')+'"'));
+  if(route.includes('taksong')){assert.ok(html.includes('표본 13건'));assert.equal((html.match(/data-evidence-case="/g)||[]).length,13);assert.ok(html.includes('전국 전체 평균이나 현재 확정요금이 아닙니다.'));}else{assert.ok(html.includes('후불 계약·월별 정산·영수증 제공은 사전 협의'));assert.ok(html.includes('일반 완료 운행기록은 법인 계약 운행이 확인된 경우에만 법인 실적으로 구분합니다.'));}
+ }
+});
