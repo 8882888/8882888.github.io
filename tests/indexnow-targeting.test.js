@@ -1005,3 +1005,12 @@ assert.deepEqual(changedPaths(revision121Files,'',{previousDocuments:revision121
  }
  console.log('PASS: seven exact county, Gwangju and Chungnam transfer URL mappings and bounded recovery');
 }
+
+{
+ const changed=['route-taksong/courses/nakdonggang/index.html','special/cycling-trail-transport/index.html','special/national-cycling-tour/index.html'];
+ const expected=['/route-taksong/courses/nakdonggang/','/special/cycling-trail-transport/','/special/national-cycling-tour/'];
+ assert.deepEqual(changedPaths(changed).sort(),expected.sort());
+ for(const route of expected)assert.equal(owners[route],'/sitemap-priority.xml');
+ assert.deepEqual(changedPaths(['scripts/indexnow-notify.js']),[]);
+ console.log('PASS: exact changed Nakdong cycling landing and two hub URLs only');
+}
