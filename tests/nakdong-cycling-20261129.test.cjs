@@ -35,3 +35,14 @@ test('Busan original verified review lead remains ahead of supplemental owner re
  assert.ok(server.includes("regionalAnswerFirst+(busanReviewPage?'':ownerReview.regional(r,kind))+regionalEvidenceJourneys.render(r,kind)"));
  assert.ok(server.includes("reviewFirstSummary+busanReviewLead+(busanReviewPage?ownerReview.regional(r,kind):'')"));
 });
+
+test('Official approximate Nakdong stage distances are shown with separate full-course distance and rider reservation planning',()=>{
+ const block=page.match(/<section id="nakdong-stage-pickup-20261129">[\s\S]*?<\/section>/)[0];
+ const distances=[...block.matchAll(/자전거길 구간 거리:<\/strong> 약 (\d+)km/g)].map(m=>Number(m[1]));
+ assert.deepEqual(distances,[65,11,17,19,35,26,23,38,55,55,35]);
+ assert.ok(block.includes('389km')&&block.includes('379km')&&block.includes('자동차 운행거리로 사용하지 않습니다'));
+ assert.equal((block.match(/라이딩 코스와 일정:/g)||[]).length,11);
+ assert.equal((block.match(/자동차탁송 인수·인계:/g)||[]).length,11);
+ const planning=page.match(/<section id="nakdong-rider-planning-20261203">[\s\S]*?<\/section>/)[0];
+ for(const phrase of ['전체 수계종주','주말 부분 종주','부산 출발 역종주','예약할 때 한 번에 알려주면 좋은 사항','차종·운행 가능 상태·열쇠 전달 방법'])assert.ok(planning.includes(phrase),phrase);
+});
