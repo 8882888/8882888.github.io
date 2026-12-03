@@ -74,6 +74,8 @@ test('Five original southeast localities retain ten separate service-intent SEO 
 
     const sticky=html.match(/<nav class="regional-mobile-consult"[^>]*>[\s\S]*?<\/nav>/)?.[0];
     assert(sticky&&sticky.includes('href="tel:18114294"'),route+' native sticky telephone action');
+    assert.equal((html.match(/<nav class="regional-mobile-consult"/g)||[]).length,1,route+' one fixed regional bar');
+    assert.ok(!html.includes('<nav class="review-mobile-booking-bar"'),route+' no competing review bar');
     assert(html.includes('href="/reviews/history/?kind='+kind),route+' evidence review link');
     assert(html.includes('southeast-five-locality-seo-20261123')&&html.indexOf('id="regional-direct-answer"')<html.indexOf('id="southeast-five-locality-seo-20261123"'),route+' reader gets direct answer first');
     for(const phrase of item.terms)assert(html.includes(phrase),route+' relevant actual local landmark '+phrase);
