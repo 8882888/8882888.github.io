@@ -1062,3 +1062,14 @@ assert.deepEqual(changedPaths(revision121Files,'',{previousDocuments:revision121
  assert.deepEqual(changedPaths(['data/indexnow-editorial-recovery-20261204-01.json'],'',{editorialRecovery:recovered}).sort(),entries.map(e=>e[1]).sort());
  console.log('PASS: recover five missed deployed Ulsan and Gimhae locality updates; off-sitemap Yeompo transport excluded');
 }
+
+{
+ const before='old renderer',after='id="lodging-booking-20261204" id="golf-booking-20261204"';
+ const files=['lib/keyword-engine.js','service/golf/index.html'];
+ const activitySource={before,after};
+ const expected=['/activities/stay/','/daeri/activities/stay/','/taksong/activities/stay/','/activities/golf/','/daeri/activities/golf/','/taksong/activities/golf/','/service/golf/'];
+ assert.deepEqual(changedPaths(files,'',{activitySource}).sort(),expected.sort());
+ assert.deepEqual(changedPaths(['lib/keyword-engine.js'],'',{activitySource:{before:after,after:after+' unrelated edit'}}),[]);
+ assert.deepEqual(changedPaths(['service/golf/index.html']),['/service/golf/']);
+ console.log('PASS: seven changed lodging and golf guides only; later unrelated renderer edits excluded');
+}
