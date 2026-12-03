@@ -235,9 +235,9 @@ console.log('PASS: published bookingBody changes and explicit evidence sitemap U
 
 const {reviewedLocalityTargets,extendReviewedLocalities,reviewedLocalityFeedUrls,assertReviewedLocalityBody}=require('../scripts/indexnow-notify');
 const approvedLocalMap=extendReviewedLocalities(new Map(),owners);
-assert.equal(approvedLocalMap.size,208);
-assert.equal(new Set(reviewedLocalityTargets.map(x=>x[0])).size,208,'unique reviewed identities');
-assert.equal(new Set(reviewedLocalityTargets.map(x=>x[1])).size,208,'unique reviewed canonical URLs');
+assert.equal(approvedLocalMap.size,214);
+assert.equal(new Set(reviewedLocalityTargets.map(x=>x[0])).size,214,'unique reviewed identities');
+assert.equal(new Set(reviewedLocalityTargets.map(x=>x[1])).size,214,'unique reviewed canonical URLs');
 const dec2File='data/naver-regional-focus-fourteenth-daeri-100.json';
 const dec2Current=require('../'+dec2File);
 const dec2ChangedIds=new Set([1474,1475,1483,1488,1489]);
@@ -285,14 +285,14 @@ for(let offset=0;offset<reviewedLocalityTargets.length;offset+=10){
  assert.deepEqual(changedPaths(Object.keys(localityNew),'',{...localityOptions,previousDocuments:earlier}).sort(),group.map(x=>x[1]).sort());
 }
 assert.deepEqual(changedPaths(Object.keys(localityNew),'',{...localityOptions,previousDocuments:localityNew}),[]);
-for(const feed of ['/sitemap-daeri.xml','/sitemap-taksong.xml','/sitemap-localities-district.xml','/sitemap-verified-regions.xml','/sitemap-locality-evidence.xml']){
+for(const feed of ['/sitemap-daeri.xml','/sitemap-taksong.xml','/sitemap-localities-district.xml','/sitemap-localities-city.xml','/sitemap-verified-regions.xml','/sitemap-locality-evidence.xml']){
  const expected=four.filter(route=>owners[route]===feed).map(route=>'https://jeongukdaeri.kr'+route);
  const xml='<urlset>'+expected.map(url=>'<url><loc>'+url+'</loc></url>').join('')+'</urlset>';
  assert.deepEqual(reviewedLocalityFeedUrls([...four,'/taksong/busan/haeundae-gu/seokdae-dong/'],owners,feed,xml),expected);
  assert.throws(()=>reviewedLocalityFeedUrls(four,owners,feed,'<urlset/>'),/missing from live sitemap/);
  assert.throws(()=>reviewedLocalityFeedUrls(four,owners,feed,xml.replace('</urlset>','<url><loc>'+expected[0]+'</loc></url></urlset>')),/duplicate/);
 }
-console.log('PASS: 208 individually reviewed non-priority locality mappings, bounded per revision, unchanged and off-sitemap candidates excluded, current booking body verified');
+console.log('PASS: 214 individually reviewed non-priority locality mappings, bounded per revision, unchanged and off-sitemap candidates excluded, current booking body verified');
 
 // Revision 110: exactly three changed booking bodies; unchanged siblings excluded.
 const revision110File='data/naver-regional-focus-next-50.json';
@@ -716,7 +716,7 @@ assert.deepEqual(changedPaths(revision121Files,'',{previousDocuments:revision121
  assert.throws(()=>changedPaths([filename]),/Verified editorial recovery batch/);
  assert.throws(()=>editorialRecoveryTargets(manifest,(file)=>load(file,'after'),owners),/unchanged, missing or stale/);
  assert.throws(()=>editorialRecoveryTargets(manifest,(file,side)=>load(file,side==='current'?'before':side),owners),/unchanged, missing or stale/);
- assert.throws(()=>editorialRecoveryTargets(manifest,load,{}),/unique priority sitemap owner/);
+ assert.throws(()=>editorialRecoveryTargets(manifest,load,{}),/unique reviewed sitemap owner/);
  assert.throws(()=>editorialRecoveryTargets({...manifest,identities:[manifest.identities[0],manifest.identities[0]]},load,owners),/Invalid editorial recovery batch/);
  assert.throws(()=>editorialRecoveryTargets({...manifest,identities:['daeri|unknown']},load,owners),/not individually reviewed/);
  for(const [route,row] of recovered){
@@ -966,4 +966,22 @@ assert.deepEqual(changedPaths(revision121Files,'',{previousDocuments:revision121
  assert.deepEqual(changedPaths(files,'',{previousDocuments,currentDocuments,priorityHrefMap:map}).sort(),entries.map(e=>e[1]).sort());
  assert.deepEqual(changedPaths(files,'',{previousDocuments:currentDocuments,currentDocuments,priorityHrefMap:map}),[]);
  console.log('PASS: ten priority Gyeonggi, Incheon and Jirisan transfer originals with exact sitemap and live-body checks');
+}
+
+{
+ const entries=[["taksong|경상북도 구미시","/taksong/gyeongbuk/gumi-si/","data/naver-regional-focus-next-50.json",74,"/sitemap-verified-regions.xml"],["taksong|경상북도 문경시","/taksong/gyeongbuk/mungyeong-si/","data/naver-regional-focus-fifth-taksong-50.json",242,"/sitemap-verified-regions.xml"],["taksong|경상북도 영천시","/taksong/gyeongbuk/yeongcheon-si/","data/naver-regional-focus-fourth-50.json",178,"/sitemap-localities-city.xml"],["taksong|경상북도 영덕군","/taksong/gyeongbuk/yeongdeok-gun/","data/naver-regional-focus-fifth-taksong-50.json",244,"/sitemap-verified-regions.xml"],["taksong|경상북도 영주시","/taksong/gyeongbuk/yeongju-si/","data/naver-regional-focus-fourth-50.json",177,"/sitemap-localities-city.xml"],["taksong|경기도 안산시","/taksong/gyeonggi/ansan-si/","data/naver-regional-focus-third-50.json",110,"/sitemap-verified-regions.xml"]];
+ const files=[...new Set(entries.map(e=>e[2]))];
+ const docs=Object.fromEntries(files.map(f=>[f,require('../'+f)]));
+ const keys=new Set(entries.map(e=>e[0]));
+ const before=Object.fromEntries(files.map(f=>[f,{...docs[f],priority:docs[f].priority.map(row=>keys.has(row.kind+'|'+row.region)?{...row,bookingBody:{...row.bookingBody,pickup:'prior guide'}}:row)}]));
+ const map=extendReviewedLocalities(new Map(),owners);
+ assert.deepEqual(changedPaths(files,'',{previousDocuments:before,currentDocuments:docs,priorityHrefMap:map}).sort(),entries.map(e=>e[1]).sort());
+ assert.deepEqual(changedPaths(files,'',{previousDocuments:docs,currentDocuments:docs,priorityHrefMap:map}),[]);
+ const {editorialRecoveryTargets}=require('../scripts/indexnow-notify');
+ const manifest={sourceRevision:'ad30d8513de0ccae635179ff124356acfd8abdc0',identities:entries.slice(3).map(e=>e[0])};
+ const load=(file,side)=>side==='before'?before[file]:docs[file];
+ assert.deepEqual([...editorialRecoveryTargets(manifest,load,owners).keys()],entries.slice(3).map(e=>e[1]));
+ assert.throws(()=>editorialRecoveryTargets(manifest,f=>docs[f],owners),/unchanged, missing or stale/);
+ assert.throws(()=>editorialRecoveryTargets(manifest,load,{...owners,[entries[4][1]]:'/sitemap-priority.xml'}),/unique reviewed sitemap owner/);
+ console.log('PASS: six exact reviewed transfer routes and bounded city-sitemap recovery');
 }
