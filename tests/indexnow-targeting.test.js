@@ -235,9 +235,9 @@ console.log('PASS: published bookingBody changes and explicit evidence sitemap U
 
 const {reviewedLocalityTargets,extendReviewedLocalities,reviewedLocalityFeedUrls,assertReviewedLocalityBody}=require('../scripts/indexnow-notify');
 const approvedLocalMap=extendReviewedLocalities(new Map(),owners);
-assert.equal(approvedLocalMap.size,227);
-assert.equal(new Set(reviewedLocalityTargets.map(x=>x[0])).size,227,'unique reviewed identities');
-assert.equal(new Set(reviewedLocalityTargets.map(x=>x[1])).size,227,'unique reviewed canonical URLs');
+assert.equal(approvedLocalMap.size,232);
+assert.equal(new Set(reviewedLocalityTargets.map(x=>x[0])).size,232,'unique reviewed identities');
+assert.equal(new Set(reviewedLocalityTargets.map(x=>x[1])).size,232,'unique reviewed canonical URLs');
 const dec2File='data/naver-regional-focus-fourteenth-daeri-100.json';
 const dec2Current=require('../'+dec2File);
 const dec2ChangedIds=new Set([1474,1475,1483,1488,1489]);
@@ -292,7 +292,7 @@ for(const feed of ['/sitemap-daeri.xml','/sitemap-taksong.xml','/sitemap-localit
  assert.throws(()=>reviewedLocalityFeedUrls(four,owners,feed,'<urlset/>'),/missing from live sitemap/);
  assert.throws(()=>reviewedLocalityFeedUrls(four,owners,feed,xml.replace('</urlset>','<url><loc>'+expected[0]+'</loc></url></urlset>')),/duplicate/);
 }
-console.log('PASS: 227 individually reviewed non-priority locality mappings, bounded per revision, unchanged and off-sitemap candidates excluded, current booking body verified');
+console.log('PASS: 232 individually reviewed non-priority locality mappings, bounded per revision, unchanged and off-sitemap candidates excluded, current booking body verified');
 
 // Revision 110: exactly three changed booking bodies; unchanged siblings excluded.
 const revision110File='data/naver-regional-focus-next-50.json';
@@ -1044,4 +1044,21 @@ assert.deepEqual(changedPaths(revision121Files,'',{previousDocuments:revision121
  assert.deepEqual(changedPaths(files,'',{previousDocuments:before,currentDocuments:docs,priorityHrefMap:approvedLocalMap}).sort(),entries.map(e=>e[1]).sort());
  assert.deepEqual(changedPaths(files,'',{previousDocuments:docs,currentDocuments:docs,priorityHrefMap:approvedLocalMap}),[]);
  console.log('PASS: six existing southern locality booking answers selected only after actual change');
+}
+
+{
+ const entries=[["daeri|울산광역시 동구 방어동","/daeri/ulsan/dong-gu/bangeo-dong/","data/naver-regional-focus-fifteenth-daeri-100.json",1645,"/sitemap-daeri.xml"],["taksong|울산광역시 동구 방어동","/taksong/ulsan/dong-gu/bangeo-dong/","data/naver-regional-focus-fifteenth-taksong-100.json",1545,"/sitemap-taksong.xml"],["daeri|울산광역시 북구 염포동","/daeri/ulsan/buk-gu/yeompo-dong/","data/naver-regional-focus-nineteenth-daeri-100.json",2441,"/sitemap-daeri.xml"],["daeri|경상남도 김해시 내동","/daeri/gyeongnam/gimhae-si/nae-dong/","data/naver-regional-focus-fifteenth-daeri-100.json",1695,"/sitemap-daeri.xml"],["taksong|경상남도 김해시 내동","/taksong/gyeongnam/gimhae-si/nae-dong/","data/naver-regional-focus-fifteenth-taksong-100.json",1595,"/sitemap-taksong.xml"]];
+ const manifest=require('../data/indexnow-editorial-recovery-20261204-01.json');
+ const archived=require('../data/locality-remediation-baseline-805-20261204.json');
+ const files=[...new Set(entries.map(e=>e[2]))];
+ const docs=Object.fromEntries(files.map(f=>[f,require('../'+f)]));
+ const previous=Object.fromEntries(files.map(f=>[f,{...docs[f],priority:docs[f].priority.map(row=>archived.find(old=>old.id===row.id)||row)}]));
+ const {editorialRecoveryTargets}=require('../scripts/indexnow-notify');
+ const load=(file,side)=>side==='before'?previous[file]:docs[file];
+ const recovered=editorialRecoveryTargets(manifest,load,owners);
+ assert.deepEqual([...recovered.keys()].sort(),entries.map(e=>e[1]).sort());
+ assert.throws(()=>editorialRecoveryTargets(manifest,file=>docs[file],owners),/unchanged, missing or stale/);
+ assert.throws(()=>editorialRecoveryTargets({...manifest,identities:[...manifest.identities,'taksong|울산광역시 북구 염포동']},load,owners),/not individually reviewed/);
+ assert.deepEqual(changedPaths(['data/indexnow-editorial-recovery-20261204-01.json'],'',{editorialRecovery:recovered}).sort(),entries.map(e=>e[1]).sort());
+ console.log('PASS: recover five missed deployed Ulsan and Gimhae locality updates; off-sitemap Yeompo transport excluded');
 }
