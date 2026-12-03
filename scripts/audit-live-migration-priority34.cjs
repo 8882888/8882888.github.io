@@ -33,10 +33,11 @@ function internalOwnedLinks(html){
 function aiMetadata(html){
  const descriptions=tags(html,'meta').filter(x=>attr(x,'name').toLowerCase()==='description').map(x=>attr(x,'content'));
  const og=tags(html,'meta').filter(x=>attr(x,'property').toLowerCase()==='og:description').map(x=>attr(x,'content'));
- let invalidJsonLd=0;const types=new Set();
- const visit=x=>{if(Array.isArray(x)){x.forEach(visit);return}if(!x||typeof x!=='object')return;for(const t of [x['@type']].flat())if(typeof t==='string')types.add(t);if(x['@graph'])visit(x['@graph'])};
- for(const m of html.matchAll(/<script\b([^>]*)>([^]*?)<\/script>/gi)){if(attr('<script '+m[1]+'>','type').toLowerCase()!=='application/ld+json')continue;try{visit(JSON.parse(m[2]))}catch{invalidJsonLd++}}
- return {descriptionCount:descriptions.length,descriptionChars:[...(descriptions[0]||'')].length,description:descriptions[0]||'',ogMatches:descriptions.length===1&&og.length===1&&descriptions[0]===og[0],invalidJsonLd,types:[...types].sort()};
+ let invalidJsonLd=0;const types=new Set(),topLevelTypes=new Set(),services=[];
+ // Regional WebPage.about legitimately embeds a Service; do not duplicate it.
+ const visit=(x,topLevel=false)=>{if(Array.isArray(x)){x.forEach(v=>visit(v,topLevel));return}if(!x||typeof x!=='object')return;const nodeTypes=[x['@type']].flat().filter(t=>typeof t==='string');for(const t of nodeTypes){types.add(t);if(topLevel)topLevelTypes.add(t)}if(nodeTypes.includes('Service'))services.push({serviceType:x.serviceType||null,areaServed:!!x.areaServed,provider:!!x.provider});for(const [key,value] of Object.entries(x)){if(key!=='@context')visit(value,key==='@graph'&&topLevel)}};
+ for(const m of html.matchAll(/<script\b([^>]*)>([^]*?)<\/script>/gi)){if(attr('<script '+m[1]+'>','type').toLowerCase()!=='application/ld+json')continue;try{visit(JSON.parse(m[2]),true)}catch{invalidJsonLd++}}
+ return {descriptionCount:descriptions.length,descriptionChars:[...(descriptions[0]||'')].length,description:descriptions[0]||'',ogMatches:descriptions.length===1&&og.length===1&&descriptions[0]===og[0],invalidJsonLd,types:[...types].sort(),topLevelTypes:[...topLevelTypes].sort(),services};
 }
 function discoveryReport(home,rows){
  // Only traverse audited, canonical, HTTP-200 pages. Other paths may still be reachable.
@@ -102,7 +103,7 @@ async function main(){
  const home=await probe(origin+'/');
  const discovery=discoveryReport(home,rows);
  const metaReview=rows.map(r=>({path:r.path,browser:r.browser.metadata||null,yeti:r.yeti.metadata||null}));
- const metaSummary={missingDescription:metaReview.filter(r=>!r.browser?.description||r.browser.descriptionCount!==1).map(r=>r.path),over80Chars:metaReview.filter(r=>r.browser?.descriptionChars>80).map(r=>r.path),ogMismatch:metaReview.filter(r=>r.browser&&!r.browser.ogMatches).map(r=>r.path),invalidJsonLd:metaReview.filter(r=>r.browser?.invalidJsonLd||r.yeti?.invalidJsonLd).map(r=>r.path),webPage:metaReview.filter(r=>r.browser?.types.includes('WebPage')).length,service:metaReview.filter(r=>r.browser?.types.includes('Service')).length,breadcrumb:metaReview.filter(r=>r.browser?.types.includes('BreadcrumbList')).length};
+ const metaSummary={missingDescription:metaReview.filter(r=>!r.browser?.description||r.browser.descriptionCount!==1).map(r=>r.path),over80Chars:metaReview.filter(r=>r.browser?.descriptionChars>80).map(r=>r.path),ogMismatch:metaReview.filter(r=>r.browser&&!r.browser.ogMatches).map(r=>r.path),invalidJsonLd:metaReview.filter(r=>r.browser?.invalidJsonLd||r.yeti?.invalidJsonLd).map(r=>r.path),webPage:metaReview.filter(r=>r.browser?.types.includes('WebPage')).length,service:metaReview.filter(r=>r.browser?.types.includes('Service')).length,topLevelService:metaReview.filter(r=>r.browser?.topLevelTypes.includes('Service')).length,serviceWithAreaAndProvider:metaReview.filter(r=>r.browser?.services.some(s=>s.serviceType&&s.areaServed&&s.provider)).length,regionalServiceMissing:metaReview.filter(r=>/^\/(daeri|taksong)\/[^/]+\//.test(r.path)&&!r.browser?.services.some(s=>s.serviceType&&s.areaServed&&s.provider)).map(r=>r.path),breadcrumb:metaReview.filter(r=>r.browser?.types.includes('BreadcrumbList')).length};
  console.log('PRIORITY_DISCOVERY '+JSON.stringify({...discovery,entries:undefined,naverIndexed:null}));
  console.log('PRIORITY_AI_METADATA '+JSON.stringify(metaSummary));
  const comparison=[];
