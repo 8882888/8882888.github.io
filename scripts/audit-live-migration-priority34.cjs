@@ -6,7 +6,7 @@ const origin='https://jeongukdaeri.kr';
 const provinces=['seoul','busan','daegu','incheon','gwangju','daejeon','ulsan','sejong','gyeonggi','gangwon','chungbuk','chungnam','jeonbuk','jeonnam','gyeongbuk','gyeongnam','jeju'];
 const paths=provinces.flatMap(p=>['daeri','taksong'].map(k=>'/'+k+'/'+p+'/'));
 // Include existing, sitemap-owned regional competitors' key markets, never create new pages.
-const focusMarkets=['busan/haeundae-gu','busan/gijang-gun','busan/busanjin-gu','busan/suyeong-gu','ulsan/nam-gu','ulsan/jung-gu','ulsan/ulju-gun','gyeongnam/changwon-si','gyeongnam/gimhae-si','gyeongnam/yangsan-si','gyeongnam/jinju-si','gyeongnam/geoje-si','gyeongnam/tongyeong-si','gyeongnam/miryang-si','gyeongnam/sacheon-si'];
+const focusMarkets=['busan/haeundae-gu','busan/gijang-gun','busan/busanjin-gu','busan/suyeong-gu','ulsan/nam-gu','ulsan/jung-gu','ulsan/ulju-gun','gyeongnam/changwon-si','gyeongnam/gimhae-si','gyeongnam/yangsan-si','gyeongnam/jinju-si','gyeongnam/geoje-si','gyeongnam/tongyeong-si','gyeongnam/milyang-si','gyeongnam/sacheon-si'];
 const owners=require('../data/sitemap-url-owners.json');
 if(paths.length!==34||paths.some(p=>owners[p]!=='/sitemap-priority.xml'))throw Error('34 priority ownership mismatch');
 const focusPaths=focusMarkets.flatMap(p=>['daeri','taksong'].map(k=>'/'+k+'/'+p+'/')).filter(p=>owners[p]);
