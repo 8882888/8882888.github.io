@@ -831,7 +831,13 @@ const reviewedLocalityTargets=Object.freeze([
   ["taksong|충청남도 논산시","/taksong/chungnam/nonsan-si/","data/naver-regional-focus-fourth-50.json",161,"/sitemap-chungnam-port-guides.xml"],
   ["taksong|충청남도 홍성군","/taksong/chungnam/hongseong-gun/","data/naver-regional-focus-fourth-50.json",163,"/sitemap-chungnam-port-guides.xml"],
   ["taksong|충청남도 예산군","/taksong/chungnam/yesan-gun/","data/naver-regional-focus-fourth-50.json",164,"/sitemap-chungnam-port-guides.xml"],
-  ["taksong|충청남도 금산군","/taksong/chungnam/geumsan-gun/","data/naver-regional-focus-fifth-taksong-50.json",228,"/sitemap-chungnam-port-guides.xml"]
+  ["taksong|충청남도 금산군","/taksong/chungnam/geumsan-gun/","data/naver-regional-focus-fifth-taksong-50.json",228,"/sitemap-chungnam-port-guides.xml"],
+  ["daeri|전라남도 곡성군 곡성읍","/daeri/jeonnam/gokseong-gun/gokseong-eup/","data/naver-regional-focus-eighteenth-daeri-100.json",2240,"/sitemap-daeri.xml"],
+  ["daeri|전라남도 고흥군 고흥읍","/daeri/jeonnam/goheung-gun/goheung-eup/","data/naver-regional-focus-eighteenth-daeri-100.json",2241,"/sitemap-daeri.xml"],
+  ["daeri|경상남도 하동군 하동읍","/daeri/gyeongnam/hadong-gun/hadong-eup/","data/naver-regional-focus-eighteenth-daeri-100.json",2245,"/sitemap-locality-evidence.xml"],
+  ["taksong|전라남도 곡성군 곡성읍","/taksong/jeonnam/gokseong-gun/gokseong-eup/","data/naver-regional-focus-eighteenth-taksong-100.json",2140,"/sitemap-taksong.xml"],
+  ["taksong|전라남도 고흥군 고흥읍","/taksong/jeonnam/goheung-gun/goheung-eup/","data/naver-regional-focus-eighteenth-taksong-100.json",2141,"/sitemap-taksong.xml"],
+  ["taksong|경상남도 하동군 하동읍","/taksong/gyeongnam/hadong-gun/hadong-eup/","data/naver-regional-focus-eighteenth-taksong-100.json",2145,"/sitemap-locality-evidence.xml"]
 ]);
 function extendReviewedLocalities(map,owners){
  for(const [identity,route,,,owner] of reviewedLocalityTargets){
