@@ -43,6 +43,15 @@ async function run(){
    await homeCall.tap();
    assert.equal(await homeCall.getAttribute('data-touch-received'),'yes');
    console.log('HOME_CALL_PASS',width);
+   for(const id of ['homepage-fare-top','nationwide-live-locality-20261107']){
+    await page.locator('.home-task-links a[href="#'+id+'"]').tap();
+    await page.waitForFunction(id=>{
+     const section=document.getElementById(id);
+     const rect=section.getBoundingClientRect();
+     return location.hash==='#'+id && rect.top>=-1 && rect.top<innerHeight/2;
+    },id,{timeout:5000});
+    console.log('HOME_SHORTCUT_PASS',width,id);
+   }
    for(const item of cases){
     const resp=await page.goto(base+item.route,{waitUntil:'domcontentloaded',timeout:40000});
     assert.equal(resp?.status(),200,item.route+' HTTP');
