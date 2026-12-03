@@ -94,7 +94,28 @@ async function run(){
     console.log('MOBILE_CTA_PASS',width,item.route,telHref,fareHref);
    }
    if(width===390){
-    for(const [place,route] of [['강릉','/daeri/gangwon/gangreung-si/'],['울산','/daeri/ulsan/'],['경남','/daeri/gyeongnam/']]){
+    const regions=[
+     ['서울','seoul'],
+     ['부산','busan'],
+     ['대구','daegu'],
+     ['인천','incheon'],
+     ['광주광역시','gwangju'],
+     ['대전','daejeon'],
+     ['울산','ulsan'],
+     ['세종','sejong'],
+     ['경기도','gyeonggi'],
+     ['강원','gangwon'],
+     ['충북','chungbuk'],
+     ['충남','chungnam'],
+     ['전북','jeonbuk'],
+     ['전남','jeonnam'],
+     ['경북','gyeongbuk'],
+     ['경남','gyeongnam'],
+     ['제주','jeju'],
+     ['강릉','gangwon/gangreung-si']
+    ];
+    for(const [place,slug] of regions){
+     const route='/daeri/'+slug+'/';
      for(const intent of ['야간','심야']){
       const query=place+' '+intent+' 대리운전';
       await page.goto(base+'/',{waitUntil:'domcontentloaded'});
