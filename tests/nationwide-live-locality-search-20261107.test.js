@@ -47,7 +47,14 @@ assert(server.includes("if(pathname==='/api/locality-suggest'){"),'Autocomplete 
 assert(server.includes('nationwideExplorer.suggestions(query,{kind,limit:8})'),'API must use real 17-province dataset');
 assert(server.includes("res.setHeader('x-robots-tag','noindex, nofollow')"),'Autocomplete must not be indexed');
 const first=home.indexOf('id="homepage-fare-form"'),search=home.indexOf('id="nationwide-live-locality-20261107"'),services=home.indexOf('id="homepage-primary-services-20261106"');
-assert(first>0&&first<services&&services<search,'Keep the quote first, primary services directly below it, and live locality search afterward');
+const quick=home.indexOf('class="home-task-links"'),fareSection=home.indexOf('id="homepage-fare-top"');
+assert(quick>0&&quick<fareSection&&fareSection<first&&first<search&&search<services,'Keep the first-screen shortcuts, quote form, locality search, and primary services in customer-first order');
+const shortcutGroup=home.match(/<div class="home-task-links"[^>]*>([\s\S]*?)<\/div>/);
+assert(shortcutGroup,'First-screen customer shortcuts missing');
+for(const id of ['homepage-fare-top','nationwide-live-locality-20261107']){
+ assert(shortcutGroup[1].includes('href="#'+id+'"'),'Missing first-screen shortcut to '+id);
+ assert.equal(home.split('id="'+id+'"').length-1,1,'Each shortcut target must exist exactly once: '+id);
+}
 assert(!home.includes('id="dynamic-service-card-search-20261103"'),'Retired dynamic card search must not reappear');
 assert(home.includes('id="nationwide-live-query-20261107"')&&home.includes('id="nationwide-live-results-20261107"'),'Accessible input and live results missing');
 assert(home.includes("fetch('/api/locality-suggest?'"),'Client must query actual locality suggestions');
