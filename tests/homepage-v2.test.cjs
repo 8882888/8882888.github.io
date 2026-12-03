@@ -163,3 +163,14 @@ test('approved Kakao consultation icon survives production visual policy without
  assert.equal(isSafeVisual('/assets/unreviewed-photo.png'),false);
  assert.ok(stripPersonVehicleImages(html).includes('src="/assets/kakao-consult-icon.svg"'));
 });
+
+test('homepage native one-tap telephone action is visible before scrolling and fixed on mobile',()=>{
+ const direct=html.match(/<div id="homepage-direct-booking-20261203"[\s\S]*?<\/div>/)?.[0];
+ assert.ok(direct&&direct.includes('href="tel:18114294"'));
+ assert.ok(html.indexOf(direct)<html.indexOf('id="homepage-fare-form"'));
+ const sticky=html.match(/<a class="homepage-one-tap-call"[^>]*>[\s\S]*?<\/a>/)?.[0];
+ assert.ok(sticky&&sticky.includes('href="tel:18114294"')&&sticky.includes('바로 전화상담'));
+ assert.doesNotMatch(sticky,/onclick=|target=|javascript:/i);
+ assert.match(html,/\.homepage-one-tap-call\{position:fixed;left:0;right:0;bottom:0;z-index:11000/);
+ assert.match(html,/min-height:60px/);
+});
