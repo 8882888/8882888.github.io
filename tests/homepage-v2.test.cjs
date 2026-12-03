@@ -135,3 +135,9 @@ test('compact homepage satisfies live mobile fare and four-field privacy contrac
  for(const marker of ['id="homepage-mobile-first-20261107"','id="homepage-primary-services-20261106"','action="/fare/" method="get" id="homepage-fare-form"','<option value="taksong">탁송</option>','<option value="daeri">대리운전</option>','v.length===4','v.every(x=>String(x??\'\').trim())','allowed.map(k=>r[k])','phonePattern.test','rrnPattern.test'])assert.ok(html.includes(marker),marker);
  assert.ok(html.indexOf('id="homepage-fare-top"')<html.indexOf('id="homepage-primary-services-20261106"'));
 });
+
+
+test('fare details and completed-record links preserve source content when redundant inline decoration is removed',()=>{
+ const strip=s=>s.replace(/ style="[^"]*"/g,'');
+ for(const pattern of [/<div class="fare-above-photos" id="top-fare-calculator">[\s\S]*?<\/section>\s*<\/div>/,/<section id="real-completed-service-hubs-202611"[\s\S]*?<\/section>/]){assert.ok(original.match(pattern));assert.ok(html.match(pattern));assert.equal(strip(html.match(pattern)[0]),strip(original.match(pattern)[0]));}
+});
