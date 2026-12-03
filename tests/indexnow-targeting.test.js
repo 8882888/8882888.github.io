@@ -1014,3 +1014,23 @@ assert.deepEqual(changedPaths(revision121Files,'',{previousDocuments:revision121
  assert.deepEqual(changedPaths(['scripts/indexnow-notify.js']),[]);
  console.log('PASS: exact changed Nakdong cycling landing and two hub URLs only');
 }
+
+{
+ const routes=['/service/long-distance-daeri/','/service/long-distance-taksong/','/special/24-hour-service/'];
+ for(const route of routes){
+  const html=fs.readFileSync(require('node:path').join(__dirname,'..',route.slice(1)+'index.html'),'utf8');
+  const block=html.match(/<body><div id="service-direct-call-20261203"[\s\S]*?<\/div>/)?.[0];
+  assert.ok(block&&block.includes('href="tel:18114294"')&&block.includes('누르면 전화 연결')&&block.includes('min-height:88px'),route);
+  assert.doesNotMatch(block,/onclick=|target=|javascript:/i);
+  assert.ok(owners[route],route+' existing sitemap owner');
+ }
+ const nightHtml=fs.readFileSync(require('node:path').join(__dirname,'../special/24-hour-service/index.html'),'utf8');
+ const block=nightHtml.match(/<section id="night-driver-city-discovery-20261203"[\s\S]*?<\/section>/)?.[0];
+ assert.ok(block);
+ const cityLinks=[...block.matchAll(/href="(\/daeri\/[^"]+\/)"/g)].map(m=>m[1]);
+ assert.equal(cityLinks.length,13);
+ assert.equal(new Set(cityLinks).size,13);
+ for(const route of cityLinks)assert.ok(owners[route],route+' existing sitemap owner');
+ assert.deepEqual(changedPaths(routes.map(route=>route.slice(1)+'index.html')).sort(),routes.sort());
+ console.log('PASS: first-screen native phone buttons and thirteen existing night-driver city discovery links');
+}
