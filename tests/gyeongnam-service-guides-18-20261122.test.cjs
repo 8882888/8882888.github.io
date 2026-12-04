@@ -135,3 +135,25 @@ test('the Gyeongnam hub describes both services and does not generate 18x destin
  }
  assert.equal(render.canonicalPaths.length,38,'only existing 18*2+2 regional canonicals');
 });
+
+
+test('Gyeongnam province booking navigation offers direct call and service-specific city fares before the full city list',()=>{
+ const hub=byFull.get('경상남도');
+ for(const kind of ['daeri','taksong']){
+  const html=render.regionSection(hub,kind);
+  const section=html.match(/<section id="gyeongnam-hub-booking-20261204"[^>]*>[\s\S]*?<\/section>/)?.[0];
+  assert.ok(section);
+  assert.equal((html.match(/id="gyeongnam-hub-booking-20261204"/g)||[]).length,1);
+  assert.ok(html.indexOf(section)<html.indexOf('<h3>경남 18개 시·군'));
+  assert.ok(section.includes('href="tel:18114294"'));
+  assert.ok(section.includes(kind==='daeri'?'야간·심야':'차량 인수지별'));
+  for(const name of ['창원시','김해시','양산시','진주시','거제시']){
+   const r=byFull.get('경상남도 '+name);
+   assert.ok(section.includes(servicePath(r,kind)));
+   assert.ok(section.includes('/fare/?service='+kind+'&amp;from='+encodeURIComponent(r.full_name)));
+  }
+  assert.ok(section.includes('배차 가능 여부'));
+  assert.equal(render.canonicalPaths.length,38);
+  assert.ok(!render.regionSection(byFull.get('경상남도 창원시'),kind).includes('gyeongnam-hub-booking-20261204'));
+ }
+});
