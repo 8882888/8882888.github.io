@@ -53,6 +53,8 @@ test('All 18 actual rendered URLs have unique sitemap ownership, canonical, inde
    assert.ok(section,p+' missing actual completed record section');
    assert.ok(exact.get(p).some(x=>section.includes(x.date)&&section.includes(x.fare)&&section.includes(x.departure)&&section.includes(x.destination)),p+' missing record facts');
    assert.ok(section.includes('href="/fare/?'),p+' missing quote');
+   for(const falseNegative of ['이 지역에 연결된 공개 운행기록을 찾지 못했습니다.','현재 공개 가능한 기록에서 이 행정구역의 출발 또는 도착이 확인된 운행은 없습니다.','현재 공개 가능한 완료 운행기록에서 이 지역의 출발 또는 도착이 명확하게 확인된 사례는 찾지 못했습니다.','현재 공개 가능한 운행기록에서 이 지역의 출발·도착이 명확하게 확인된 사례는 찾지 못했습니다.'])assert.ok(!html.includes(falseNegative),p+' contradictory evidence statement');
+   if(p==='/daeri/incheon/seohae-gu/geomam-dong/')assert.ok(html.includes('href="#owner-completed-reviews-20261129"'),p+' missing completed-record reference');
   }
   console.log('DECEMBER_EVIDENCE_SITEMAP_HTTP '+JSON.stringify({checked:paths.length,exactEndpoints:exact.size,naverIndexed:null}));
  }finally{child.kill()}
