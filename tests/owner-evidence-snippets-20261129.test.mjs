@@ -11,7 +11,9 @@ const regions=regionsFromLegal(),byFull=new Map(regions.map(r=>[r.full_name,r]))
 const owners=read('data/sitemap-url-owners.json'),queue=read('data/verified-ride-publication-queue.json');
 const routeFor=(r,k)=>'/'+k+'/'+r.path+'/';
 const byPath=new Map(regions.flatMap(r=>['daeri','taksong'].map(k=>[routeFor(r,k),{r,k}])));
-const guide=owner.create({queue,summary:read('data/owner-completed-rides-20261129.json'),regions:byFull,routeFor,owners,published:[],esc:String});
+const latestBatch=read('data/owner-completed-rides-20261204.json');
+const evidence=[...queue.filter(x=>x.ownerExport20261129===true),...latestBatch.records];
+const guide=owner.create({queue,summary:read('data/owner-completed-rides-20261129.json'),latestBatch,regions:byFull,routeFor,owners,published:[],esc:String});
 test('All 335 exact endpoint candidates generate distinct concise source-backed snippets',()=>{
  assert.equal(paths.length,335);assert.equal(new Set(paths).size,335);
  const titles=new Set(),descs=new Set();
@@ -21,9 +23,14 @@ test('All 335 exact endpoint candidates generate distinct concise source-backed 
   assert.ok(meta.title.startsWith(r.full_name+' '),p);
   assert.ok(!titles.has(meta.title),p);titles.add(meta.title);
   assert.ok(!descs.has(meta.description),p);descs.add(meta.description);
-  const exact=queue.filter(x=>x.service===k&&x.ownerExport20261129&&x.verified===true&&x.status==='completed'&&(x.departure===r.full_name||x.destination===r.full_name));
+  const exact=evidence.filter(x=>x.service===k&&x.verified===true&&x.status==='completed'&&(x.departure===r.full_name||x.destination===r.full_name));
+  const newest=exact.map(x=>x.date).sort().at(-1);
+  assert.ok(newest&&meta.description.includes(newest),p+' latest exact endpoint date');
   assert.ok(exact.some(x=>meta.description.includes(x.date)&&meta.description.includes('당시 '+x.fare)),p);
  }
+ const hwado=byFull.get('인천광역시 강화군 화도면');
+ const refreshed=guide.searchMeta(hwado,'daeri');
+ assert.ok(refreshed.description.includes('2026-12-02')&&refreshed.description.includes('당시 50,000원'));
  assert.equal(guide.searchMeta({full_name:'없는 지역',path:'unknown'},'daeri'),null);
 });
 test('Inspect every candidate HTML: applied evidence snippets match actual record and preserve indexability',{timeout:360000},async()=>{
