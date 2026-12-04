@@ -18,7 +18,7 @@ const xml='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitem
  routes.map(route=>'<url><loc>'+ORIGIN+route+'</loc></url>').join('')+'</urlset>';
 const descriptionDaeri='대리운전 예약 전 주차장 출차 위치 및 기사 만남 장소 안내';
 const descriptionTaksong='자동차탁송 차량 인수 권한과 도착지 수령 시간 확인 안내';
-const page=(route,sameDescriptions)=>{
+const page=(route,sameDescriptions,retiredLink=false)=>{
  const isDaeri=route==='/daeri/';
  const title=isDaeri?'전국대리운전 이용 안내 | 스마트24':'전국 자동차탁송 이용 안내 | 스마트24';
  const description=isDaeri||sameDescriptions?descriptionDaeri:descriptionTaksong;
@@ -28,10 +28,12 @@ const page=(route,sameDescriptions)=>{
   '<meta name="robots" content="index,follow"><meta property="og:description" content="'+description+'">'+
   '<link rel="canonical" href="'+canonical+'"></head><body><h1>'+title+'</h1>'+
   '<p>차량 운행 가능 여부와 출차 주차장, 실제 운전자 인수 위치, 목적지 수령 시각을 상담으로 구분합니다.</p>'+
+  (retiredLink&&isDaeri?'<a href="https://8882888.github.io/daeri/">이전 주소</a>':'')+
+  '<a href="https://github.com/8882888/8882888.github.io">source</a>'+
   '<script type="application/ld+json">'+JSON.stringify({'@context':'https://schema.org','@type':'WebPage',url:canonical,name:title})+
   '</script></body></html>';
 };
-async function startFixture(sameDescriptions){
+async function startFixture(sameDescriptions,retiredLink=false){
  const server=createServer((req,res)=>{
   if(req.url==='/robots.txt'){
     res.writeHead(200,{'content-type':'text/plain; charset=utf-8'});
@@ -39,7 +41,7 @@ async function startFixture(sameDescriptions){
   }else if(sitemapPaths.has(req.url)){
     res.writeHead(200,{'content-type':'application/xml; charset=utf-8'});res.end(xml);
   }else if(routes.includes(req.url)){
-    res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(page(req.url,sameDescriptions));
+    res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(page(req.url,sameDescriptions,retiredLink));
   }else{
     res.writeHead(404,{'content-type':'text/plain'});res.end('No fixture for '+req.url);
   }
@@ -65,8 +67,8 @@ async function runAudit(port,dir){
   child.on('close',(code,signal)=>resolve({code,signal,stdout,stderr}));
  });
 }
-async function checkFixture(sameDescriptions){
- const {server,port}=await startFixture(sameDescriptions);
+async function checkFixture(sameDescriptions,retiredLink=false){
+ const {server,port}=await startFixture(sameDescriptions,retiredLink);
  const dir=mkdtempSync(join(tmpdir(),'smart24-sitemap-audit-fixture-'));
  try{
   const result=await runAudit(port,dir);
@@ -98,6 +100,9 @@ test('a complete production-sitemap report emits JSON and metadata CSV without u
  assert.equal(data.counts.descriptionDuplicateGroups,0);
  assert.equal(data.counts.descriptionDuplicateExtraUrls,0);
  assert.equal(data.results.length,2);
+ assert.equal(data.counts.retiredDomainReferencePages,0);
+ assert.equal(data.counts.duplicateTitlePages,0);
+ assert.equal(data.counts.duplicateExactBodyPages,0);
 });
 test('duplicate descriptions are accurately counted, reported and flagged (not silently approved)',async()=>{
  const {result,data}=await checkFixture(true);
@@ -108,4 +113,14 @@ test('duplicate descriptions are accurately counted, reported and flagged (not s
  assert.equal(data.duplicateDescriptions.length,1);
  assert.equal(data.duplicateDescriptions[0].count,2);
  assert.ok(data.results.every(r=>r.metadataWarnings.includes('duplicate_meta_description_across_urls')));
+});
+
+test('retired-domain link fails audit while GitHub repository links do not',async()=>{
+ const {result,data}=await checkFixture(false,true);
+ assert.equal(result.code,1);
+ assert.equal(data.counts.retiredDomainReferencePages,1);
+ assert.equal(data.counts.retiredDomainDistinctTargets,1);
+ assert.deepEqual(data.results.find(r=>r.url===ORIGIN+'/daeri/').legacyReferences,['https://8882888.github.io/daeri/']);
+ assert.ok(data.results.find(r=>r.url===ORIGIN+'/daeri/').problems.includes('retired_domain_reference'));
+ assert.deepEqual(data.results.find(r=>r.url===ORIGIN+'/taksong/').legacyReferences,[]);
 });
