@@ -3132,5 +3132,65 @@
     "pickup": "창원중앙대로·업무시설 출발 요청은 중앙동 회식 장소와 업무시설 차량 출차구를 구분해 기업 정산을 상담해야 합니다.",
     "handover": "법인 정산은 회사 담당자 승인을 확인하고 심야 출발시각·경유지·기사 복귀 가능성을 구분해 협의합니다.",
     "related": "/service/corporate/"
+  },
+  {
+    "id": 343,
+    "region": "경상남도 거창군",
+    "kind": "taksong",
+    "keyword": "거창탁송",
+    "topic": "거창읍·가조 차량탁송 인수·인계",
+    "pickup": "거창읍 업무시설과 가조면 외곽 차량의 실제 주차 위치와 도로 접근로를 확인합니다.",
+    "handover": "장거리 출고 차량의 키 담당자·차량 상태와 목적지 수령 시간을 함께 정합니다.",
+    "related": "/service/long-distance-taksong/"
+  },
+  {
+    "id": 344,
+    "region": "경상남도 합천군",
+    "kind": "taksong",
+    "keyword": "합천탁송",
+    "topic": "합천읍·가야 차량탁송 인수·인계",
+    "pickup": "합천읍 생활권과 가야면 관광지 차량은 주차장 인수 위치·출차시간을 구분해야 합니다.",
+    "handover": "관광 시설 차량은 열쇠 위탁 가능 여부와 기사 복귀 동선, 목적지 인계 시간을 확인합니다.",
+    "related": "/service/long-distance-taksong/"
+  },
+  {
+    "id": 345,
+    "region": "경상남도 산청군",
+    "kind": "taksong",
+    "keyword": "산청탁송",
+    "topic": "산청읍·시천 차량탁송 인수·인계",
+    "pickup": "산청읍 일반 차량과 시천면 지리산 산행권 차량은 출발 위치·기사 접근 경로가 달라질 수 있습니다.",
+    "handover": "산행 목적이면 산행 출발 주차장과 하산지, 차량 키 인계 시각을 분리해 확인합니다.",
+    "related": "/service/long-distance-taksong/"
+  },
+  {
+    "id": 346,
+    "region": "경상남도 고성군",
+    "kind": "taksong",
+    "keyword": "경남고성탁송",
+    "topic": "고성읍·회화 차량탁송 인수·인계",
+    "pickup": "경남 고성읍과 회화면 생활권 차량은 강원 고성과 혼동되지 않도록 도착지·출발지를 명확히 확인합니다.",
+    "handover": "차량 인수자는 차량 주차 위치와 담당자 연락처를 정하고 장거리 수령 시각을 상담합니다.",
+    "related": "/service/long-distance-taksong/"
+  },
+  {
+    "id": 348,
+    "region": "경상남도 창녕군",
+    "kind": "taksong",
+    "keyword": "창녕탁송",
+    "topic": "창녕읍·남지 차량탁송 인수·인계",
+    "pickup": "창녕읍 생활권과 남지읍 산업시설 차량은 사업장 출입 허가와 주차장 위치가 달라집니다.",
+    "handover": "업무용 차량은 반출 승인 담당자와 차량 열쇠 위치, 인도 목적지 연락처를 확인합니다.",
+    "related": "/service/taksong/"
+  },
+  {
+    "id": 349,
+    "region": "경상남도 하동군",
+    "kind": "taksong",
+    "keyword": "하동탁송",
+    "topic": "하동읍·화개 차량탁송 인수·인계",
+    "pickup": "하동읍 도심 차량과 화개면 관광·산행권 차량은 도로 접근 및 주차장 출차시간이 다를 수 있습니다.",
+    "handover": "섬진강 주변 장거리 차량 이동은 차키 인계·주차비·기사 복귀 여건을 확인합니다.",
+    "related": "/service/long-distance-taksong/"
   }
 ]
