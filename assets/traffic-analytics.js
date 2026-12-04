@@ -12,7 +12,8 @@
   const figures={
     today:el('today-visit-number'),
     total:el('total-visit-number'),
-    phoneClicks:el('phone-click-number')
+    phoneClicks:el('phone-click-number'),
+    todayPhoneClicks:el('today-phone-click-number')
   };
   const phoneClickTrigger=el('traffic-call-trigger');
   const sourceDetails=el('traffic-sources-detail');
@@ -170,12 +171,15 @@
     }else{put('today',null);put('total',null);}
     if(phone.status==='fulfilled'&&phone.value&&phone.value.total_phone_clicks!=null){
       put('phoneClicks',phone.value.total_phone_clicks);
+      put('todayPhoneClicks',phone.value.today_phone_clicks);
       drawSources(phone.value.phone_sources);
     }else{
       try {
         const legacy=await rpc('site_click_stats',{p_phone:null});
-        put('phoneClicks',legacy?.total_clicks);
-      }catch(_){put('phoneClicks',null);}
+        // The legacy total_clicks may include non-phone events. Do not label it as lifetime telephone taps.
+        put('phoneClicks',null);
+        put('todayPhoneClicks',legacy?.today_phone_clicks);
+      }catch(_){put('phoneClicks',null);put('todayPhoneClicks',null);}
       drawSources(null);
     }
     if(quoteLine){
@@ -241,6 +245,22 @@
     if(serviceInput)serviceInput.addEventListener('change',trackRegionIntent);
     // Do not treat a preselected service or an auto-filled search box as a user search.
     // Only explicit change/submit interactions represent region-search intent.
+  }
+  // A customer can now search directly from the homepage without ever loading /region/.
+  // Count explicit submitted searches or selection of an actual result, not typing or API probes.
+  if(normalizedPage==='/'){
+    const homeSearch=el('nationwide-live-locality-form-20261107');
+    const homeInput=el('nationwide-live-query-20261107');
+    const homeResults=el('nationwide-live-results-20261107');
+    if(homeSearch&&homeInput)homeSearch.addEventListener('submit',()=>{
+      if(String(homeInput.value||'').trim().length>=2)funnelStage('region_search');
+    },true);
+    if(homeResults)homeResults.addEventListener('click',event=>{
+      const link=event.target.closest&&event.target.closest('a[href]');
+      if(!link)return;
+      const href=String(link.getAttribute('href')||'');
+      if(/^\/(?:daeri|taksong)\/[a-z0-9/-]+\/$/.test(href)||/^\/fare\/\?service=(?:daeri|taksong)&from=/.test(href))funnelStage('region_search');
+    },true);
   }
   document.addEventListener('submit',function(event){
     if(normalizedPage!=='/fare/'||!event.target||!event.target.matches||!event.target.matches('form'))return;

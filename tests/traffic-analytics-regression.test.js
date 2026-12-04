@@ -124,3 +124,12 @@ test('browser initialization sends funnel landing and visit RPCs without real ne
   assert.equal(calls.filter(c=>c.url.endsWith('/site_traffic_dashboard')).length,0,'non-dashboard pages must not poll');
   assert.equal(local.get('smart24_last_recorded_visit_day'),new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()));
 });
+
+test('daily telephone taps use the exact Korean-day aggregate and do not add customer-facing header clutter',()=>{
+ const home=fs.readFileSync(path.join(root,'index.html'),'utf8');
+ assert.equal((home.match(/id="today-phone-click-number"/g)||[]).length,1);
+ assert.ok(server.includes('today-phone-click-number'));
+ assert.match(analytics,/put\('todayPhoneClicks',phone\.value\.today_phone_clicks\)/);
+ assert.match(analytics,/put\('todayPhoneClicks',legacy\?\.today_phone_clicks\)/);
+ assert.doesNotMatch(analytics,/put\('phoneClicks',legacy\?\.total_clicks\)/);
+});

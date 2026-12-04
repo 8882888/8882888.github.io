@@ -16,7 +16,8 @@ function el(id){
   setAttribute:(key,value)=>{pending[id].attributes[key]=value},
   replaceChildren(){this.children=[]},
   appendChild(item){this.children.push(item)},
-  click(){if(callbacks.click)callbacks.click()}
+  click(){if(callbacks.click)callbacks.click()},
+  dispatch(type,event){if(callbacks[type])callbacks[type](event)}
  };
  return pending[id];
 }
@@ -41,7 +42,7 @@ const fetchMock=async(url,options)=>{
  switch(name){
   case 'site_visit_stats': return fake({today_visits:5,total_visits:9});
   case 'site_traffic_dashboard':return fake({
-    today_visits:5,total_visits:9,total_phone_clicks:4,
+    today_visits:5,total_visits:9,total_phone_clicks:4,today_phone_clicks:2,
     phone_sources:[{source:'기존 클릭 · 유입 경로 미확인',page:'',day:'',clicks:4}]
   });
   case 'site_phone_event':return fake(null,204);
@@ -66,6 +67,17 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
  assert.equal(el('today-visit-number').textContent,'5회');
  assert.equal(el('total-visit-number').textContent,'9회');
  assert.equal(el('phone-click-number').textContent,'4회');
+ assert.equal(el('today-phone-click-number').textContent,'2회');
+ assert.equal(requests.filter(r=>r.name==='site_funnel_event'&&r.body.p_stage==='region_search').length,0,'No search recorded before explicit action');
+ el('nationwide-live-query-20261107').value='';
+ el('nationwide-live-locality-form-20261107').dispatch('submit',{});
+ assert.equal(requests.filter(r=>r.name==='site_funnel_event'&&r.body.p_stage==='region_search').length,0,'Empty query must not count');
+ el('nationwide-live-query-20261107').value='서울 강남구';
+ el('nationwide-live-locality-form-20261107').dispatch('submit',{});
+ await tick();
+ el('nationwide-live-results-20261107').dispatch('click',{target:{closest:()=>({getAttribute:()=>'/daeri/seoul/gangnam-gu/'})}});
+ assert.equal(requests.filter(r=>r.name==='site_funnel_event'&&r.body.p_stage==='region_search').length,1,'Search then selection must count once per tab/day');
+ assert.ok(!JSON.stringify(requests).includes('서울 강남구'),'No typed location stored in analytics');
  assert.ok(el('quote-success-summary-20261107').textContent.includes('성공률 80.0%'),'Real quote success rate shows measured completed attempts');
  assert.equal(el('traffic-sources-detail').hidden,true);
  assert.equal(el('phone-source-list').children.length,1);
