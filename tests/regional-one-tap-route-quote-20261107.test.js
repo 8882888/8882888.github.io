@@ -92,6 +92,16 @@ assert.equal(JSON.parse(read('data/ride-history.json')).length,2591,
  assert(sample.includes('최저 20,000원 / 최고 40,000원'));
  assert(sample.indexOf('2026-10-01')<sample.indexOf('2025-01-01'));
  assert(!panel(samples[0],'daeri',[]).includes('regional-public-ride-sample-20261130'));
+ // A verified owner-record section can exist even without legacy archive matches.
+ const absence='이 지역에 연결된 공개 운행기록을 찾지 못했습니다.';
+ const reference='<p class="owner-completed-reference"><a href="#owner-completed-reviews-20261129">완료 기록 확인</a></p>';
+ assert(panel(samples[0],'daeri',[]).includes(absence),'No evidence keeps honest absence message');
+ const confirmed=panel(samples[0],'daeri',[],reference);
+ assert(confirmed.includes(reference),'Verified completed record reference remains reachable');
+ assert(!confirmed.includes(absence),'No contradictory absence statement with confirmed evidence');
+ assert(confirmed.includes('href="tel:18114294"'),'Direct call remains available');
+ assert(!panel(samples[0],'daeri',rows,reference).includes(reference),'Existing verified sample table takes precedence');
+
 
 
  // Select newest records before the six-record cap, even if the source arrays
