@@ -2342,5 +2342,55 @@
     "pickup": "인제읍과 북면 관광·산행 지역에서 차량을 인수할 때 도로명 주소뿐 아니라 주차장 위치를 구체적으로 알려주세요.",
     "handover": "산행 일정과 결합되는 차량 이동은 산행 출발점·하산점·열쇠 인계 장소를 구분해 상담합니다.",
     "related": "/service/long-distance-taksong/"
+  },
+  {
+    "id": 115,
+    "region": "경기도 광명시",
+    "kind": "taksong",
+    "keyword": "광명탁송",
+    "topic": "KTX 광명역·소하동",
+    "pickup": "광명역 주변 환승 주차장과 소하동 주거지의 차량 인수는 다른 출차권·인수 절차가 필요할 수 있습니다.",
+    "handover": "대리 출고라면 열쇠 전달 권한을, 타지역 차량 인도라면 도착지 수령 담당자를 먼저 확인합니다.",
+    "related": "/service/taksong/"
+  },
+  {
+    "id": 116,
+    "region": "경기도 하남시",
+    "kind": "taksong",
+    "keyword": "하남탁송",
+    "topic": "미사·감일 차량 출발",
+    "pickup": "하남 미사강변도시와 감일지구의 주거지역은 차량 주차동과 방문 등록 절차를 정확히 확인하는 것이 중요합니다.",
+    "handover": "업무용 차량이면 인수 가능 시간·차량 열쇠 책임자를, 외곽 운행은 목적지 인계 장소를 구분합니다.",
+    "related": "/service/long-distance-taksong/"
+  },
+  {
+    "id": 118,
+    "region": "경기도 남양주시",
+    "kind": "taksong",
+    "keyword": "남양주탁송",
+    "topic": "다산·별내·화도읍",
+    "pickup": "남양주 다산·별내 신도시와 화도읍 외곽 차량 인수는 기사 접근 동선과 주차장 출입 조건이 서로 다릅니다.",
+    "handover": "차량 상태와 인수 장소를 구분하고 타지역 인계 및 운행 후 기사 복귀를 사전에 협의합니다.",
+    "related": "/service/long-distance-taksong/"
+  },
+  {
+    "id": 210,
+    "kind": "taksong",
+    "region": "경기도 포천시",
+    "keyword": "포천탁송",
+    "topic": "소흘·일동 외곽 회수",
+    "pickup": "소흘읍 생활권과 일동면 외곽 차량은 이동거리가 다르므로 시 이름 대신 정확한 주차 지점을 확인합니다.",
+    "handover": "산간·외곽 출발은 기상과 도로 여건, 기사 복귀 교통편 및 차량 운행 상태를 함께 상담합니다.",
+    "related": "/service/long-distance-taksong/"
+  },
+  {
+    "id": 248,
+    "kind": "taksong",
+    "region": "경상남도 함양군",
+    "keyword": "함양탁송",
+    "topic": "함양읍·백무동 산행권",
+    "pickup": "함양읍 일반 차량 이동과 지리산 백무동 산행 주차장 회수는 접근 조건이 서로 다릅니다.",
+    "handover": "등산 출발지와 하산지를 정확하게 나누고 차량 인도 주차장 및 기사의 복귀 동선을 상담합니다.",
+    "related": "/service/long-distance-taksong/"
   }
 ]
