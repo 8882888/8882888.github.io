@@ -30,7 +30,7 @@ const load=p=>JSON.parse(fs.readFileSync(path.join(ROOT,p),'utf8'));
 // Each canonical URL has exactly one discovery-feed owner. New sitemap URLs
 // must be assigned in this registry before they can be advertised.
 const sitemapOwnerByPath=load('data/sitemap-url-owners.json');
-const ownerEvidenceSnippetPaths=new Set(['owner-rural-sitemap-20261129','owner-dong-sitemap-20261129','owner-numbered-dong-sitemap-20261129'].flatMap(n=>load('data/'+n+'.json').paths));
+const ownerEvidenceSnippetPaths=new Set(['owner-rural-sitemap-20261129','owner-dong-sitemap-20261129','owner-numbered-dong-sitemap-20261129','owner-december-sitemap-20261204'].flatMap(n=>load('data/'+n+'.json').paths));
 const sitemapOwnershipFeeds=new Set([
  '/sitemap-priority.xml','/sitemap.xml','/sitemap-reviewed-routes.xml','/sitemap-focused-regions.xml',
  '/sitemap-verified-regions.xml','/sitemap-regional-guides.xml','/sitemap-gyeongnam-guides.xml',
