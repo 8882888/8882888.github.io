@@ -28,3 +28,48 @@ if(process.argv.includes('--compare-live')){
  }
  console.log('SCOPE: read-only public HTML, not actual Naver SERP display, crawl/index or traffic; production may precede this PR.');
 }
+
+if(process.argv.includes('--audit-regions')){
+ const owners=JSON.parse(readFileSync('data/sitemap-url-owners.json','utf8'));
+ const provinces=['seoul','busan','daegu','incheon','gwangju','daejeon','ulsan','sejong','gyeonggi','gangwon','chungbuk','chungnam','jeonbuk','jeonnam','gyeongbuk','gyeongnam','jeju'];
+ const hubs=['/','/daeri/','/taksong/','/coverage/','/service/long-distance-daeri/','/service/taksong/','/service/corporate/'];
+ const regional=provinces.flatMap(p=>['/daeri/'+p+'/','/taksong/'+p+'/']);
+ const recent=JSON.parse(readFileSync('data/owner-december-sitemap-20261204.json','utf8')).paths;
+ const routes=[...hubs,...regional,...recent];
+ assert.equal(routes.length,59);assert.equal(new Set(routes).size,59);
+ for(const p of routes)assert.ok(owners[p],'missing sitemap ownership '+p);
+ const modes=[['ordinary','Mozilla/5.0 (compatible; read-only site-identity audit/1.0)'],['yeti-simulation','Mozilla/5.0 (compatible; Yeti/1.1; +https://naver.me/spd)']];
+ const results=[];
+ for(const p of routes){
+  const checks=[];
+  for(const [mode,ua] of modes){
+   try{
+    const url=new URL(p,ROOT).href;
+    const response=await fetch(url,{redirect:'manual',signal:AbortSignal.timeout(20000),headers:{'User-Agent':ua,'Cache-Control':'no-cache','Pragma':'no-cache'}});
+    assert.equal(response.status,200,'HTTP status');
+    const html=await response.text(),x=identity(html);
+    assert.deepEqual(x.ogSiteName,[NAME],'og:site_name');
+    assert.deepEqual(x.applicationName,[NAME],'application-name');
+    assert.deepEqual(x.canonical,[url],'canonical');
+    assert.ok(/[가-힣]/.test(x.title),'missing Korean title');
+    const head=html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1]??'';
+    const robots=(head.match(/<meta\b[^>]*>/gi)??[]).filter(t=>['robots','yeti'].includes(attr(t,'name').toLowerCase())).map(t=>attr(t,'content'));
+    assert.ok(![...robots,response.headers.get('x-robots-tag')||''].some(t=>/\b(?:noindex|none)\b/i.test(t)),'index restriction');
+    for(const w of x.webSites){assert.equal(w.name,NAME,'WebSite name');assert.equal(w.url,ROOT,'WebSite URL')}
+    if(p==='/'){
+     assert.deepEqual(x.webSites,[{name:NAME,url:ROOT}]);
+     assert.ok(html.includes('>전국대리운전 공식 홈페이지</a>'),'new homepage anchor not deployed');
+     assert.ok(html.includes('title="전국대리운전 실제 운행사례 새 글"'),'new homepage RSS link label');
+    }
+    checks.push({mode,ok:true,title:x.title});
+   }catch(e){checks.push({mode,ok:false,error:String(e.message).slice(0,350)})}
+   await new Promise(resolve=>setTimeout(resolve,200));
+  }
+  const row={path:p,checks,ok:checks.every(c=>c.ok),sameTitle:checks.length===2&&checks.every(c=>c.ok)&&checks[0].title===checks[1].title};
+  row.ok=row.ok&&row.sameTitle;
+  results.push(row);console.log('KOREAN_LIVE_ROUTE '+JSON.stringify(row));
+ }
+ const report={checked:results.length,passed:results.filter(r=>r.ok).length,failed:results.filter(r=>!r.ok).length,requests:results.reduce((n,r)=>n+r.checks.length,0),hubs:hubs.length,provinceServiceRoutes:regional.length,recentLocalityRoutes:recent.length,scope:'Read-only production HTTP and simulated Yeti UA; not actual Naver crawl, index, displayed brand or traffic',naverIndexed:null,naverDisplayedBrand:null};
+ console.log('KOREAN_LIVE_REGIONAL_IDENTITY '+JSON.stringify(report));
+ if(report.failed)process.exitCode=1;
+}

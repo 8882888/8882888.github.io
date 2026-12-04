@@ -1,0 +1,19 @@
+name: Read-only nationwide Korean brand production audit
+on:
+  pull_request:
+    paths:
+      - scripts/audit-korean-site-identity-20261204.mjs
+      - .github/workflows/korean-live-regional-identity-20261204.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/audit-korean-site-identity-20261204.mjs --audit-regions
