@@ -1,0 +1,19 @@
+name: Verify Korean brand repair in compact homepage and long-distance source
+on:
+  pull_request:
+    paths:
+      - lib/homepage-v2.cjs
+      - service/long-distance-daeri/index.html
+      - tests/korean-brand-renderer-repair-20261204.test.mjs
+      - .github/workflows/korean-brand-renderer-repair-20261204.yml
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/korean-brand-renderer-repair-20261204.test.mjs
