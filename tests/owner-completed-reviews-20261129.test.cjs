@@ -81,3 +81,32 @@ test('Nationwide completed ride discovery links only exact same-service endpoint
  assert.equal(none.regional(regions.get(rows[0].departure),rows[0].service),'');
  console.log('NATIONWIDE_OWNER_EVIDENCE_DISCOVERY '+JSON.stringify({provinces:provinces.length,serviceScopes:34,scopesWithRecords:tested,canonicalLinks:links}));
 });
+
+
+test('December owner export adds 30 privacy-safe unique completed summaries and preserves 627 legacy records',()=>{
+ const latestBatch=read('data/owner-completed-rides-20261204.json');
+ const merged=create({queue,summary,latestBatch,regions,routeFor,owners,published,esc});
+ assert.equal(latestBatch.input,68);assert.equal(latestBatch.completed,31);
+ assert.equal(latestBatch.duplicatePublicSummary,1);assert.equal(merged.rows,657);
+ assert.equal(latestBatch.records.filter(x=>x.service==='taksong').length,12);
+ assert.equal(latestBatch.records.filter(x=>x.service==='daeri').length,18);
+ for(const x of latestBatch.records){
+  assert.ok(regions.has(x.departure)&&regions.has(x.destination));
+  assert.equal(x.status,'completed');assert.equal(x.verified,true);
+  assert.ok(Object.keys(x).every(k=>['date','service','departure','destination','fare','status','verified','recordedDistanceKm','conditions'].includes(k)));
+  const d=merged.detail(identifier(x));assert.ok(d&&d.body.includes(x.fare));
+  assert.ok(d.body.includes(String(x.recordedDistanceKm)+'km'));
+  assert.ok(d.body.includes('2026년을 적용'));
+  assert.equal(d.body.includes('포함 표기'),x.service==='taksong');
+  for(const name of [x.departure,x.destination]){
+   const list=merged.list(new URLSearchParams({kind:x.service,region:name}));
+   assert.ok(list.body.includes(identifier(x)));
+   assert.ok(merged.regional(regions.get(name),x.service).includes(identifier(x)));
+  }
+ }
+ assert.ok(merged.national().includes('2026-12-04'));
+ assert.ok(merged.national().includes('657건'));
+ assert.ok(merged.list(new URLSearchParams()).body.includes('2026-12-04'));
+ assert.throws(()=>create({queue,summary,latestBatch:{...latestBatch,records:[{...latestBatch.records[0],phone:'forbidden'},...latestBatch.records.slice(1)]},regions,routeFor,owners,published,esc}),/Invalid latest public completed record/);
+ assert.equal(model.rows,627);
+});
