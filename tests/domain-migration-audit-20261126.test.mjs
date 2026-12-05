@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {classify,collectSitemapPages,provinceHubPaths,legacyPageReferences,traceMigration,hosts,expectedMigrationTarget,assessMigrationChain} from '../scripts/audit-domain-migration-20261126.mjs';
+import {classify,collectSitemapPages,provinceHubPaths,legacyPageReferences,traceMigration,hosts,expectedMigrationTarget,assessMigrationChain,migrationFindingGroup} from '../scripts/audit-domain-migration-20261126.mjs';
 const url='https://8882888.github.io/daeri/';
 const target='https://jeongukdaeri.kr/daeri/';
 test('old site duplicate 200 is an unresolved migration defect even if canonical is correct',()=>{
@@ -71,3 +71,14 @@ test('final canonical validation accepts the intentional driver alias and reject
  assert.equal(assessMigrationChain({start:'http://smartdaeritaksong.kr/daeri/',result:'FINAL_200',chain:[{status:301},{url:'https://smartdaeritaksong.kr/daeri/',status:200}]}),'SEPARATE_OLD_HOST_STILL_PUBLIC');
  assert.equal(classify({kind:'old-custom',url:'https://smartdaeritaksong.kr/daeri/',status:200,canonical:'https://smartdaeritaksong.kr/daeri/'}),'SEPARATE_OLD_HOST_200_REVIEW');
 });
+
+ test('migration finding groups preserve independent hosts, retired URLs and actual technical defects',()=>{
+ assert.equal(migrationFindingGroup({kind:'official',status:301,result:'OFFICIAL_HTTP_ERROR'},'VERIFIED_PERMANENT_CANONICAL_TRANSFER'),'verified-transfer');
+ assert.equal(migrationFindingGroup({kind:'legacy',status:404,result:'RETIRED_NO_CONTENT'}),'retired-without-transfer');
+ assert.equal(migrationFindingGroup({kind:'legacy-http',status:301},'RETIRED_WITHOUT_TRANSFER'),'retired-without-transfer');
+ assert.equal(migrationFindingGroup({kind:'old-custom',status:200,result:'ALIAS_SITEMAP_SERVED'}),'independent-host');
+ assert.equal(migrationFindingGroup({kind:'old-custom-www',status:301},'SEPARATE_OLD_HOST_STILL_PUBLIC'),'independent-host');
+ assert.equal(migrationFindingGroup({kind:'official',status:500,result:'OFFICIAL_HTTP_ERROR'}),'technical-review');
+ assert.equal(migrationFindingGroup({kind:'cloudtype-direct',status:200,result:'DUPLICATE_200_CANONICAL_ONLY'}),'technical-review');
+ assert.equal(migrationFindingGroup({kind:'old-custom',status:503,result:'ALIAS_HTTP_REVIEW'}),'technical-review');
+ });
