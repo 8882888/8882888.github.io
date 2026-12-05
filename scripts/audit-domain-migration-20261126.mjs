@@ -44,6 +44,7 @@ export function classify({kind,status,location,url,canonical,robots,blockedHeade
  if(status===200){
   if(p==='/robots.txt')return 'ALIAS_ROBOTS_SERVED';
   if(p==='/sitemap.xml')return 'ALIAS_SITEMAP_SERVED';
+  if(kind.startsWith('old-custom'))return 'SEPARATE_OLD_HOST_200_REVIEW';
   return canonical===target?'DUPLICATE_200_CANONICAL_ONLY':'DUPLICATE_200_WRONG_OR_MISSING_CANONICAL';
  }
  return 'ALIAS_HTTP_REVIEW';
@@ -123,7 +124,7 @@ export function assessMigrationChain(trace){
  const final=trace.chain.at(-1),expected=expectedMigrationTarget(trace.start);
  if(trace.result==='FINAL_RETIRED_NO_CONTENT'&&final&&new URL(final.url).hostname==='8882888.github.io')return 'RETIRED_WITHOUT_TRANSFER';
  if(trace.result==='FINAL_200'&&final){
-  if(final.url===expected&&trace.chain.length>1&&trace.chain.slice(0,-1).every(x=>[301,308].includes(x.status))&&final.result==='OFFICIAL_SELF_CANONICAL')return 'VERIFIED_PERMANENT_CANONICAL_TRANSFER';
+  if(final.url===expected&&trace.chain.length>1&&trace.chain.slice(0,-1).every(x=>[301,308].includes(x.status))&&['OFFICIAL_SELF_CANONICAL','OFFICIAL_ROBOTS_AVAILABLE','OFFICIAL_SITEMAP_AVAILABLE'].includes(final.result))return 'VERIFIED_PERMANENT_CANONICAL_TRANSFER';
   if(new URL(final.url).hostname==='smartdaeritaksong.kr')return 'SEPARATE_OLD_HOST_STILL_PUBLIC';
  }
  return 'CHAIN_REQUIRES_REVIEW';
@@ -152,7 +153,7 @@ async function main(){
  const unresolvedRecords=records.filter(r=>{
   if(verifiedAlias.includes(r.url))return false;
   if(r.result==='WRONG_REDIRECT_REVIEW'&&chainByStart.get(r.url)?.assessment==='VERIFIED_PERMANENT_CANONICAL_TRANSFER')return false;
-  return /^(UNREACHABLE_UNVERIFIED|ALIAS_HTTP_REVIEW|OFFICIAL_.*(?:ERROR|REVIEW|INVALID)|DUPLICATE_200|TEMPORARY_REDIRECT|WRONG_REDIRECT|ALIAS_SITEMAP_SERVED)/.test(r.result);
+  return /^(UNREACHABLE_UNVERIFIED|ALIAS_HTTP_REVIEW|OFFICIAL_.*(?:ERROR|REVIEW|INVALID)|DUPLICATE_200|SEPARATE_OLD_HOST_200_REVIEW|TEMPORARY_REDIRECT|WRONG_REDIRECT|ALIAS_SITEMAP_SERVED)/.test(r.result);
  });
 
  const owners=JSON.parse(readFileSync(new URL('../data/sitemap-url-owners.json',import.meta.url),'utf8'));
