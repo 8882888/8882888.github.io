@@ -1,0 +1,187 @@
+{
+  "schemaVersion": 1,
+  "sourceType": "owner_reported_naver_searchadvisor",
+  "source": "2026-12-05 사용자 제공 NAVER Search Advisor jeongukdaeri.kr 콘텐츠 노출/클릭·사이트 진단·수집 현황 화면 텍스트",
+  "site": "https://jeongukdaeri.kr",
+  "reportedAt": "2026-12-05",
+  "updatedAt": "2026-12-04",
+  "window": "최근 30일",
+  "devices": "PC + Mobile",
+  "scope": "WEB_SEARCH_ONLY",
+  "siteMetrics": {
+    "clicksApprox": 150,
+    "impressionsApprox": 10000,
+    "displayedAverageCtrPercent": 1.4,
+    "clicksRawLabel": "1.5백",
+    "impressionsRawLabel": "1.0만",
+    "previousMonthComparisons": {
+      "clicksPercentShown": 121.2,
+      "impressionsPercentShown": 527,
+      "averageCtrChangeAsDisplayed": "-2.6%"
+    }
+  },
+  "diagnosis": {
+    "updatedAt": "2026-12-03",
+    "window": "최근 90일",
+    "indexed": 14,
+    "collectionLimited": 0,
+    "excluded": 0,
+    "seoIssues": 0,
+    "source": "사이트 진단 > 진단 현황 > 색인된 페이지",
+    "indexedUrls": null
+  },
+  "crawl": {
+    "updatedAt": "2026-12-05",
+    "completed": null,
+    "limited": null,
+    "downloadSize": null,
+    "downloadTime": null,
+    "note": "제공된 화면에는 그래프 canvas만 있고 수치가 없다."
+  },
+  "topQueries": [
+    {
+      "query": "설악산탁송",
+      "clicks": 16,
+      "impressions": 48,
+      "ctrPercent": 33.3
+    },
+    {
+      "query": "강원랜드대리운전",
+      "clicks": 4,
+      "impressions": 7,
+      "ctrPercent": 57.1
+    },
+    {
+      "query": "자동차 탁송 비용 조회",
+      "clicks": 3,
+      "impressions": 122,
+      "ctrPercent": 2.5
+    },
+    {
+      "query": "섬진강자전거길종주탁송",
+      "clicks": 3,
+      "impressions": 10,
+      "ctrPercent": 30
+    },
+    {
+      "query": "낙동강 자전거길종주탁송",
+      "clicks": 3,
+      "impressions": 5,
+      "ctrPercent": 60
+    },
+    {
+      "query": "백두대간 자전거 종주방법",
+      "clicks": 2,
+      "impressions": 37,
+      "ctrPercent": 5.4
+    },
+    {
+      "query": "영산강길종주탁송",
+      "clicks": 2,
+      "impressions": 16,
+      "ctrPercent": 12.5
+    },
+    {
+      "query": "백담사탁송",
+      "clicks": 2,
+      "impressions": 8,
+      "ctrPercent": 25
+    },
+    {
+      "query": "번개탁송대리운전골프대리",
+      "clicks": 2,
+      "impressions": 6,
+      "ctrPercent": 33.3
+    },
+    {
+      "query": "24시탁송대리요금",
+      "clicks": 2,
+      "impressions": 4,
+      "ctrPercent": 50
+    }
+  ],
+  "topDocuments": [
+    {
+      "path": "/",
+      "clicks": 31,
+      "impressions": 1388,
+      "ctrPercent": 2.2
+    },
+    {
+      "path": "/daeri/",
+      "clicks": 30,
+      "impressions": 1520,
+      "ctrPercent": 2
+    },
+    {
+      "path": "/taksong/",
+      "clicks": 24,
+      "impressions": 959,
+      "ctrPercent": 2.5
+    },
+    {
+      "path": "/route-taksong/",
+      "clicks": 23,
+      "impressions": 1084,
+      "ctrPercent": 2.1
+    },
+    {
+      "path": "/service/taksong/",
+      "clicks": 15,
+      "impressions": 1027,
+      "ctrPercent": 1.5
+    },
+    {
+      "path": "/daeri/gangwon/gangreung-si/",
+      "clicks": 6,
+      "impressions": 2398,
+      "ctrPercent": 0.3
+    },
+    {
+      "path": "/service/long-distance-taksong/",
+      "clicks": 5,
+      "impressions": 236,
+      "ctrPercent": 2.1
+    },
+    {
+      "path": "/taksong/gangwon/gangreung-si/",
+      "clicks": 4,
+      "impressions": 710,
+      "ctrPercent": 0.6
+    },
+    {
+      "path": "/service/long-distance-daeri/",
+      "clicks": 4,
+      "impressions": 387,
+      "ctrPercent": 1
+    },
+    {
+      "path": "/service/corporate/",
+      "clicks": 3,
+      "impressions": 444,
+      "ctrPercent": 0.7
+    }
+  ],
+  "limitations": [
+    "사용자 제공 공식 화면 텍스트이며 직접 로그인 검증 아님",
+    "성과·색인·수집 리포트의 업데이트 날짜가 서로 다름",
+    "수집 현황 그래프 수치 미제공",
+    "TOP 30 첫 10행만 전달; 검색어별 URL 및 순위 미확인",
+    "최근 30일 롤링 기간 중복; 개선 인과 효과 단정 금지",
+    "총합 근사치와 공식 표시 CTR 보존; 합산으로 전체 실적 재계산 금지"
+  ],
+  "priorityReview": {
+    "paths": [
+      "/daeri/",
+      "/daeri/gangwon/gangreung-si/",
+      "/taksong/gangwon/gangreung-si/",
+      "/service/corporate/",
+      "/service/long-distance-daeri/"
+    ],
+    "firstPathReason": "사용자 지정 전국대리운전 대표 URL: 1520 노출, 30 클릭, 표시 CTR 2.0%; 정확한 전국대리운전 검색어의 노출/클릭은 TOP 10에서 미확인. 12월 5일 배포 이후 재수집과 최신 통계를 별도로 확인.",
+    "preserveHighPerformingMountainRoutes": true,
+    "changePolicy": "기존 제목 반복 변경보다 최신 배포·재수집 확인 및 실제 고객 의도 검증 우선",
+    "historicalSnapshot": "data/naver-search-advisor-baseline-20261202.json",
+    "technicalCrawlabilityIsNotOfficialIndexing": true
+  }
+}
