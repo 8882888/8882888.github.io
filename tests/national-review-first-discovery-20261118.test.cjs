@@ -84,3 +84,12 @@ test('real local Node server renders two limited national directories with 17 pr
   }
  }finally{child.kill()}
 });
+
+
+test('nationwide driver canonical contextual links preserve service-specific destinations',()=>{
+ for(const [path,label] of [['service/long-distance-daeri/index.html','전국대리운전 지역별 요금조회·예약'],['service/corporate/index.html','전국대리운전 일반 귀가·심야 예약 안내'],['service/golf/index.html','전국대리운전 지역별 편도 귀가·요금조회'],['service/daily-driver/index.html','전국대리운전 일반·야간 예약 안내']]){
+  assert.ok(read(path).includes('<a href="/daeri/">'+label+'</a>'),path);
+ }
+ assert.ok(source.includes("const nationalGuide=kind==='daeri'&&r.level==='시도'?"));
+ assert.ok(source.includes('<a href="/daeri/">전국대리운전 지역별 요금조회·심야 예약</a>'));
+});
