@@ -1,6 +1,8 @@
 // Read-only domain migration audit: never equate HTTP tests with Naver indexing.
 import {resolve4,resolve6,resolveCname} from 'node:dns/promises';
 import {pathToFileURL} from 'node:url';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 const official='https://jeongukdaeri.kr';
 const legacy='https://8882888.github.io';
 const direct='https://port-0-smart24-taksong-backup-mviupa4l4c8a9dbf.sel3.cloudtype.app';
@@ -48,17 +50,21 @@ export function classify({kind,status,location,url,canonical,robots,blockedHeade
 }
 async function probe(h,p,agent='Smart24-Domain-Migration-ReadOnly/1.0'){
  const url=h.base+p;
+ const started=performance.now();
  try{
   const res=await fetch(url,{redirect:'manual',signal:AbortSignal.timeout(12000),headers:{'User-Agent':agent,'X-Smart24-Monitor':'github-health-probe','Cache-Control':'no-cache'}});
+  const ttfbMs=Math.round(performance.now()-started);
   const body=await res.text();
+  const elapsedMs=Math.round(performance.now()-started);
+  const visibleText=body.replace(/<(script|style|noscript)\b[^>]*>[^]*?<\/\1>/gi,'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
   const canonical=[...body.matchAll(/<link\b[^>]*>/gi)].map(m=>m[0]).filter(t=>attr(t,'rel').toLowerCase().split(/\s+/).includes('canonical')).map(t=>attr(t,'href'));
   const robots=[...body.matchAll(/<meta\b[^>]*>/gi)].map(m=>m[0]).filter(t=>/^(robots|yeti)$/i.test(attr(t,'name'))).map(t=>attr(t,'content')).join(',');
   const x=res.headers.get('x-robots-tag')||'';
   const blockedHeader=x.split(/,|\n/).some(t=>/^\s*(?:(?:yeti|robots):\s*)?(?:noindex|none)(?:\s|$)/i.test(t));
   const location=res.headers.get('location')?new URL(res.headers.get('location'),url).href:null;
-  const raw={kind:h.kind,url,agent,targetOrigin:h.target||official,status:res.status,location,canonical:canonical.length===1?canonical[0]:null,robots,blockedHeader,contentType:res.headers.get('content-type')||''};
+  const raw={kind:h.kind,url,agent,targetOrigin:h.target||official,status:res.status,ttfbMs,elapsedMs,bytes:Buffer.byteLength(body),visibleTextHash:createHash('sha256').update(visibleText).digest('hex'),location,canonical:canonical.length===1?canonical[0]:null,robots,blockedHeader,contentType:res.headers.get('content-type')||''};
   return {...raw,result:classify({...raw,body}),legacyPageReferences:h.kind==='official'&&res.status===200&&/text\/html/i.test(raw.contentType)?legacyPageReferences(body,url):[],title:body.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1]||null,ssrTextChars:p==='/'?body.replace(/<script\b[\s\S]*?<\/script>/gi,'').replace(/<style\b[\s\S]*?<\/style>/gi,'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().length:null,sitemapLocCount:p==='/sitemap.xml'?[...body.matchAll(/<loc>([^<]+)<\/loc>/gi)].length:null,sitemapLocHosts:p==='/sitemap.xml'?[...new Set([...body.matchAll(/<loc>([^<]+)<\/loc>/gi)].map(m=>{try{return new URL(m[1].trim()).hostname}catch{return 'invalid'}}))].slice(0,20):null,...(p==='/robots.txt'?{robotsRules:body.split(/\r?\n/).filter(l=>/^(User-agent|Allow|Disallow|Sitemap):/i.test(l)).slice(0,30)}:{})};
- }catch(e){return {kind:h.kind,url,result:'UNREACHABLE_UNVERIFIED',error:String(e.message)}}
+ }catch(e){return {kind:h.kind,url,result:'UNREACHABLE_UNVERIFIED',elapsedMs:Math.round(performance.now()-started),error:String(e.message)}}
 }
 async function dns(host){
  const output={host};
@@ -67,8 +73,8 @@ async function dns(host){
 }
 
 // Bounded same-origin sitemap traversal. Never follow an external host or redirect.
-export async function collectSitemapPages(origin, read, {maxMaps=40,maxDepth=3}={}){
- const queue=[{url:origin+'/sitemap.xml',depth:0}],seen=new Set(),pages=new Set(),issues=[];
+export async function collectSitemapPages(origin, read, {maxMaps=40,maxDepth=3,extraFeeds=[]}={}){
+ const queue=[...new Set([origin+'/sitemap.xml',...extraFeeds.map(p=>new URL(p,origin).href)])].map(url=>({url,depth:0})),seen=new Set(),pages=new Set(),issues=[];
  while(queue.length&&seen.size<maxMaps){
   const {url,depth}=queue.shift();
   if(seen.has(url))continue;
@@ -120,14 +126,24 @@ async function main(){
  const chainStarts=hosts.filter(h=>h.kind!=='official').flatMap(h=>['/','/daeri/','/service/long-distance-daeri/'].map(p=>h.base+p));
  const redirectChains=[];
  for(let i=0;i<chainStarts.length;i+=4)redirectChains.push(...await Promise.all(chainStarts.slice(i,i+4).map(start=>traceMigration(start,url=>{const u=new URL(url);const h=hosts.find(x=>x.base===u.origin);return probe(h||{kind:'alias',base:u.origin},u.pathname+u.search)}))));
- const sitemapInventory=await collectSitemapPages(official,async url=>{const res=await fetch(url,{redirect:'manual',signal:AbortSignal.timeout(12000),headers:{'X-Smart24-Monitor':'github-health-probe'}});if(res.status!==200)throw Error('HTTP '+res.status);return res.text()});
+ const owners=JSON.parse(readFileSync(new URL('../data/sitemap-url-owners.json',import.meta.url),'utf8'));
+ const knownFeeds=[...new Set(Object.values(owners))];
+ const sitemapInventory=await collectSitemapPages(official,async url=>{const res=await fetch(url,{redirect:'manual',signal:AbortSignal.timeout(12000),headers:{'X-Smart24-Monitor':'github-health-probe'}});if(res.status!==200)throw Error('HTTP '+res.status);return res.text()},{extraFeeds:knownFeeds});
+ const expectedPages=Object.keys(owners).filter(p=>p!=='/');
+ const listed=new Set(sitemapInventory.pages.map(p=>decodeURIComponent(p)));
+ const missing=expectedPages.filter(p=>!listed.has(p));
+ const extra=[...listed].filter(p=>!Object.hasOwn(owners,p));
+ const samples=records.filter(r=>r.kind==='official'&&r.status===200&&r.canonical&&Number.isFinite(r.elapsedMs));
+ const percentile=(rows,key,q)=>{const sorted=rows.map(r=>r[key]).filter(Number.isFinite).sort((a,b)=>a-b);return sorted.length?sorted[Math.max(0,Math.ceil(q*sorted.length)-1)]:null};
+ const timing={scope:'External HTTP samples, not server CPU/RAM utilization or verified Yeti',samples:samples.length,p50TtfbMs:percentile(samples,'ttfbMs',.5),p95TtfbMs:percentile(samples,'ttfbMs',.95),p95TotalMs:percentile(samples,'elapsedMs',.95),maxTotalMs:percentile(samples,'elapsedMs',1),largestBytes:percentile(samples,'bytes',1),slowest:samples.slice().sort((a,b)=>b.elapsedMs-a.elapsedMs).slice(0,5).map(({url,ttfbMs,elapsedMs,bytes})=>({url,ttfbMs,elapsedMs,bytes}))};
+ const crossHostComparisons=records.filter(r=>r.kind==='old-custom'&&r.status===200&&r.canonical).map(r=>{const other=records.find(x=>x.kind==='official'&&new URL(x.url).pathname===new URL(r.url).pathname);return {old:r.url,official:other?.url,oldCanonical:r.canonical,officialCanonical:other?.canonical,exactNormalizedTextMatch:other?.status===200?other.visibleTextHash===r.visibleTextHash:null}});
  const provinceRecords=records.filter(r=>provinceHubPaths.includes(new URL(r.url).pathname));
  const legacyReferences=records.filter(r=>r.legacyPageReferences?.length).map(r=>({url:r.url,links:r.legacyPageReferences}));
  const dnsRecords=await Promise.all([...new Set(hosts.map(h=>new URL(h.base).hostname))].map(dns));
  const totals={};for(const row of records)totals[row.result]=(totals[row.result]||0)+1;
- const report={at:new Date().toISOString(),scope:'HTTP/DNS public read-only; NOT Naver index count',totals,dns:dnsRecords,provinceHubCount:provinceHubPaths.length,provinceOfficialChecked:provinceRecords.filter(r=>r.kind==='official').length,provinceLegacyChecked:provinceRecords.filter(r=>r.kind==='legacy').length,legacyReferences,redirectChains,sitemapInventory:{mapsVisited:sitemapInventory.mapsVisited,uniqueNonRootPages:sitemapInventory.pages.length,issues:sitemapInventory.issues},records};
+ const report={at:new Date().toISOString(),scope:'HTTP/DNS public read-only; NOT Naver index count',totals,dns:dnsRecords,provinceHubCount:provinceHubPaths.length,provinceOfficialChecked:provinceRecords.filter(r=>r.kind==='official').length,provinceLegacyChecked:provinceRecords.filter(r=>r.kind==='legacy').length,legacyReferences,redirectChains,timing,crossHostComparisons,sitemapInventory:{mapsVisited:sitemapInventory.mapsVisited,expectedFeeds:knownFeeds.length,uniqueNonRootPages:sitemapInventory.pages.length,missing,extra,issues:sitemapInventory.issues},records};
  console.log(JSON.stringify(report,null,2));
  // Explicitly distinguish open technical issues from an unavailable alias.
- if(sitemapInventory.issues.length||legacyReferences.length||records.some(r=>/^(UNREACHABLE_UNVERIFIED|ALIAS_HTTP_REVIEW|OFFICIAL_.*(?:ERROR|REVIEW|INVALID)|DUPLICATE_200|TEMPORARY_REDIRECT|WRONG_REDIRECT|ALIAS_SITEMAP_SERVED)/.test(r.result)))process.exitCode=1;
+ if(sitemapInventory.issues.length||missing.length||extra.length||legacyReferences.length||records.some(r=>/^(UNREACHABLE_UNVERIFIED|ALIAS_HTTP_REVIEW|OFFICIAL_.*(?:ERROR|REVIEW|INVALID)|DUPLICATE_200|TEMPORARY_REDIRECT|WRONG_REDIRECT|ALIAS_SITEMAP_SERVED)/.test(r.result)))process.exitCode=1;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)main().catch(e=>{console.error(e);process.exitCode=1});
