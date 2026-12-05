@@ -1,0 +1,241 @@
+{
+  "sourceStart": "2026-12-04",
+  "sourceEnd": "2026-12-05",
+  "input": 49,
+  "completed": 22,
+  "excludedNonCompleted": 27,
+  "duplicatePublicSummary": 2,
+  "eligible": 20,
+  "eligibleDaeri": 11,
+  "eligibleTaksong": 9,
+  "yearAssumption": "2026 from upload date; source only contains month/day",
+  "method": "Only 종료 rows; classify taksong when source departure marked 탁 and destination marked 톨포. Administrative localities matched legal-region inventory. Two exact summaries already in Dec 4 batch excluded. No names, phones, identifiers, exact addresses, times or notes. One missing recorded distance omitted. Amount and distance are source values, not current quotes or measured distance.",
+  "records": [
+    {
+      "date": "2026-12-05",
+      "service": "daeri",
+      "departure": "경기도 김포시 고촌읍",
+      "destination": "경기도 광주시 초월읍",
+      "fare": "50,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 62.1
+    },
+    {
+      "date": "2026-12-05",
+      "service": "daeri",
+      "departure": "인천광역시 서해구 검암동",
+      "destination": "경기도 김포시 장기동",
+      "fare": "25,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 12
+    },
+    {
+      "date": "2026-12-05",
+      "service": "daeri",
+      "departure": "경기도 김포시 사우동",
+      "destination": "경기도 김포시 고촌읍",
+      "fare": "20,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 5.6
+    },
+    {
+      "date": "2026-12-05",
+      "service": "daeri",
+      "departure": "경기도 용인시 수지구 죽전동",
+      "destination": "경기도 고양시 일산서구 주엽동",
+      "fare": "60,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 61.1
+    },
+    {
+      "date": "2026-12-05",
+      "service": "daeri",
+      "departure": "경기도 김포시 구래동",
+      "destination": "서울특별시 강서구 가양동",
+      "fare": "25,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 24.4
+    },
+    {
+      "date": "2026-12-04",
+      "service": "daeri",
+      "departure": "경기도 김포시 운양동",
+      "destination": "서울특별시 영등포구 영등포동8가",
+      "fare": "35,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 24.6
+    },
+    {
+      "date": "2026-12-04",
+      "service": "daeri",
+      "departure": "경기도 김포시 통진읍",
+      "destination": "경기도 김포시 장기동",
+      "fare": "25,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 11.5
+    },
+    {
+      "date": "2026-12-04",
+      "service": "daeri",
+      "departure": "충청북도 충주시 호암동",
+      "destination": "충청북도 제천시 청전동",
+      "fare": "50,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 49.5
+    },
+    {
+      "date": "2026-12-04",
+      "service": "daeri",
+      "departure": "경기도 김포시 풍무동",
+      "destination": "경기도 김포시 통진읍",
+      "fare": "25,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 15.7
+    },
+    {
+      "date": "2026-12-04",
+      "service": "daeri",
+      "departure": "인천광역시 계양구 효성동",
+      "destination": "인천광역시 서해구 신현동",
+      "fare": "20,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 4.9
+    },
+    {
+      "date": "2026-12-04",
+      "service": "daeri",
+      "departure": "경기도 김포시 대곶면",
+      "destination": "인천광역시 강화군 길상면",
+      "fare": "30,000원",
+      "status": "completed",
+      "verified": true
+    },
+    {
+      "date": "2026-12-04",
+      "service": "taksong",
+      "departure": "경기도 시흥시 정왕동",
+      "destination": "경기도 안산시 상록구 이동",
+      "fare": "30,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 17.5,
+      "conditions": [
+        "통행료 포함"
+      ]
+    },
+    {
+      "date": "2026-12-04",
+      "service": "taksong",
+      "departure": "경기도 부천시 오정구 삼정동",
+      "destination": "인천광역시 서해구 가정동",
+      "fare": "25,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 11.2,
+      "conditions": [
+        "통행료 포함"
+      ]
+    },
+    {
+      "date": "2026-12-04",
+      "service": "taksong",
+      "departure": "경기도 남양주시 평내동",
+      "destination": "서울특별시 송파구 삼전동",
+      "fare": "30,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 25,
+      "conditions": [
+        "통행료 포함"
+      ]
+    },
+    {
+      "date": "2026-12-04",
+      "service": "taksong",
+      "departure": "인천광역시 서해구 신현동",
+      "destination": "경기도 시흥시 배곧동",
+      "fare": "30,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 23.7,
+      "conditions": [
+        "통행료 포함"
+      ]
+    },
+    {
+      "date": "2026-12-04",
+      "service": "taksong",
+      "departure": "경상남도 밀양시 상남면",
+      "destination": "부산광역시 기장군 기장읍",
+      "fare": "50,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 65.8,
+      "conditions": [
+        "통행료 포함"
+      ]
+    },
+    {
+      "date": "2026-12-04",
+      "service": "taksong",
+      "departure": "인천광역시 서해구 가좌동",
+      "destination": "경기도 부천시 오정구 삼정동",
+      "fare": "25,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 12,
+      "conditions": [
+        "통행료 포함"
+      ]
+    },
+    {
+      "date": "2026-12-04",
+      "service": "taksong",
+      "departure": "경기도 김포시 고촌읍",
+      "destination": "인천광역시 검단구 당하동",
+      "fare": "20,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 7.8,
+      "conditions": [
+        "통행료 포함"
+      ]
+    },
+    {
+      "date": "2026-12-04",
+      "service": "taksong",
+      "departure": "서울특별시 강북구 우이동",
+      "destination": "서울특별시 마포구 상수동",
+      "fare": "25,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 18.3,
+      "conditions": [
+        "통행료 포함"
+      ]
+    },
+    {
+      "date": "2026-12-04",
+      "service": "taksong",
+      "departure": "서울특별시 강남구 역삼동",
+      "destination": "서울특별시 광진구 구의동",
+      "fare": "35,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 8.6,
+      "conditions": [
+        "통행료 포함"
+      ]
+    }
+  ]
+}

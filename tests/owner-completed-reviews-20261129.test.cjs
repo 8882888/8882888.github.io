@@ -110,3 +110,34 @@ test('December owner export adds 30 privacy-safe unique completed summaries and 
  assert.throws(()=>create({queue,summary,latestBatch:{...latestBatch,records:[{...latestBatch.records[0],phone:'forbidden'},...latestBatch.records.slice(1)]},regions,routeFor,owners,published,esc}),/Invalid latest public completed record/);
  assert.equal(model.rows,627);
 });
+
+test('December 5 export adds only 20 unique completed summaries; missing distance is not invented',()=>{
+ const latestBatch=read('data/owner-completed-rides-20261204.json');
+ const additionalBatch=read('data/owner-completed-rides-20261205.json');
+ const params={queue,summary,latestBatch,additionalBatch,regions,routeFor,owners,published,esc};
+ const merged=create(params);
+ assert.equal(additionalBatch.input,49);
+ assert.equal(additionalBatch.completed,22);
+ assert.equal(additionalBatch.excludedNonCompleted,27);
+ assert.equal(additionalBatch.duplicatePublicSummary,2);
+ assert.equal(merged.rows,677);
+ assert.equal(additionalBatch.records.filter(x=>x.service==='daeri').length,11);
+ assert.equal(additionalBatch.records.filter(x=>x.service==='taksong').length,9);
+ assert.equal(additionalBatch.records.filter(x=>x.recordedDistanceKm===undefined).length,1);
+ for(const x of additionalBatch.records){
+  assert.ok(regions.has(x.departure)&&regions.has(x.destination));
+  const d=merged.detail(identifier(x));
+  assert.ok(d&&!d.redirect&&d.body.includes(x.date)&&d.body.includes(x.fare));
+  assert.equal(d.body.includes('<dt>기록거리</dt>'),x.recordedDistanceKm!==undefined);
+  assert.equal(d.body.includes('포함 표기'),x.service==='taksong');
+  for(const region of [x.departure,x.destination]){
+   assert.ok(merged.list(new URLSearchParams({kind:x.service,region})).body.includes(identifier(x)));
+  }
+ }
+ assert.ok(merged.national().includes('677건'));
+ assert.ok(merged.national().includes('2026-12-05'));
+ assert.throws(()=>create({...params,additionalBatch:{...additionalBatch,records:[{...additionalBatch.records[0],phone:'forbidden'},...additionalBatch.records.slice(1)]}}),/Invalid additional public completed record/);
+ assert.throws(()=>create({...params,additionalBatch:{...additionalBatch,records:[...additionalBatch.records.slice(0,-1),latestBatch.records[0]]}}),/Duplicate combined completed record/);
+ const server=fs.readFileSync(path.join(root,'server.js'),'utf8');
+ assert.ok(server.includes("additionalBatch:load('data/owner-completed-rides-20261205.json')"));
+});

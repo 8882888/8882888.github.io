@@ -12,8 +12,9 @@ const owners=read('data/sitemap-url-owners.json'),queue=read('data/verified-ride
 const routeFor=(r,k)=>'/'+k+'/'+r.path+'/';
 const byPath=new Map(regions.flatMap(r=>['daeri','taksong'].map(k=>[routeFor(r,k),{r,k}])));
 const latestBatch=read('data/owner-completed-rides-20261204.json');
-const evidence=[...queue.filter(x=>x.ownerExport20261129===true),...latestBatch.records];
-const guide=owner.create({queue,summary:read('data/owner-completed-rides-20261129.json'),latestBatch,regions:byFull,routeFor,owners,published:[],esc:String});
+const additionalBatch=read('data/owner-completed-rides-20261205.json');
+const evidence=[...queue.filter(x=>x.ownerExport20261129===true),...latestBatch.records,...additionalBatch.records];
+const guide=owner.create({queue,summary:read('data/owner-completed-rides-20261129.json'),latestBatch,additionalBatch,regions:byFull,routeFor,owners,published:[],esc:String});
 test('All 335 exact endpoint candidates generate distinct concise source-backed snippets',()=>{
  assert.equal(paths.length,335);assert.equal(new Set(paths).size,335);
  const titles=new Set(),descs=new Set();
