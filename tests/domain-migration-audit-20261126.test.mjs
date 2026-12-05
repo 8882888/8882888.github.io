@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {classify,collectSitemapPages,provinceHubPaths,legacyPageReferences,traceMigration,hosts} from '../scripts/audit-domain-migration-20261126.mjs';
+import {classify,collectSitemapPages,provinceHubPaths,legacyPageReferences,traceMigration,hosts,expectedMigrationTarget,assessMigrationChain} from '../scripts/audit-domain-migration-20261126.mjs';
 const url='https://8882888.github.io/daeri/';
 const target='https://jeongukdaeri.kr/daeri/';
 test('old site duplicate 200 is an unresolved migration defect even if canonical is correct',()=>{
@@ -57,4 +57,17 @@ test('trace preserves each status and distinguishes loop, external destination a
  assert.equal((await traceMigration(start,async url=>({url,status:301,location:start}))).result,'REDIRECT_LOOP');
  assert.equal((await traceMigration(start,async url=>({url,status:301,location:'https://example.com/'}))).result,'UNEXPECTED_REDIRECT_DESTINATION');
  assert.equal((await traceMigration(start,async url=>({url,status:404}))).result,'FINAL_RETIRED_NO_CONTENT');
+});
+
+test('final canonical validation accepts the intentional driver alias and rejects temporary or incorrect transfers',()=>{
+ const start='https://jeongukdaeri.kr/service/daeri/';
+ const target='https://jeongukdaeri.kr/daeri/';
+ assert.equal(expectedMigrationTarget(start),target);
+ const trace={start,result:'FINAL_200',chain:[{url:start,status:301},{url:target,status:200,result:'OFFICIAL_SELF_CANONICAL'}]};
+ assert.equal(assessMigrationChain(trace),'VERIFIED_PERMANENT_CANONICAL_TRANSFER');
+ assert.equal(assessMigrationChain({...trace,chain:[{url:start,status:302},trace.chain[1]]}),'CHAIN_REQUIRES_REVIEW');
+ assert.equal(assessMigrationChain({...trace,chain:[trace.chain[0],{...trace.chain[1],url:'https://jeongukdaeri.kr/'}]}),'CHAIN_REQUIRES_REVIEW');
+ assert.equal(assessMigrationChain({start:'http://8882888.github.io/daeri/',result:'FINAL_RETIRED_NO_CONTENT',chain:[{status:301},{url:'https://8882888.github.io/daeri/',status:404}]}),'RETIRED_WITHOUT_TRANSFER');
+ assert.equal(assessMigrationChain({start:'http://smartdaeritaksong.kr/daeri/',result:'FINAL_200',chain:[{status:301},{url:'https://smartdaeritaksong.kr/daeri/',status:200}]}),'SEPARATE_OLD_HOST_STILL_PUBLIC');
+ assert.equal(classify({kind:'old-custom',url:'https://smartdaeritaksong.kr/daeri/',status:200,canonical:'https://smartdaeritaksong.kr/daeri/'}),'SEPARATE_OLD_HOST_200_REVIEW');
 });
