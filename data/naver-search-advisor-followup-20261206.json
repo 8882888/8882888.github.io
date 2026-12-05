@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "sourceType": "owner_reported_naver_searchadvisor",
+  "site": "https://jeongukdaeri.kr",
+  "reportedAt": "2026-12-06",
+  "previousBaseline": "data/naver-search-advisor-baseline-20261204.json",
+  "search": {
+    "updatedAt": "2026-12-04",
+    "window": "최근 30일",
+    "clicksApprox": 150,
+    "impressionsApprox": 10000,
+    "displayedAverageCtrPercent": 1.4,
+    "unchangedReport": true
+  },
+  "diagnosis": {
+    "updatedAt": "2026-12-04",
+    "window": "최근 90일",
+    "indexed": 14,
+    "collectionLimited": 0,
+    "excluded": 0,
+    "seoIssues": 0,
+    "indexedUrls": null,
+    "previousIndexed": 14,
+    "previousUpdatedAt": "2026-12-03"
+  },
+  "crawl": {
+    "updatedAt": "2026-12-06",
+    "completed": null,
+    "limited": null,
+    "downloadSize": null,
+    "downloadTime": null,
+    "note": "제공된 화면은 canvas만 포함하여 수치 확인 불가"
+  },
+  "priorityDocuments": [
+    {
+      "path": "/daeri/gangwon/gangreung-si/",
+      "clicks": 6,
+      "impressions": 2398,
+      "displayedCtrPercent": 0.3
+    },
+    {
+      "path": "/taksong/gangwon/gangreung-si/",
+      "clicks": 4,
+      "impressions": 710,
+      "displayedCtrPercent": 0.6
+    },
+    {
+      "path": "/service/corporate/",
+      "clicks": 3,
+      "impressions": 444,
+      "displayedCtrPercent": 0.7
+    },
+    {
+      "path": "/service/long-distance-daeri/",
+      "clicks": 4,
+      "impressions": 387,
+      "displayedCtrPercent": 1
+    }
+  ],
+  "notes": [
+    "동일 검색 보고서를 새 기간 실적으로 중복 합산하지 않음",
+    "공식 색인 수와 기술 검사 통과를 구분",
+    "전화 문의 및 실제 Yeti 방문 수 미확인",
+    "도메인 이전 진단 PR #868 충돌 해결 전 강제 병합 금지"
+  ]
+}
