@@ -363,12 +363,30 @@ test('regional AEO direct answers cover all nationwide administrative levels wit
  assert.ok(answer.includes('const regionalRideLead=leadRide?')&&server.includes('지역 비공개'),'show regional evidence only when a public ride exists');
 });
 
-test('favicon is retained and served as a valid crawlable icon instead of deleting its URL',()=>{
- assert.ok(server.includes("if(pathname==='/favicon.ico')"),'favicon must have an explicit server route');
- assert.ok(server.includes("fs.readFileSync(path.join(ROOT,'favicon.ico'))"),'favicon route must load its actual binary asset');
- assert.ok(server.includes("res.writeHead(200,{'content-type':'image/x-icon'"),'favicon GET must return HTTP 200 and icon MIME');
- assert.ok(server.includes("req.method==='HEAD'?undefined:icon"),'favicon HEAD must return the same status without a response body');
- assert.ok(!server.includes("pathname==='/favicon.ico')return respond(res,400"),'favicon must not be treated as a malformed request');
+test('favicon is retained and served as a valid crawlable icon instead of deleting its URL',async()=>{
+ const {handlePublicImage,publicImages}=require('../lib/public-image-assets.cjs');
+ const entry=server.indexOf('if(handlePublicImage(req,res,pathname,ROOT))return;');
+ assert.ok(entry>=0&&entry<server.indexOf('const hostDecision=canonicalHostDecision(req,u,pathname)'), 'favicon must bypass application redirects');
+ assert.deepEqual(publicImages.get('/favicon.ico'),{file:'favicon.ico',type:'image/x-icon'});
+ const listener=require('node:http').createServer((req,res)=>{
+  if(!handlePublicImage(req,res,new URL(req.url,'http://localhost').pathname,root)){
+   res.writeHead(404);res.end();
+  }
+ });
+ await new Promise(resolve=>listener.listen(0,'127.0.0.1',resolve));
+ try{
+  const url='http://127.0.0.1:'+listener.address().port+'/favicon.ico';
+  for(const method of ['GET','HEAD']){
+   const response=await fetch(url,{method,redirect:'manual'});
+   assert.equal(response.status,200);
+   assert.equal(response.headers.get('location'),null);
+   assert.equal(response.headers.get('content-type'),'image/x-icon');
+   assert.match(response.headers.get('cache-control'),/public, max-age=[1-9][0-9]*/);
+   const bytes=Buffer.from(await response.arrayBuffer());
+   if(method==='GET')assert.deepEqual(bytes,fs.readFileSync(path.join(root,'favicon.ico')));
+   else assert.equal(bytes.length,0);
+  }
+ }finally{listener.close();}
 });
 
 test('nationwide coverage exposes crawlable region and original ride links only with evidence',()=>{
