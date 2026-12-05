@@ -1,0 +1,17 @@
+{
+  "scope": "Existing exact legal locality service URLs supported by Dec 5 privacy-cleaned completed records; no actual index claim.",
+  "paths": [
+    "/daeri/chungbuk/chungju-si/hoam-dong/",
+    "/daeri/gyeonggi/yongin-si/suji-gu/jukjeon-dong/",
+    "/daeri/incheon/seohae-gu/sinhyeon-dong/",
+    "/taksong/busan/gijang-gun/gijang-eup/",
+    "/taksong/gyeonggi/ansan-si/sangrok-gu/i-dong/",
+    "/taksong/gyeonggi/bucheon-si/ojeong-gu/samjeong-dong/",
+    "/taksong/gyeonggi/gimpo-si/gochon-eup/",
+    "/taksong/gyeonggi/namyangju-si/pyeongnae-dong/",
+    "/taksong/gyeonggi/siheung-si/baegot-dong/",
+    "/taksong/gyeongnam/milyang-si/sangnam-myeon/",
+    "/taksong/seoul/mapo-gu/sangsu-dong/",
+    "/taksong/seoul/songpa-gu/samjeon-dong/"
+  ]
+}
