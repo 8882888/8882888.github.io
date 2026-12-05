@@ -69,6 +69,16 @@ test('real local Node server renders two limited national directories with 17 pr
    assert(provinces>=0&&provinces<start,'province navigation before detailed commercial intents');
    assert.equal(html.split('<section id="national-service-provinces">').length,2,'one province directory');
    assert(html.includes('id="national-verified-history-links"'),'preserve verified ride links');
+   if(kind==='daeri'){
+    const call=html.indexOf('id="national-daeri-call-first"');
+    const recent=html.indexOf('id="owner-completed-daeri-20261129"');
+    const card=html.indexOf('id="national-daeri-business-card"');
+    assert.ok(call>=0&&call<quoteStart,'phone-first action before quote entry');
+    assert.ok(recent>=0&&recent<card,'latest completed records before representative card');
+    assert.match(html.slice(call,quoteStart),/href="tel:18114294"/);
+    assert.ok(html.slice(call,quoteStart).includes('/reviews/?owner=20261129&amp;kind=daeri'));
+    assert.ok(html.slice(call,quoteStart).includes('/special/24-hour-service/'));
+   }
    assert(html.includes('<link rel="canonical" href="https://jeongukdaeri.kr/'+kind+'/">'),'preserve canonical');
    assert(html.includes('href="/region/"'),'users still can find all localities');
   }
