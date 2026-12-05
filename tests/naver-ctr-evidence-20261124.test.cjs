@@ -120,3 +120,19 @@ test('December 2 Search Advisor owner report retains independent reporting dates
  assert.deepEqual(s.topQueries.find(q=>q.query==='설악산탁송'),{query:'설악산탁송',clicks:22,impressions:53,ctrPercent:41.5});
  assert.equal(s.priorityReview.technicalCrawlabilityIsNotOfficialIndexing,true);assert.equal(s.priorityReview.preserveHighPerformingMountainRoutes,true);
 });
+
+test('Corporate native primary call is before the booking explanation and remains a full-size touch target',()=>{
+ const nav=docs.corporate.match(/<nav id="corporate-first-action-20261105"[\s\S]*?<\/nav>/)?.[0];
+ assert.ok(nav,'first booking navigation exists');
+ const links=nav.match(/<a\b[^>]*href="tel:18114294"[^>]*>/g)||[];
+ assert.equal(links.length,1,'only one primary telephone link in first navigation');
+ const c=nav.match(/<a\b[^>]*id="corporate-primary-call-20261206"[^>]*>[\s\S]*?<\/a>/)?.[0];
+ assert.ok(c);
+ assert.ok(nav.indexOf(c)<nav.indexOf('<p'),'call precedes long explanation');
+ assert.match(c,/href="tel:18114294"/);
+ assert.match(c,/min-height:64px/);
+ assert.match(c,/width:100%/);
+ assert.match(c,/누르면 전화 연결/);
+ assert.match(c,/1811-4294/);
+ assert.match(nav,/후불 이용은 계약 및 심사·협의 후 가능 여부가 결정됩니다/);
+});
