@@ -1,0 +1,19 @@
+name: December 5 completed ride live audit
+on:
+  pull_request:
+    paths:
+      - 'scripts/check-dec05-completed-live.mjs'
+      - '.github/workflows/dec05-completed-live.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node scripts/check-dec05-completed-live.mjs
