@@ -129,6 +129,14 @@ export function assessMigrationChain(trace){
  }
  return 'CHAIN_REQUIRES_REVIEW';
 }
+// Keep independent-site observations and retired URLs visible without mistaking
+// them for defects on the currently operating official host.
+export function migrationFindingGroup(row, assessment){
+ if(assessment==='VERIFIED_PERMANENT_CANONICAL_TRANSFER')return 'verified-transfer';
+ if(assessment==='RETIRED_WITHOUT_TRANSFER'||(row.kind==='legacy'&&row.result==='RETIRED_NO_CONTENT'))return 'retired-without-transfer';
+ if(assessment==='SEPARATE_OLD_HOST_STILL_PUBLIC'||(row.kind?.startsWith('old-custom')&&row.status===200))return 'independent-host';
+ return 'technical-review';
+}
 async function main(){
  const records=[];
  for(const p of paths)records.push(...await Promise.all(hosts.map(h=>probe(h,p))));
@@ -156,6 +164,12 @@ async function main(){
   return /^(UNREACHABLE_UNVERIFIED|ALIAS_HTTP_REVIEW|OFFICIAL_.*(?:ERROR|REVIEW|INVALID)|DUPLICATE_200|SEPARATE_OLD_HOST_200_REVIEW|TEMPORARY_REDIRECT|WRONG_REDIRECT|ALIAS_SITEMAP_SERVED)/.test(r.result);
  });
 
+ const findingsByGroup={};
+ for(const row of records){
+  const group=migrationFindingGroup(row,chainByStart.get(row.url)?.assessment);
+  if(group==='technical-review'&&!unresolvedRecords.includes(row))continue;
+  (findingsByGroup[group]??=[]).push({url:row.url,result:row.result,chainAssessment:chainByStart.get(row.url)?.assessment??null});
+ }
  const owners=JSON.parse(readFileSync(new URL('../data/sitemap-url-owners.json',import.meta.url),'utf8'));
  const knownFeeds=[...new Set(Object.values(owners))];
  const sitemapInventory=await collectSitemapPages(official,async url=>{const res=await fetch(url,{redirect:'manual',signal:AbortSignal.timeout(12000),headers:{'X-Smart24-Monitor':'github-health-probe'}});if(res.status!==200)throw Error('HTTP '+res.status);return res.text()},{extraFeeds:knownFeeds});
@@ -171,7 +185,7 @@ async function main(){
  const legacyReferences=records.filter(r=>r.legacyPageReferences?.length).map(r=>({url:r.url,links:r.legacyPageReferences}));
  const dnsRecords=await Promise.all([...new Set(hosts.map(h=>new URL(h.base).hostname))].map(dns));
  const totals={};for(const row of records)totals[row.result]=(totals[row.result]||0)+1;
- const report={at:new Date().toISOString(),scope:'HTTP/DNS public read-only; NOT Naver index count',totals,dns:dnsRecords,provinceHubCount:provinceHubPaths.length,provinceOfficialChecked:provinceRecords.filter(r=>r.kind==='official').length,provinceLegacyChecked:provinceRecords.filter(r=>r.kind==='legacy').length,legacyReferences,redirectChains,chainSummary,verifiedAlias,unresolvedRecords:unresolvedRecords.map(({url,result})=>({url,result})),timing,crossHostComparisons,sitemapInventory:{mapsVisited:sitemapInventory.mapsVisited,expectedFeeds:knownFeeds.length,uniqueNonRootPages:sitemapInventory.pages.length,missing,extra:unexpectedSitemapPages,issues:sitemapInventory.issues},records};
+ const report={at:new Date().toISOString(),scope:'HTTP/DNS public read-only; NOT Naver index count',totals,dns:dnsRecords,provinceHubCount:provinceHubPaths.length,provinceOfficialChecked:provinceRecords.filter(r=>r.kind==='official').length,provinceLegacyChecked:provinceRecords.filter(r=>r.kind==='legacy').length,legacyReferences,redirectChains,chainSummary,verifiedAlias,findingsByGroup,unresolvedRecords:unresolvedRecords.map(({url,result})=>({url,result})),timing,crossHostComparisons,sitemapInventory:{mapsVisited:sitemapInventory.mapsVisited,expectedFeeds:knownFeeds.length,uniqueNonRootPages:sitemapInventory.pages.length,missing,extra:unexpectedSitemapPages,issues:sitemapInventory.issues},records};
  console.log(JSON.stringify(report,null,2));
  // Explicitly distinguish open technical issues from an unavailable alias.
  if(sitemapInventory.issues.length||missing.length||unexpectedSitemapPages.length||legacyReferences.length||unresolvedRecords.length||redirectChains.some(t=>t.assessment==='CHAIN_REQUIRES_REVIEW'))process.exitCode=1;
