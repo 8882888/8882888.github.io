@@ -6,8 +6,8 @@ const legacy='https://8882888.github.io';
 const direct='https://port-0-smart24-taksong-backup-mviupa4l4c8a9dbf.sel3.cloudtype.app';
 const www='https://www.jeongukdaeri.kr';
 const http='http://jeongukdaeri.kr';
-export const hosts=[{kind:'official',base:official},{kind:'http',base:http},{kind:'www',base:www},{kind:'legacy',base:legacy},{kind:'cloudtype-direct',base:direct}];
-const paths=['/','/taksong/','/daeri/','/taksong/sejong/','/daeri/sejong/','/robots.txt','/sitemap.xml'];
+export const hosts=[{kind:'official',base:official},{kind:'http',base:http},{kind:'www',base:www},{kind:'legacy',base:legacy},{kind:'cloudtype-direct',base:direct},{kind:'old-custom',base:'https://smartdaeritaksong.kr'},{kind:'old-custom-http',base:'http://smartdaeritaksong.kr'},{kind:'old-custom-www',base:'https://www.smartdaeritaksong.kr'},{kind:'legacy-http',base:'http://8882888.github.io'}];
+const paths=['/','/taksong/','/daeri/','/taksong/sejong/','/daeri/sejong/','/service/daeri/','/service/long-distance-daeri/','/service/corporate/','/daeri/gangwon/gangreung-si/','/region/','/robots.txt','/sitemap.xml'];
 export const provinceHubPaths=['seoul','busan','daegu','incheon','gwangju','daejeon','ulsan','sejong','gyeonggi','gangwon','chungbuk','chungnam','jeonbuk','jeonnam','gyeongbuk','gyeongnam','jeju'].flatMap(p=>['/daeri/'+p+'/','/taksong/'+p+'/']);
 const attr=(tag,k)=>tag.match(new RegExp('\\b'+k+'\\s*=\\s*["\\x27]([^"\\x27]*)["\\x27]','i'))?.[1]||'';
 // Inspect actual navigation and canonical references, not plain text or GitHub source links.
@@ -20,7 +20,7 @@ export function legacyPageReferences(html,base=official){
   if(!href)continue;
   try{
    const url=new URL(href,base);
-   if(url.hostname==='8882888.github.io'&&['http:','https:'].includes(url.protocol))links.add(url.origin+url.pathname+url.search);
+   if(['8882888.github.io','smartdaeritaksong.kr','www.smartdaeritaksong.kr',new URL(direct).hostname].includes(url.hostname)&&['http:','https:'].includes(url.protocol))links.add(url.origin+url.pathname+url.search);
   }catch{}
  }
  return [...links].sort();
@@ -67,7 +67,7 @@ async function dns(host){
 }
 
 // Bounded same-origin sitemap traversal. Never follow an external host or redirect.
-export async function collectSitemapPages(origin, read, {maxMaps=12,maxDepth=2}={}){
+export async function collectSitemapPages(origin, read, {maxMaps=40,maxDepth=3}={}){
  const queue=[{url:origin+'/sitemap.xml',depth:0}],seen=new Set(),pages=new Set(),issues=[];
  while(queue.length&&seen.size<maxMaps){
   const {url,depth}=queue.shift();
@@ -94,6 +94,20 @@ export async function collectSitemapPages(origin, read, {maxMaps=12,maxDepth=2}=
  return {mapsVisited:seen.size,pages:[...pages],issues};
 }
 
+// Follow only known migration hosts; retain each status, canonical and final URL.
+export async function traceMigration(start, request, allowed=new Set(hosts.map(h=>new URL(h.base).hostname))){
+ const chain=[],seen=new Set();let url=start;
+ for(let i=0;i<6;i++){
+  if(seen.has(url))return {start,chain,result:'REDIRECT_LOOP'};
+  seen.add(url);const u=new URL(url);
+  if(!['http:','https:'].includes(u.protocol)||u.username||u.password||!allowed.has(u.hostname))return {start,chain,result:'UNEXPECTED_REDIRECT_DESTINATION',destination:url};
+  const row=await request(url);chain.push(row);
+  if(![301,302,307,308].includes(row.status))return {start,chain,result:row.status===200?'FINAL_200':row.status===404||row.status===410?'FINAL_RETIRED_NO_CONTENT':'FINAL_UNVERIFIED'};
+  if(!row.location)return {start,chain,result:'MISSING_LOCATION'};
+  url=new URL(row.location,url).href;
+ }
+ return {start,chain,result:'REDIRECT_LIMIT'};
+}
 async function main(){
  const records=[];
  for(const p of paths)records.push(...await Promise.all(hosts.map(h=>probe(h,p))));
@@ -103,13 +117,17 @@ async function main(){
  for(let i=0;i<extra.length;i+=4){
   records.push(...await Promise.all(extra.slice(i,i+4).flatMap(p=>hosts.filter(h=>h.kind==='official'||h.kind==='legacy').map(h=>probe(h,p)))));
  }
+ const chainStarts=hosts.filter(h=>h.kind!=='official').flatMap(h=>['/','/daeri/','/service/long-distance-daeri/'].map(p=>h.base+p));
+ const redirectChains=[];
+ for(let i=0;i<chainStarts.length;i+=4)redirectChains.push(...await Promise.all(chainStarts.slice(i,i+4).map(start=>traceMigration(start,url=>{const u=new URL(url);const h=hosts.find(x=>x.base===u.origin);return probe(h||{kind:'alias',base:u.origin},u.pathname+u.search)}))));
+ const sitemapInventory=await collectSitemapPages(official,async url=>{const res=await fetch(url,{redirect:'manual',signal:AbortSignal.timeout(12000),headers:{'X-Smart24-Monitor':'github-health-probe'}});if(res.status!==200)throw Error('HTTP '+res.status);return res.text()});
  const provinceRecords=records.filter(r=>provinceHubPaths.includes(new URL(r.url).pathname));
  const legacyReferences=records.filter(r=>r.legacyPageReferences?.length).map(r=>({url:r.url,links:r.legacyPageReferences}));
  const dnsRecords=await Promise.all([...new Set(hosts.map(h=>new URL(h.base).hostname))].map(dns));
  const totals={};for(const row of records)totals[row.result]=(totals[row.result]||0)+1;
- const report={at:new Date().toISOString(),scope:'HTTP/DNS public read-only; NOT Naver index count',totals,dns:dnsRecords,provinceHubCount:provinceHubPaths.length,provinceOfficialChecked:provinceRecords.filter(r=>r.kind==='official').length,provinceLegacyChecked:provinceRecords.filter(r=>r.kind==='legacy').length,legacyReferences,records};
+ const report={at:new Date().toISOString(),scope:'HTTP/DNS public read-only; NOT Naver index count',totals,dns:dnsRecords,provinceHubCount:provinceHubPaths.length,provinceOfficialChecked:provinceRecords.filter(r=>r.kind==='official').length,provinceLegacyChecked:provinceRecords.filter(r=>r.kind==='legacy').length,legacyReferences,redirectChains,sitemapInventory:{mapsVisited:sitemapInventory.mapsVisited,uniqueNonRootPages:sitemapInventory.pages.length,issues:sitemapInventory.issues},records};
  console.log(JSON.stringify(report,null,2));
  // Explicitly distinguish open technical issues from an unavailable alias.
- if(legacyReferences.length||records.some(r=>/^(UNREACHABLE_UNVERIFIED|ALIAS_HTTP_REVIEW|OFFICIAL_.*(?:ERROR|REVIEW|INVALID)|DUPLICATE_200|TEMPORARY_REDIRECT|WRONG_REDIRECT|ALIAS_SITEMAP_SERVED)/.test(r.result)))process.exitCode=1;
+ if(sitemapInventory.issues.length||legacyReferences.length||records.some(r=>/^(UNREACHABLE_UNVERIFIED|ALIAS_HTTP_REVIEW|OFFICIAL_.*(?:ERROR|REVIEW|INVALID)|DUPLICATE_200|TEMPORARY_REDIRECT|WRONG_REDIRECT|ALIAS_SITEMAP_SERVED)/.test(r.result)))process.exitCode=1;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)main().catch(e=>{console.error(e);process.exitCode=1});
