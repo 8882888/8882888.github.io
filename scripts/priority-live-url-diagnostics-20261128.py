@@ -73,7 +73,10 @@ def inspect(path):
             result["content_type"] = response.headers.get("Content-Type", "")
             result["x_robots_tag"] = response.headers.get_all("X-Robots-Tag") or []
             parser = Metadata()
-            parser.feed(response.read(2_000_000).decode("utf-8", errors="replace"))
+            raw = response.read(2_000_001)
+            if len(raw) > 2_000_000:
+                raise ValueError("Response exceeds metadata diagnostic size limit: " + path)
+            parser.feed(raw.decode("utf-8"))
         result.update(title=parser.title.strip(), canonicals=parser.canonicals,
                       description_count=len(parser.descriptions),
                       robots=parser.robots, h1_count=parser.h1_count,
@@ -112,7 +115,7 @@ def inspect(path):
     result["elapsed_s"] = round(time.monotonic() - started, 3)
     return result
 
-# Focus on the owner's Nov 28 high-exposure, low-CTR URLs.
+# Cover every URL in the owner's Dec 4 Search Advisor top-ten document report.
 # These probes describe discoverability, not actual Naver collection or indexing.
 DISCOVERY_PARENTS = {
     "/daeri/gangwon/gangreung-si/": ["/daeri/gangwon/", "/daeri/"],
@@ -120,6 +123,11 @@ DISCOVERY_PARENTS = {
     "/service/taksong/": ["/taksong/", "/"],
     "/taksong/gangwon/gangreung-si/": ["/taksong/gangwon/", "/taksong/"],
     "/service/corporate/": ["/daeri/", "/"],
+    "/": ["/daeri/", "/taksong/"],
+    "/taksong/": ["/"],
+    "/route-taksong/": ["/taksong/", "/"],
+    "/service/long-distance-taksong/": ["/taksong/", "/"],
+    "/service/long-distance-daeri/": ["/daeri/", "/"],
 }
 
 def read_public(path, max_bytes=4_000_000):
@@ -241,7 +249,7 @@ def main():
         lines.append("| {} | {} | {} | {} |".format(
             row["url"], row["http_status"] or "unknown", row["technical_status"],
             ", ".join(row.get("issues", [])) or ("request error" if row.get("error") else "—")))
-    lines.extend(["", "### Low-CTR public discovery sample", "| URL | Expected sitemap occurrences | Robots rule allows Yeti | Sampled parent links | Status |", "|---|---:|---|---|---|"])
+    lines.extend(["", "### Search Advisor top-ten public discovery sample", "| URL | Expected sitemap occurrences | Robots rule allows Yeti | Sampled parent links | Status |", "|---|---:|---|---|---|"])
     for row in report["priority_discovery"]["results"]:
         lines.append("| {} | {} | {} | {} | {} |".format(row["path"], row["sitemap_occurrences"], row["robots_rules_allow_yeti"], ", ".join(row["sampled_parent_links"]) or "—", row["technical_status"]))
     lines.append("Naver collection and index status are unknown until checked in Search Advisor.")
