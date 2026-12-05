@@ -114,6 +114,20 @@ export async function traceMigration(start, request, allowed=new Set(hosts.map(h
  }
  return {start,chain,result:'REDIRECT_LIMIT'};
 }
+// The historic service alias intentionally redirects to the canonical driver hub.
+export function expectedMigrationTarget(url){
+ const u=new URL(url);
+ return official+(u.pathname==='/service/daeri/'?'/daeri/':u.pathname)+u.search;
+}
+export function assessMigrationChain(trace){
+ const final=trace.chain.at(-1),expected=expectedMigrationTarget(trace.start);
+ if(trace.result==='FINAL_RETIRED_NO_CONTENT'&&final&&new URL(final.url).hostname==='8882888.github.io')return 'RETIRED_WITHOUT_TRANSFER';
+ if(trace.result==='FINAL_200'&&final){
+  if(final.url===expected&&trace.chain.length>1&&trace.chain.slice(0,-1).every(x=>[301,308].includes(x.status))&&final.result==='OFFICIAL_SELF_CANONICAL')return 'VERIFIED_PERMANENT_CANONICAL_TRANSFER';
+  if(new URL(final.url).hostname==='smartdaeritaksong.kr')return 'SEPARATE_OLD_HOST_STILL_PUBLIC';
+ }
+ return 'CHAIN_REQUIRES_REVIEW';
+}
 async function main(){
  const records=[];
  for(const p of paths)records.push(...await Promise.all(hosts.map(h=>probe(h,p))));
@@ -123,9 +137,24 @@ async function main(){
  for(let i=0;i<extra.length;i+=4){
   records.push(...await Promise.all(extra.slice(i,i+4).flatMap(p=>hosts.filter(h=>h.kind==='official'||h.kind==='legacy').map(h=>probe(h,p)))));
  }
- const chainStarts=hosts.filter(h=>h.kind!=='official').flatMap(h=>['/','/daeri/','/service/long-distance-daeri/'].map(p=>h.base+p));
+ // Verify each observed redirect, including the intentional service alias.
+ // Reuse observed first hops rather than refetching the entire sample.
+ const observed=new Map(records.map(row=>[row.url,row]));
+ const chainStarts=[...new Set([...records.filter(row=>[301,302,307,308].includes(row.status)).map(row=>row.url),...hosts.filter(h=>h.kind!=='official').flatMap(h=>['/','/daeri/','/service/long-distance-daeri/'].map(p=>h.base+p))])];
  const redirectChains=[];
- for(let i=0;i<chainStarts.length;i+=4)redirectChains.push(...await Promise.all(chainStarts.slice(i,i+4).map(start=>traceMigration(start,url=>{const u=new URL(url);const h=hosts.find(x=>x.base===u.origin);return probe(h||{kind:'alias',base:u.origin},u.pathname+u.search)}))));
+ for(let i=0;i<chainStarts.length;i+=4)redirectChains.push(...await Promise.all(chainStarts.slice(i,i+4).map(async start=>{
+  const trace=await traceMigration(start,async url=>{if(observed.has(url))return observed.get(url);const u=new URL(url);const h=hosts.find(x=>x.base===u.origin);return probe(h||{kind:'alias',base:u.origin},u.pathname+u.search)});
+  return {...trace,assessment:assessMigrationChain(trace)};
+ })));
+ const chainByStart=new Map(redirectChains.map(t=>[t.start,t]));
+ const chainSummary={};for(const t of redirectChains)chainSummary[t.assessment]=(chainSummary[t.assessment]||0)+1;
+ const verifiedAlias=records.filter(r=>r.kind==='official'&&r.url===official+'/service/daeri/'&&chainByStart.get(r.url)?.assessment==='VERIFIED_PERMANENT_CANONICAL_TRANSFER').map(r=>r.url);
+ const unresolvedRecords=records.filter(r=>{
+  if(verifiedAlias.includes(r.url))return false;
+  if(r.result==='WRONG_REDIRECT_REVIEW'&&chainByStart.get(r.url)?.assessment==='VERIFIED_PERMANENT_CANONICAL_TRANSFER')return false;
+  return /^(UNREACHABLE_UNVERIFIED|ALIAS_HTTP_REVIEW|OFFICIAL_.*(?:ERROR|REVIEW|INVALID)|DUPLICATE_200|TEMPORARY_REDIRECT|WRONG_REDIRECT|ALIAS_SITEMAP_SERVED)/.test(r.result);
+ });
+
  const owners=JSON.parse(readFileSync(new URL('../data/sitemap-url-owners.json',import.meta.url),'utf8'));
  const knownFeeds=[...new Set(Object.values(owners))];
  const sitemapInventory=await collectSitemapPages(official,async url=>{const res=await fetch(url,{redirect:'manual',signal:AbortSignal.timeout(12000),headers:{'X-Smart24-Monitor':'github-health-probe'}});if(res.status!==200)throw Error('HTTP '+res.status);return res.text()},{extraFeeds:knownFeeds});
@@ -141,9 +170,9 @@ async function main(){
  const legacyReferences=records.filter(r=>r.legacyPageReferences?.length).map(r=>({url:r.url,links:r.legacyPageReferences}));
  const dnsRecords=await Promise.all([...new Set(hosts.map(h=>new URL(h.base).hostname))].map(dns));
  const totals={};for(const row of records)totals[row.result]=(totals[row.result]||0)+1;
- const report={at:new Date().toISOString(),scope:'HTTP/DNS public read-only; NOT Naver index count',totals,dns:dnsRecords,provinceHubCount:provinceHubPaths.length,provinceOfficialChecked:provinceRecords.filter(r=>r.kind==='official').length,provinceLegacyChecked:provinceRecords.filter(r=>r.kind==='legacy').length,legacyReferences,redirectChains,timing,crossHostComparisons,sitemapInventory:{mapsVisited:sitemapInventory.mapsVisited,expectedFeeds:knownFeeds.length,uniqueNonRootPages:sitemapInventory.pages.length,missing,extra:unexpectedSitemapPages,issues:sitemapInventory.issues},records};
+ const report={at:new Date().toISOString(),scope:'HTTP/DNS public read-only; NOT Naver index count',totals,dns:dnsRecords,provinceHubCount:provinceHubPaths.length,provinceOfficialChecked:provinceRecords.filter(r=>r.kind==='official').length,provinceLegacyChecked:provinceRecords.filter(r=>r.kind==='legacy').length,legacyReferences,redirectChains,chainSummary,verifiedAlias,unresolvedRecords:unresolvedRecords.map(({url,result})=>({url,result})),timing,crossHostComparisons,sitemapInventory:{mapsVisited:sitemapInventory.mapsVisited,expectedFeeds:knownFeeds.length,uniqueNonRootPages:sitemapInventory.pages.length,missing,extra:unexpectedSitemapPages,issues:sitemapInventory.issues},records};
  console.log(JSON.stringify(report,null,2));
  // Explicitly distinguish open technical issues from an unavailable alias.
- if(sitemapInventory.issues.length||missing.length||unexpectedSitemapPages.length||legacyReferences.length||records.some(r=>/^(UNREACHABLE_UNVERIFIED|ALIAS_HTTP_REVIEW|OFFICIAL_.*(?:ERROR|REVIEW|INVALID)|DUPLICATE_200|TEMPORARY_REDIRECT|WRONG_REDIRECT|ALIAS_SITEMAP_SERVED)/.test(r.result)))process.exitCode=1;
+ if(sitemapInventory.issues.length||missing.length||unexpectedSitemapPages.length||legacyReferences.length||unresolvedRecords.length||redirectChains.some(t=>t.assessment==='CHAIN_REQUIRES_REVIEW'))process.exitCode=1;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)main().catch(e=>{console.error(e);process.exitCode=1});
