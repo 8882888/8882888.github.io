@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {classify,collectSitemapPages,provinceHubPaths,legacyPageReferences} from '../scripts/audit-domain-migration-20261126.mjs';
+import {classify,collectSitemapPages,provinceHubPaths,legacyPageReferences,traceMigration,hosts} from '../scripts/audit-domain-migration-20261126.mjs';
 const url='https://8882888.github.io/daeri/';
 const target='https://jeongukdaeri.kr/daeri/';
 test('old site duplicate 200 is an unresolved migration defect even if canonical is correct',()=>{
@@ -43,4 +43,18 @@ test('all 17 provinces have exactly one canonical hub per service',()=>{
 test('old host references in rendered HTML exclude source repositories and inert text',()=>{
  const html='<a href="https://8882888.github.io/region/">old</a><a href=//8882888.github.io/daeri/>old</a><link rel="canonical" href="https://8882888.github.io/region/"><a href="https://github.com/8882888/8882888.github.io">source</a><a data-href="https://8882888.github.io/false/" href="/daeri/">official</a><!-- <a href="https://8882888.github.io/comment/"> --><script>const s=\'<a href="https://8882888.github.io/script/">\';</script>';
  assert.deepEqual(legacyPageReferences(html),['https://8882888.github.io/daeri/','https://8882888.github.io/region/']);
+});
+
+test('old custom host and direct hosting references are detected alongside legacy Pages',()=>{
+ assert.ok(hosts.some(h=>h.base==='https://smartdaeritaksong.kr'));
+ assert.deepEqual(legacyPageReferences('<a href="https://smartdaeritaksong.kr/daeri/">old</a><link rel="canonical" href="https://www.smartdaeritaksong.kr/daeri/">'),['https://smartdaeritaksong.kr/daeri/','https://www.smartdaeritaksong.kr/daeri/']);
+});
+test('trace preserves each status and distinguishes loop, external destination and retirement',async()=>{
+ const start='https://smartdaeritaksong.kr/daeri/';
+ const target='https://jeongukdaeri.kr/daeri/';
+ const result=await traceMigration(start,async url=>url===start?{url,status:301,location:target}:{url,status:200,canonical:target});
+ assert.equal(result.result,'FINAL_200');assert.deepEqual(result.chain.map(x=>x.status),[301,200]);assert.equal(result.chain.at(-1).canonical,target);
+ assert.equal((await traceMigration(start,async url=>({url,status:301,location:start}))).result,'REDIRECT_LOOP');
+ assert.equal((await traceMigration(start,async url=>({url,status:301,location:'https://example.com/'}))).result,'UNEXPECTED_REDIRECT_DESTINATION');
+ assert.equal((await traceMigration(start,async url=>({url,status:404}))).result,'FINAL_RETIRED_NO_CONTENT');
 });
