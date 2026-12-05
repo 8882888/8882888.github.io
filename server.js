@@ -2100,11 +2100,15 @@ function cachedRegionalRideLookups(r,kind){
   regionalRideLookupCache.set(key,cached);
   return cached;
  }
- const regionalBatchMatches=indexableHistoricalRides.filter(x=>
-  x.service===kind&&matchingHistoryRegion(x,r,regions)&&
-  x.departure!=='지역 비공개'&&x.destination!=='지역 비공개')
-  .filter((x,i,arr)=>arr.findIndex(y=>y.date===x.date&&y.departure===x.departure&&y.destination===x.destination&&y.fare===x.fare)===i)
-  .slice(0,20);
+ // Preserve original source order and exact deduplication, but stop once
+ // the public 20-row display budget is filled instead of scanning every ride.
+ const regionalBatchMatches=[];
+ for(const x of indexableHistoricalRides){
+  if(x.service!==kind||!matchingHistoryRegion(x,r,regions)||x.departure==='지역 비공개'||x.destination==='지역 비공개')continue;
+  if(regionalBatchMatches.some(y=>y.date===x.date&&y.departure===x.departure&&y.destination===x.destination&&y.fare===x.fare))continue;
+  regionalBatchMatches.push(x);
+  if(regionalBatchMatches.length===20)break;
+ }
  const matches=publicRides.filter(x=>{
   const raw=String(x.departure||'')+' '+String(x.destination||'');
   const type=String(x.service||x.service_type||x.kind||'').toLowerCase();
