@@ -1,0 +1,41 @@
+name: Public image direct response audit
+on:
+  pull_request:
+    paths:
+      - 'server.js'
+      - 'lib/public-image-assets.cjs'
+      - 'lib/visual-policy.js'
+      - 'lib/crawler-observability.js'
+      - 'favicon.ico'
+      - 'assets/**'
+      - 'scripts/check-public-image-assets-20261205.cjs'
+      - '.github/workflows/public-image-audit.yml'
+  workflow_run:
+    workflows: ["Deploy to Cloudtype"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  local:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --check server.js
+      - run: node scripts/check-public-image-assets-20261205.cjs
+  live:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node scripts/check-public-image-assets-20261205.cjs --live
