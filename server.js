@@ -207,6 +207,14 @@ for(const r of regions){const parentPath=r.parent_slug?pathBySlug.get(r.parent_s
  const suffixLabels={'특별자치시':'si','특별시':'si','광역시':'si','특별자치도':'do','자치도':'do','도':'do','시':'si','군':'gun','구':'gu','읍':'eup','면':'myeon','동':'dong','리':'ri'};
  const segment=romanOverrides[r.name]||(suffixMatch&&suffixMatch[1]?romanizeKorean(suffixMatch[1])+'-'+suffixLabels[suffixMatch[2]]:romanizeKorean(r.name));const proposed=(parentPath?parentPath+'/':'')+segment;const unique=byPath.has(proposed)?proposed+'-'+r.slug:proposed;pathBySlug.set(r.slug,unique);byPath.set(unique,r)}
 function servicePath(r,kind){return '/'+kind+'/'+pathBySlug.get(r.slug)+'/'}
+// Immutable source-backed metadata: preserve the first matching entry by path.
+const priorityMetadataByPath=new Map();
+for(const entry of priorityRegionalPages){
+ const region=regionByFullName.get(entry.region);
+ if(!region)continue;
+ const route=servicePath(region,entry.kind);
+ if(!priorityMetadataByPath.has(route))priorityMetadataByPath.set(route,entry);
+}
 const sourceGuidanceBridge=createOriginalGuidanceBridge({daeri:naverFocusTwentiethDaeri100,taksong:naverFocusTwentiethTaksong100,regionByFullName,servicePath,esc});
 const nationwideExplorer=createNationwideLocalityExplorer({regions,bySlug,childrenByParent,servicePath,escapeHtml:esc});
 const LOCALITY_EXPLORER_REVISION='sha256-'+require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(ROOT,'lib/nationwide-locality-explorer.js'))).digest('hex').slice(0,16);
@@ -3451,10 +3459,7 @@ function respond(res,status,body,type='text/html; charset=utf-8'){
   // Apply only to the final HTML head; never change canonical, robots or visible content.
   // Keep all human-reviewed priority topic and first-source-sentence context.
   // The 59 entries fit within 80 Unicode code points when boilerplate is omitted.
-  const priorityFocus=priorityRegionalPages.find(p=>{
-    const region=regionByFullName.get(p.region);
-    return region&&servicePath(region,p.kind)===(res._smartPath||'');
-  });
+  const priorityFocus=priorityMetadataByPath.get(res._smartPath||'');
   const metaFirstSentence=priorityFocus?
     (priorityFocus.region==='울산광역시'&&priorityFocus.kind==='taksong'
       ?'지역별 인수·인계 위치와 출고 시각'
