@@ -15,8 +15,25 @@ test('complete exact existing backlog, not an arbitrary top-N or blanket index e
  const oldRows=rows.map(row=>archived.get(row.kind+'|'+row.region)||row);
  const oldTargets=reviewTargets(oldRows);
  assert.equal(oldTargets.size,1626,'preserved original source backlog');
- for(const k of archived.keys()){assert(oldTargets.has(k),k+' prior source needed review');assert(!g.targets.has(k),k+' rewritten source must pass');}
- assert.deepEqual([...g.targets.keys()].sort(),[...oldTargets.keys()].filter(k=>!archived.has(k)).sort(),'only verified rewritten source keys may leave backlog');
+ // The Dec 4 southeast customer-guide edits also preserved prior text that
+ // already passed reviewTargets. Keep those exact snapshots, but never count
+ // them as removals from the original 1,626-item remediation backlog.
+ const previouslyPassingIds=new Set([2735,2736,2737,2738,2739,2740,2751,2752,2753,2754,2755,2756,2771,2772,2773,2774,2775,2776,2777,2778,2779,2835,2836,2837,2838,2839,2840,2851,2852,2853,2854,2855,2856,2871,2872,2873,2874,2875,2876,2877,2878,2879]);
+ const optionalSnapshots=historical.filter(row=>previouslyPassingIds.has(row.id));
+ assert.equal(optionalSnapshots.length,42,'retain all 42 separately archived southeast improvements');
+ const optionalKeys=new Set(optionalSnapshots.map(row=>row.kind+'|'+row.region));
+ for(const row of optionalSnapshots){
+  const k=row.kind+'|'+row.region;
+  assert(!oldTargets.has(k),k+' separately archived prior guide must already pass');
+  const current=rows.find(x=>x.kind+'|'+x.region===k);
+  assert(current&&current.id===row.id&&current.keyword===row.keyword&&current.related===row.related,k+' preserve guide identity');
+  assert.notDeepEqual([current.topic,current.pickup,current.handover],[row.topic,row.pickup,row.handover],k+' actual editorial change required');
+  assert(!g.targets.has(k),k+' revised optional guide must pass');
+ }
+ const remediatedKeys=new Set([...archived.keys()].filter(k=>!optionalKeys.has(k)));
+ for(const k of remediatedKeys){assert(oldTargets.has(k),k+' prior source needed review');assert(!g.targets.has(k),k+' rewritten source must pass');}
+ assert.deepEqual([...g.targets.keys()].sort(),[...oldTargets.keys()].filter(k=>!remediatedKeys.has(k)).sort(),'only verified rewritten backlog keys may leave original backlog');
+ console.log('Historical classification:',JSON.stringify({originalBacklog:oldTargets.size,remediated:remediatedKeys.size,additionalAlreadyPassing:optionalKeys.size,remaining:g.targets.size}));
  const originalRows=require('../data/locality-remediation-originals-20261128.json');
  assert.equal(originalRows.length,237);
  for(const row of originalRows){const k=row.kind+'|'+row.region;assert(!g.targets.has(k));assert(g.evidenceKeys.has(k));assert(!g.suppressed.has(k));assert(rows.find(x=>x.kind+'|'+x.region===k)?.localEvidenceReviewed);}
