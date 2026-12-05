@@ -1371,7 +1371,8 @@ function regionalAreaIdentity(r,kind){
  if(!name||chain.at(-1)!==r)return '';
  const parents=chain.slice(0,-1).filter(a=>sitemapOwnerByPath[servicePath(a,kind)]);
  const links=parents.map(a=>'<a href="'+esc(servicePath(a,kind))+'">'+esc(a.name)+'</a>').join(' · ');
- return '<section id="regional-service-area-20261129" aria-label="서비스 대상 행정구역"><h2>서비스 대상 지역: '+esc(name)+'</h2><p>이 행정구역은 '+(kind==='taksong'?'차량 인수·인계':'대리운전 출발·도착')+' 상담 대상 지역입니다. 사업장 소재지 또는 기사 상주 주소가 아닙니다.</p>'+(links?'<p>상위 지역 안내: '+links+'</p>':'')+'</section>';
+ const nationalGuide=kind==='daeri'&&r.level==='시도'?'<p><a href="/daeri/">전국대리운전 지역별 요금조회·심야 예약</a>에서 다른 시·도 출발 안내와 전국 장거리 이용 방법도 확인할 수 있습니다.</p>':'';
+ return '<section id="regional-service-area-20261129" aria-label="서비스 대상 행정구역"><h2>서비스 대상 지역: '+esc(name)+'</h2><p>이 행정구역은 '+(kind==='taksong'?'차량 인수·인계':'대리운전 출발·도착')+' 상담 대상 지역입니다. 사업장 소재지 또는 기사 상주 주소가 아닙니다.</p>'+(links?'<p>상위 지역 안내: '+links+'</p>':'')+nationalGuide+'</section>';
 }
 function regionalServiceSchema(r,kind,host,telephone){
  const siteUrl='https://'+host+'/';
