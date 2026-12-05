@@ -5355,5 +5355,17 @@
   "/taksongdaeri/": "/sitemap.xml",
   "/travel/food-map/": "/sitemap-priority.xml",
   "/설악산탁송/": "/sitemap-priority.xml",
-  "/지리산탁송/": "/sitemap-priority.xml"
+  "/지리산탁송/": "/sitemap-priority.xml",
+  "/daeri/chungbuk/chungju-si/hoam-dong/": "/sitemap-locality-evidence.xml",
+  "/daeri/gyeonggi/yongin-si/suji-gu/jukjeon-dong/": "/sitemap-locality-evidence.xml",
+  "/daeri/incheon/seohae-gu/sinhyeon-dong/": "/sitemap-locality-evidence.xml",
+  "/taksong/busan/gijang-gun/gijang-eup/": "/sitemap-locality-evidence.xml",
+  "/taksong/gyeonggi/ansan-si/sangrok-gu/i-dong/": "/sitemap-locality-evidence.xml",
+  "/taksong/gyeonggi/bucheon-si/ojeong-gu/samjeong-dong/": "/sitemap-locality-evidence.xml",
+  "/taksong/gyeonggi/gimpo-si/gochon-eup/": "/sitemap-locality-evidence.xml",
+  "/taksong/gyeonggi/namyangju-si/pyeongnae-dong/": "/sitemap-locality-evidence.xml",
+  "/taksong/gyeonggi/siheung-si/baegot-dong/": "/sitemap-locality-evidence.xml",
+  "/taksong/gyeongnam/milyang-si/sangnam-myeon/": "/sitemap-locality-evidence.xml",
+  "/taksong/seoul/mapo-gu/sangsu-dong/": "/sitemap-locality-evidence.xml",
+  "/taksong/seoul/songpa-gu/samjeon-dong/": "/sitemap-locality-evidence.xml"
 }
