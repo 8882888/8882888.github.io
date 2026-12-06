@@ -159,3 +159,24 @@ test('December 6 export reconciles 14 new privacy-safe summaries and exact trans
  assert.throws(()=>create({...params,currentBatch:{...currentBatch,records:[{...currentBatch.records[0],phone:'forbidden'},...currentBatch.records.slice(1)]}}),/Invalid current public completed record/);
  assert.ok(fs.readFileSync(path.join(root,'server.js'),'utf8').includes("currentBatch:load('data/owner-completed-rides-20261206.json')"));
 });
+
+
+test('Fare route evidence uses exact directional administrative hierarchy and latest recorded fares',()=>{
+ const latestBatch=read('data/owner-completed-rides-20261204.json'),additionalBatch=read('data/owner-completed-rides-20261205.json'),currentBatch=read('data/owner-completed-rides-20261206.json');
+ const merged=create({queue,summary,latestBatch,additionalBatch,currentBatch,regions,routeFor,owners,published,esc});
+ const records=[...queue.filter(x=>x.ownerExport20261129===true),...latestBatch.records,...additionalBatch.records,...currentBatch.records];
+ const destinations={'서울역':'서울특별시','인천시청':'인천광역시','대전역':'대전광역시','대구역':'대구광역시','부산역':'부산광역시'};
+ const within=(full,parent)=>full===parent||full.startsWith(parent+' ');
+ let checked=0,matched=0;
+ for(const region of fullNames.filter(n=>n.split(' ').length===2||n==='세종특별자치시'))for(const [station,city] of Object.entries(destinations)){
+  const actual=merged.routeEvidence(region,station);
+  const expected=records.filter(x=>within(x.departure,region)&&within(x.destination,city)).sort((a,b)=>b.date.localeCompare(a.date)||identifier(a).localeCompare(identifier(b))).slice(0,8);
+  assert.deepEqual(actual.map(x=>[x.from,x.to,x.date,x.service,x.fare]),expected.map(x=>[x.departure,x.destination,x.date,x.service,x.fare]),region+' '+station);
+  for(const x of actual){assert.match(x.url,/^\/reviews\/(?:verified\/)?[a-f0-9]{16}\/$/);assert.deepEqual(Object.keys(x).sort(),['date','fare','from','service','to','url']);}
+  checked++;if(actual.length)matched++;
+ }
+ assert.ok(checked>=1000);assert.ok(matched>0);
+ assert.deepEqual(merged.routeEvidence('광주시','서울역'),[]);
+ assert.deepEqual(merged.routeEvidence('경기도 광주시','확인되지 않은 목적지'),[]);
+ console.log('FARE_ROUTE_EVIDENCE '+JSON.stringify({checked,matched}));
+});
