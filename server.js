@@ -913,9 +913,7 @@ function historyDetailPage(x){
  return historySearchEligible(x)?page:page.replace('<meta name="robots" content="index,follow,max-image-preview:large">','<meta name="robots" content="noindex,follow">');
 }
 function matchingHistoricalRides(origin,destination){
- const aliases=[origin,origin.replace(/(특별자치시|특별시|광역시|특별자치도|시|군|구)$/,'')].filter(x=>x.length>1);
- const destAliases=[destination,destination.replace(/(역|시청)$/,''),destination==='서울역'?'서울':destination==='인천시청'?'인천':''].filter(x=>x.length>1);
- return historicalRides.filter(x=>aliases.some(a=>x.rawDeparture.includes(a))&&destAliases.some(d=>x.rawDestination.includes(d))).slice(0,8).map(x=>({url:'/reviews/history/'+x.id+'/',date:x.date,from:x.departure,to:x.destination,service:x.service}));
+ return ownerReview.routeEvidence(origin,destination);
 }
 function historyIndexPage(page=1,kind='all',query='',regionSlug='',filters={}){
  const origin=String(filters.from||'').trim().slice(0,40),destination=String(filters.to||'').trim().slice(0,40);
