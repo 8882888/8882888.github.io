@@ -303,7 +303,7 @@ test('Municipal focus discovery links only exact owned descendants and preserves
  console.log('MUNICIPAL_FOCUS_DISCOVERY '+JSON.stringify({hubs,links}));
 });
 
-test('Regional recovery discovery uses 26 exact owned taksong pages and eight existing course canonicals',async()=>{
+test('Regional recovery discovery uses 27 exact owned taksong pages and eight existing course canonicals',async()=>{
  const {regionsFromLegal}=await import('../scripts/dynamic-url-inventory.mjs');
  const regionByFullName=new Map(regionsFromLegal(root).map(r=>[r.full_name,r]));
  const owners=JSON.parse(fs.readFileSync(path.join(root,'data/sitemap-url-owners.json'),'utf8'));
@@ -313,7 +313,14 @@ test('Regional recovery discovery uses 26 exact owned taksong pages and eight ex
  const ctx={sitemapOwnerByPath:owners,servicePath,esc:String};
  vm.createContext(ctx);
  vm.runInContext(source.slice(start,end)+'\nthis.guides=routeRecoveryRegionGuides;this.render=routeRecoveryRegionalDiscovery;',ctx);
- assert.equal(ctx.guides.size,26);
+ assert.equal(ctx.guides.size,27);
+ const uiseong=regionByFullName.get('경상북도 의성군');
+ assert.ok(uiseong&&owners[servicePath(uiseong,'taksong')]);
+ const uiseongHtml=ctx.render(uiseong,'taksong');
+ assert.ok(uiseongHtml.includes('낙단보'));
+ assert.ok(uiseongHtml.includes('href="/route-taksong/centers/?from=center-29"'));
+ assert.ok(uiseongHtml.includes('href="/route-taksong/centers/?to=center-29"'));
+ assert.equal(ctx.render(uiseong,'daeri'),'');
  const targets=new Set();
  for(const [name,row] of ctx.guides){
   const r=regionByFullName.get(name);
@@ -328,7 +335,7 @@ test('Regional recovery discovery uses 26 exact owned taksong pages and eight ex
  }
  assert.equal(targets.size,8);
  assert.ok(source.includes('+routeRecoveryRegionalDiscovery(r,kind)+regionalDecisionPanel'));
- console.log('REGIONAL_ROUTE_RECOVERY_DISCOVERY '+JSON.stringify({regionalPages:26,canonicalGuides:targets.size,links:26}));
+ console.log('REGIONAL_ROUTE_RECOVERY_DISCOVERY '+JSON.stringify({regionalPages:27,canonicalGuides:targets.size,links:27}));
 });
 
 // Evidence availability is not publication or index proof. Never derive a completed cycling trip from regional matches.
@@ -336,7 +343,7 @@ test('New regional cycling connections retain scoped booking guidance and real o
  const {regionsFromLegal}=await import('../scripts/dynamic-url-inventory.mjs');
  const byName=new Map(regionsFromLegal(root).map(r=>[r.full_name,r]));
  const owners=JSON.parse(fs.readFileSync(path.join(root,'data/sitemap-url-owners.json'),'utf8'));
- const rows=[["경상북도 안동시","gyeongbuk/andong-si"],["경상북도 상주시","gyeongbuk/sangju-si"],["경상북도 구미시","gyeongbuk/gumi-si"],["경상북도 칠곡군","gyeongbuk/chilgok-gun"],["대구광역시 달성군","daegu/dalseong-gun"],["경상남도 창녕군","gyeongnam/changnyeong-gun"],["경상남도 함안군","gyeongnam/haman-gun"],["경상남도 양산시","gyeongnam/yangsan-si"],["부산광역시 사하구","busan/saha-gu"],["충청북도 영동군","chungbuk/yeongdong-gun"],["경상북도 김천시","gyeongbuk/gimcheon-si"],["충청북도 충주시","chungbuk/chungju-si"]];
+ const rows=[["경상북도 안동시","gyeongbuk/andong-si"],["경상북도 상주시","gyeongbuk/sangju-si"],["경상북도 의성군","gyeongbuk/uiseong-gun"],["경상북도 구미시","gyeongbuk/gumi-si"],["경상북도 칠곡군","gyeongbuk/chilgok-gun"],["대구광역시 달성군","daegu/dalseong-gun"],["경상남도 창녕군","gyeongnam/changnyeong-gun"],["경상남도 함안군","gyeongnam/haman-gun"],["경상남도 양산시","gyeongnam/yangsan-si"],["부산광역시 사하구","busan/saha-gu"],["충청북도 영동군","chungbuk/yeongdong-gun"],["경상북도 김천시","gyeongbuk/gimcheon-si"],["충청북도 충주시","chungbuk/chungju-si"]];
  for(const [name,route] of rows){assert.equal(byName.get(name)?.path,route,name);assert.ok(owners['/taksong/'+route+'/'],name);}
 });
 
