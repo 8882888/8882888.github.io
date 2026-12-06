@@ -19,6 +19,19 @@ async function main(){
    const ctx=await browser.newContext({viewport:{width,height:844},isMobile:true,hasTouch:true});
    const page=await ctx.newPage();
    const results=[];
+   // Follow the actual homepage fare links and verify the requested destination, not just the href.
+   for(const [href,kind] of [['/fare/routes/',null],['/reviews/history/?kind=daeri','daeri'],['/reviews/history/?kind=taksong','taksong']]){
+    const home=await page.goto(base+'/',{waitUntil:'domcontentloaded',timeout:45000});
+    assert.equal(home?.status(),200);
+    const link=page.locator('#homepage-fare-top a[href="'+href+'"]');
+    assert.equal(await link.count(),1,'Unique fare discovery link '+href);
+    assert(await link.isVisible(),'Visible fare discovery link '+href);
+    const destination=await Promise.all([page.waitForResponse(r=>r.request().isNavigationRequest()&&r.frame()===page.mainFrame()&&new URL(r.url()).pathname===new URL(href,base).pathname),link.tap()]);
+    assert.equal(destination[0].status(),200,href+' HTTP');
+    await page.waitForURL(u=>u.pathname===new URL(href,base).pathname&&(!kind||u.searchParams.get('kind')===kind));
+    console.log('HOME_FARE_DISCOVERY_PASS',width,href);
+   }
+
    for(const [route,selector] of [
     ['/reviews/history/?kind=taksong&from=%EB%B6%80%EC%82%B0&minFare=10000','#history-advanced-filters-20261105'],
     ['/fare/?service=taksong&from=%EB%B6%80%EC%82%B0&to=%EB%8C%80%EA%B5%AC','#fare-consult-after-result-20261105'],
@@ -43,6 +56,17 @@ async function main(){
      assert.equal(await page.locator('#to').inputValue(),'대구');
      assert.equal(await page.locator('#fare-consult-after-result-20261105 a[href="tel:18114294"]').count(),1);
      assert.equal(await page.locator('#fare-consult-after-result-20261105 a[href^="https://open.kakao.com/"]').count(),1);
+    }
+    if(route==='/service/corporate/'){
+     const call=page.locator('#corporate-primary-call-20261206');
+     assert.equal(await call.count(),1);
+     assert.equal(await call.getAttribute('href'),'tel:18114294');
+     const b=await call.boundingBox();
+     assert(b&&b.y>=0&&b.y+b.height<=844&&b.height>=64&&b.width>=110,'Corporate call must fit in first screen '+width);
+     await call.evaluate(a=>a.addEventListener('click',e=>{e.preventDefault();a.dataset.auditTap='yes'},{capture:true,once:true}));
+     await call.tap();
+     assert.equal(await call.getAttribute('data-audit-tap'),'yes');
+     console.log('CORPORATE_TOP_CALL_PASS',width);
     }
     if(route.includes('taksong-purpose')){
      for(const id of ['rental','service-center','used-car','auction'])assert.equal(await page.locator('#'+id).count(),1);
