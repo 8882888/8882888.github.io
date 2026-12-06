@@ -128,17 +128,18 @@ test('Existing national-cycle dedicated booking, existing original links and exa
  assert.ok(read('package.json').includes('tests/national-cycling-bidirectional-seo-20261124.test.cjs'));
 });
 test('Actual HTTP: national cycling info, booking, reverse search and 8 course pages remain reachable without misrouting',async()=>{
- const port=39878,base='http://127.0.0.1:'+port;
- const child=spawn(process.execPath,['server.js'],{cwd:root,env:{...process.env,PORT:String(port),PUBLIC_HOST:'jeongukdaeri.kr'},stdio:'ignore'});
+ const port=39883,base='http://127.0.0.1:'+port;
+ const child=spawn(process.execPath,['server.js'],{cwd:root,env:{...process.env,PORT:String(port),PUBLIC_HOST:'jeongukdaeri.kr'},stdio:['ignore','pipe','pipe']});
+ let output='';for(const stream of [child.stdout,child.stderr])stream.on('data',chunk=>{output=(output+chunk.toString()).slice(-16000)});
  try{
   let ok=false;
   for(let i=0;i<110;i++){
-   if(child.exitCode!==null)throw Error('server exited before HTTP checks');
+   if(child.exitCode!==null||child.signalCode!==null)throw Error('server exited before HTTP checks: '+child.exitCode+' signal='+child.signalCode+'\n'+output);
    try{const r=await fetch(base+'/health',{signal:AbortSignal.timeout(1200)});if(r.ok){ok=true;break}}catch{}
    await new Promise(r=>setTimeout(r,180));
   }
-  assert.ok(ok,'local HTTP running');
-  for(const url of ['/route-taksong/','/special/national-cycling-tour/','/special/cycling-trail-transport/','/route-taksong/courses/eastcoast/','/route-taksong/courses/yeongsan/']){
+  assert.ok(ok,'local HTTP running\n'+output);
+  for(const url of ['/route-taksong/','/special/national-cycling-tour/','/special/cycling-trail-transport/',...courseSlugs.map(slug=>'/route-taksong/courses/'+slug+'/')]){
    const r=await fetch(base+url,{signal:AbortSignal.timeout(20000)});
    assert.equal(r.status,200,url);
    const body=await r.text();
@@ -172,7 +173,7 @@ test('Actual HTTP: national cycling info, booking, reverse search and 8 course p
    assert.equal(r.headers.get('location'),to,q);
    await r.body?.cancel();
   }
- }finally{child.kill('SIGTERM');}
+ }finally{if(child.exitCode===null&&child.signalCode===null){const exited=new Promise(resolve=>child.once('exit',resolve));child.kill('SIGTERM');await exited;}}
 });
 
 test('Direct cycling quotes use original 12 visible endpoints in both directions; Jeju stays customer-selected',()=>{
