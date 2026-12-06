@@ -57,6 +57,12 @@ test('six EXISTING canonical pages put dated original customer preparation befor
   const fareDirectory=await fetch(host+'/fare/routes/',{signal:AbortSignal.timeout(24000)});
   assert.equal(fareDirectory.status,200);
   const fareHtml=await fareDirectory.text();
+  assert(fareHtml.includes('id="fare-directory-primary-call"')&&fareHtml.includes('href="tel:18114294"'),'directory call CTA');
+  assert(fareHtml.includes('<link rel="canonical" href="https://jeongukdaeri.kr/fare/routes/">'),'directory canonical');
+  assert(!/noindex/i.test(fareDirectory.headers.get('x-robots-tag')||''));
+  const sitemap=await fetch(host+'/sitemap-priority.xml');assert.equal(sitemap.status,200);
+  assert.equal((await sitemap.text()).split('<loc>https://jeongukdaeri.kr/fare/routes/</loc>').length-1,1,'single priority directory entry');
+  assert.equal(load('data/sitemap-url-owners.json')['/fare/routes/'],'/sitemap-priority.xml');
   const discovery=fareHtml.match(/<section id="fare-route-completed-discovery">([\s\S]*?)<\/section>/);
   assert(discovery,'Completed fare route discovery exists in server HTML');
   const linkPattern=/<a href="(\/fare\/route\/[^"]+)">/g;
@@ -93,6 +99,7 @@ test('six EXISTING canonical pages put dated original customer preparation befor
     if(!html.includes('id="fare-route-primary-call"')||!html.includes('href="tel:18114294"'))problems.push('call link');
     const answer=html.match(/<section id="fare-route-record-summary">([\s\S]*?)<\/section>/);
     if(!answer||!answer[1].includes('대리운전')||!answer[1].includes('자동차탁송')||!answer[1].includes('최신 공개 완료 기록 최대 8건')||!answer[1].includes('현재 예상요금이나 확정요금이 아닙니다'))problems.push('missing service-specific evidence answer');
+    if(answer&&html.indexOf('id="fare-route-record-summary"')>html.indexOf('<h2>대리운전 부르는 방법</h2>'))problems.push('evidence answer after generic guidance');
     if(answer&&evidence){
      const detailFacts=[...evidence[1].matchAll(/당시 기록요금 ([\d,]+원)(?: · 기록거리 ([\d.]+km))?(?: · (통행료 포함 표기))?/g)].map(m=>m.slice(1).filter(Boolean).join('|'));
      const summaryFacts=[...answer[1].matchAll(/당시 기록요금 ([\d,]+원)(?: · 기록거리 ([\d.]+km))?(?: · (통행료 포함 표기))?/g)].map(m=>m.slice(1).filter(Boolean).join('|'));
