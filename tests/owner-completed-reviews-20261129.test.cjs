@@ -181,3 +181,29 @@ test('Fare route evidence uses exact directional administrative hierarchy and la
  assert.deepEqual(merged.routeEvidence('경기도 광주시','확인되지 않은 목적지'),[]);
  console.log('FARE_ROUTE_EVIDENCE '+JSON.stringify({checked,matched}));
 });
+
+test('Regional fare navigation labels only routes with exact completed records and retains all five links',()=>{
+ const latestBatch=read('data/owner-completed-rides-20261204.json'),additionalBatch=read('data/owner-completed-rides-20261205.json'),currentBatch=read('data/owner-completed-rides-20261206.json');
+ const merged=create({queue,summary,latestBatch,additionalBatch,currentBatch,regions,routeFor,owners,published,esc});
+ const records=[...queue.filter(x=>x.ownerExport20261129===true),...latestBatch.records,...additionalBatch.records,...currentBatch.records];
+ const candidates=[...regions.values()].filter(r=>r.full_name.split(' ').length===2||r.full_name==='세종특별자치시').map(r=>({...r,name:r.full_name.split(' ').at(-1),level:r.full_name==='세종특별자치시'?'시':r.full_name.endsWith('군')?'군':r.full_name.endsWith('구')?'구':'시'}));
+ const pathBySlug=new Map(candidates.map(r=>[r.slug,r.slug]));
+ const routes=require('../lib/route-guides')({regions:candidates,byPath:new Map(candidates.map(r=>[r.slug,r])),pathBySlug,cachedRoadDistance:async()=>null,roadQuote:()=>{throw Error('unexpected quote')},esc,layout:(t,d,b)=>b,servicePath:routeFor,phone:'1811-4294',host:'jeongukdaeri.kr',matchingHistoricalRides:merged.routeEvidence});
+ const cities={seoul:'서울특별시',incheon:'인천광역시',daejeon:'대전광역시',daegu:'대구광역시',busan:'부산광역시'};
+ const within=(full,parent)=>full===parent||full.startsWith(parent+' ');
+ let checked=0,labeled=0;
+ for(const r of routes.origins){
+  const html=routes.regionSection(r);
+  const items=[...html.matchAll(/<li>([\s\S]*?)<\/li>/g)].map(m=>m[1]);
+  assert.equal(items.length,5);
+  for(const [i,d] of routes.destinations.entries()){
+   const expected=records.some(x=>within(x.departure,r.full_name)&&within(x.destination,cities[d.slug]));
+   assert(items[i].includes('/fare/route/'+r.slug+'/'+d.slug+'/'));
+   assert.equal(items[i].includes('관련 공개 완료기록 있음 (도착 도시 기준)'),expected,r.full_name+' '+d.name);
+   checked++;if(expected)labeled++;
+  }
+ }
+ assert.equal(checked,1000);assert(labeled>0&&labeled<checked);
+ assert.equal(routes.regionSection({slug:'unknown'}),'');
+ console.log('REGIONAL_FARE_EVIDENCE_LABELS '+JSON.stringify({checked,labeled,unlabeled:checked-labeled,scope:'fixture origins from legal names; not production inventory'}));
+});
