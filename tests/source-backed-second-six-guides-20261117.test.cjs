@@ -44,11 +44,12 @@ test('second curated set matches exact original archives without fabricated clai
 });
 test('six EXISTING canonical pages put dated original customer preparation before generic guidance',async()=>{
  const PORT=39882,host='http://127.0.0.1:'+PORT;
- const child=spawn(process.execPath,['server.js'],{cwd:root,env:{...process.env,PORT:String(PORT),PUBLIC_HOST:'jeongukdaeri.kr'},stdio:'ignore'});
+ const child=spawn(process.execPath,['server.js'],{cwd:root,env:{...process.env,PORT:String(PORT),PUBLIC_HOST:'jeongukdaeri.kr'},stdio:['ignore','ignore','pipe']});
+ let stderr='';child.stderr.on('data',chunk=>{stderr=(stderr+chunk.toString()).slice(-12000)});
  try{
   let ready=false;
   for(let i=0;i<110;i++){
-   if(child.exitCode!==null)throw Error('server crashed '+child.exitCode);
+   if(child.exitCode!==null)throw Error('server crashed '+child.exitCode+'\n'+stderr);
    try{if((await fetch(host+'/health',{signal:AbortSignal.timeout(1100)})).ok){ready=true;break}}catch{}
    await new Promise(resolve=>setTimeout(resolve,200));
   }
