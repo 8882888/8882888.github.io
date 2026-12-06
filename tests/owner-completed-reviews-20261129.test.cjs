@@ -141,3 +141,21 @@ test('December 5 export adds only 20 unique completed summaries; missing distanc
  const server=fs.readFileSync(path.join(root,'server.js'),'utf8');
  assert.ok(server.includes("additionalBatch:load('data/owner-completed-rides-20261205.json')"));
 });
+
+test('December 6 export reconciles 14 new privacy-safe summaries and exact transport classification',()=>{
+ const latestBatch=read('data/owner-completed-rides-20261204.json'),additionalBatch=read('data/owner-completed-rides-20261205.json'),currentBatch=read('data/owner-completed-rides-20261206.json');
+ const params={queue,summary,latestBatch,additionalBatch,currentBatch,regions,routeFor,owners,published,esc};
+ const merged=create(params);
+ assert.equal(currentBatch.input,28);assert.equal(currentBatch.completed,17);assert.equal(currentBatch.duplicatePublicSummary,3);assert.equal(currentBatch.excludedNonCompleted,11);
+ assert.equal(merged.rows,691);assert.equal(currentBatch.records.filter(x=>x.service==='taksong').length,2);
+ for(const x of currentBatch.records){
+  assert.ok(regions.has(x.departure)&&regions.has(x.destination));
+  assert.ok(Object.keys(x).every(k=>['date','service','departure','destination','fare','status','verified','recordedDistanceKm','conditions'].includes(k)));
+  const d=merged.detail(identifier(x));assert.ok(d&&!d.redirect&&d.body.includes(x.date)&&d.body.includes(x.fare)&&d.body.includes(String(x.recordedDistanceKm)+'km'));
+  assert.equal(d.body.includes('포함 표기'),x.service==='taksong');
+  for(const region of [x.departure,x.destination])assert.ok(merged.list(new URLSearchParams({kind:x.service,region})).body.includes(identifier(x)));
+ }
+ assert.ok(merged.national().includes('691건'));assert.ok(merged.national().includes('2026-12-06'));
+ assert.throws(()=>create({...params,currentBatch:{...currentBatch,records:[{...currentBatch.records[0],phone:'forbidden'},...currentBatch.records.slice(1)]}}),/Invalid current public completed record/);
+ assert.ok(fs.readFileSync(path.join(root,'server.js'),'utf8').includes("currentBatch:load('data/owner-completed-rides-20261206.json')"));
+});
