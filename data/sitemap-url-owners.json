@@ -2041,6 +2041,7 @@
   "/daeri/ulsan/ulju-gun/seosaeng-myeon/": "/sitemap-locality-evidence.xml",
   "/fare/": "/sitemap-priority.xml",
   "/fare/jeju/": "/sitemap.xml",
+  "/fare/routes/": "/sitemap-priority.xml",
   "/find/": "/sitemap-priority.xml",
   "/places/": "/sitemap.xml",
   "/places/골프장/": "/sitemap-regional-guides.xml",
