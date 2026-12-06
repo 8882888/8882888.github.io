@@ -52,8 +52,8 @@ jobs:
           const {summary:s,results:r}=JSON.parse(fs.readFileSync(report,'utf8'));
           const unique=new Set(r.map(x=>x.url));
           const t=s.technicalDisposition;
-          console.log('SUBMITTED_SITEMAP_CENSUS '+JSON.stringify({complete:s.complete,submitted:s.siteMapUrls,checked:s.checked,unique:unique.size,technicalDisposition:t,officialIndexedCount:s.officialIndexedCount,issues:s.issueCounts}));
-          if(s.auditScope!=='submitted'||!s.complete||s.siteMapUrls===0||s.siteMapUrls!==s.checked||s.checked!==unique.size||s.checked!==t.passed+t.blockedOrNeedsReview+t.requestUnknown||s.officialIndexedCount!==null)throw Error('Census incomplete or inconsistent');
+          console.log('SUBMITTED_SITEMAP_CENSUS '+JSON.stringify({complete:s.complete,submitted:s.siteMapUrls,checked:s.checked,unique:unique.size,technicalDisposition:t,officialIndexedCount:s.officialIndexedCount,issues:s.issueCounts,contentQuality:s.contentQuality}));
+          if(s.auditScope!=='submitted'||!s.complete||s.siteMapUrls===0||s.siteMapUrls!==s.checked||s.checked!==unique.size||s.checked!==t.passed+t.blockedOrNeedsReview+t.requestUnknown||s.officialIndexedCount!==null||!s.contentQuality||s.contentQuality.observed+s.contentQuality.unconfirmed!==s.checked)throw Error('Census incomplete or inconsistent');
           NODE
       - name: Preserve URL-level results even if errors are found
         if: always()
