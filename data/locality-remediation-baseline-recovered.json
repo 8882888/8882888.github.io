@@ -4502,5 +4502,205 @@
     "pickup": "일곡지구·북구 주거단지 차량탁송 상담에서는 일곡동 아파트 차량의 지하층·방문차량 등록과 키 인수자를 확인해야 합니다.",
     "handover": "차량 키 전달 담당자와 출고 허가 시각을 먼저 확정하고, 도착지 인도 위치와 기사 복귀 여건을 함께 협의합니다.",
     "related": "/service/taksong/"
+  },
+  {
+    "id": 335,
+    "region": "경상북도 성주군",
+    "kind": "taksong",
+    "keyword": "성주탁송",
+    "topic": "성주읍·선남 차량탁송 인수·인계",
+    "pickup": "성주읍 생활권과 선남면 사업장 출고 차량은 주차 위치·사업장 출입 시간을 구분합니다.",
+    "handover": "업무용 차는 열쇠 담당자와 반출 승인, 다른 시도 인계 가능 시간을 확인합니다.",
+    "related": "/service/taksong/"
+  },
+  {
+    "id": 336,
+    "region": "경상북도 고령군",
+    "kind": "taksong",
+    "keyword": "고령탁송",
+    "topic": "대가야읍·다산 차량탁송 인수·인계",
+    "pickup": "대가야읍 시내와 다산면 산업시설 차량은 출고 승인과 차량 보관 위치를 구분합니다.",
+    "handover": "산업시설에서는 보안 출입과 반출 담당자 승인 시간을 확인한 후 수령지를 지정합니다.",
+    "related": "/service/taksong/"
+  },
+  {
+    "id": 337,
+    "region": "경상북도 예천군",
+    "kind": "taksong",
+    "keyword": "예천탁송",
+    "topic": "호명·예천읍 차량탁송 인수·인계",
+    "pickup": "호명읍 업무시설과 예천읍 주거지역은 차량 인수 위치와 건물 출입 규칙을 구분합니다.",
+    "handover": "법인 차량은 담당자 인수 승인과 차키 보관장소, 목적지 수령 시간을 먼저 맞춥니다.",
+    "related": "/service/taksong/"
+  },
+  {
+    "id": 340,
+    "region": "경상북도 의성군",
+    "kind": "taksong",
+    "keyword": "의성탁송",
+    "topic": "의성읍·안계 차량탁송 인수·인계",
+    "pickup": "의성읍 도심 차량과 안계면 외곽 차량은 보관 주차장과 기사 접근 거리를 확인합니다.",
+    "handover": "장거리 인도는 목적지 수령 시각·키 담당자·차량 운행 가능 상태를 미리 정합니다.",
+    "related": "/service/long-distance-taksong/"
+  },
+  {
+    "id": 341,
+    "region": "경상북도 영양군",
+    "kind": "taksong",
+    "keyword": "영양탁송",
+    "topic": "영양읍·입암 차량탁송 인수·인계",
+    "pickup": "영양읍 생활권과 입암면 산간 차량은 현장 도로 진입과 주차장 출차 여부를 확인합니다.",
+    "handover": "겨울철 도로 상태와 차종 운행 조건, 타지역 수령자의 인수 가능 시간을 상담합니다.",
+    "related": "/service/long-distance-taksong/"
+  },
+  {
+    "id": 342,
+    "region": "경상북도 청송군",
+    "kind": "taksong",
+    "keyword": "청송탁송",
+    "topic": "청송읍·주왕산 차량탁송 인수·인계",
+    "pickup": "청송읍 도심과 주왕산 관광지 주차장 출발 차량은 출차 시각 및 주차권 처리를 구분합니다.",
+    "handover": "산행 차량 이동은 차량이 있는 주차장과 하산 예정 지점, 열쇠 담당자를 별도로 확인합니다.",
+    "related": "/service/long-distance-taksong/"
+  },
+  {
+    "id": 62,
+    "region": "인천광역시 미추홀구",
+    "kind": "taksong",
+    "keyword": "인천미추홀구탁송",
+    "topic": "주안동·용현동 차량 인계",
+    "pickup": "주안동 업무시설과 용현동 주거지역의 차량 위치는 다르므로 출입 가능한 주차장과 키 담당자를 지정해야 합니다.",
+    "handover": "중고차 출고라면 수령권한·서류를, 수리차량이라면 운행 가능 상태와 도착 담당자를 확인합니다.",
+    "related": "/business/used-car/"
+  },
+  {
+    "id": 67,
+    "region": "경상남도 창원시 마산회원구",
+    "kind": "taksong",
+    "keyword": "창원마산회원구탁송",
+    "topic": "양덕동·내서읍 차량 회수",
+    "pickup": "양덕동 도심 업무시설과 내서읍 외곽 주거지역 차량 인수는 접근 시간과 출차 조건이 다릅니다.",
+    "handover": "기사에게 실제 차량 주차구역을 전달하고 정비·매매차량이면 키 및 출고 승인 담당자를 확인합니다.",
+    "related": "/business/used-car/"
+  },
+  {
+    "id": 73,
+    "region": "경상북도 경주시",
+    "kind": "taksong",
+    "keyword": "경주탁송",
+    "topic": "경주 도심·감포권 차량 회수",
+    "pickup": "경주 도심 주거지 출발과 감포권 해안지역 차량 회수는 기사 접근 거리와 주차 조건이 서로 다릅니다.",
+    "handover": "관광지 주변 주차구역과 실제 차량 위치를 확인하고 시외 이동의 수령 시각·기사 복귀를 협의합니다.",
+    "related": "/service/long-distance-taksong/"
+  },
+  {
+    "id": 318,
+    "region": "경기도 과천시",
+    "kind": "taksong",
+    "keyword": "과천탁송",
+    "topic": "정부과천청사·별양 차량탁송 인수·인계",
+    "pickup": "정부과천청사 주변 업무차량과 별양동 상가 차량은 실제 주차장 출구 및 출입 가능구역을 확인합니다.",
+    "handover": "보안 출입이 필요한 시설은 반출 허가와 인계 장소가 확정된 경우에만 운행 가능성을 상담합니다.",
+    "related": "/service/taksong/"
+  },
+  {
+    "id": 324,
+    "region": "전북특별자치도 고창군",
+    "kind": "taksong",
+    "keyword": "고창탁송",
+    "topic": "고창읍·선운산 차량탁송 인수·인계",
+    "pickup": "고창읍 상업시설과 선운산 관광지 주차장의 차량 인수 장소 및 유료 여부를 확인합니다.",
+    "handover": "관광·산행 관련 차량은 주차권 정산과 차량 키 인수 승인, 목적지 수령 시각을 맞춥니다.",
+    "related": "/service/long-distance-taksong/"
+  },
+  {
+    "id": 339,
+    "region": "경상북도 울릉군",
+    "kind": "taksong",
+    "keyword": "울릉도탁송",
+    "topic": "울릉읍·서면 차량탁송 인수·인계",
+    "pickup": "울릉읍 시가지와 서면 해안권 차량 회수는 섬 내 도로 이동과 선박 선적을 반드시 구분합니다.",
+    "handover": "육지로 차량을 옮기려면 선박 적재 가능 여부·항만 인계·출도 일정에 대한 별도 확인이 필요합니다.",
+    "related": "/business/export-port/"
+  },
+  {
+    "id": 172,
+    "region": "전라남도 담양군",
+    "kind": "taksong",
+    "keyword": "담양탁송",
+    "topic": "담양읍·관광지 차량 인계",
+    "pickup": "담양읍 상업지역과 관광지 주차장에서는 차량이 있는 실제 구역 및 출입 가능 시각을 확인해야 합니다.",
+    "handover": "차량 키 전달 방법과 기사 복귀 경로, 장거리 목적지 수령 가능 시간을 따로 알려주세요.",
+    "related": "/service/long-distance-taksong/"
+  },
+  {
+    "id": 325,
+    "region": "전북특별자치도 순창군",
+    "kind": "taksong",
+    "keyword": "순창탁송",
+    "topic": "순창읍·강천산 차량탁송 인수·인계",
+    "pickup": "순창읍 생활권 차량과 강천산 관광지 회수 차량은 접근로와 출차 시각을 분리합니다.",
+    "handover": "관광지에서 차를 맡길 때 주차구역과 열쇠 담당자, 도착지 수령자를 정확히 지정합니다.",
+    "related": "/service/long-distance-taksong/"
+  },
+  {
+    "id": 326,
+    "region": "전북특별자치도 임실군",
+    "kind": "taksong",
+    "keyword": "임실탁송",
+    "topic": "임실읍·오수 차량탁송 인수·인계",
+    "pickup": "임실읍 상가와 오수면 생활권 차량은 주차장 접근과 실제 인수 장소를 확인합니다.",
+    "handover": "시외 인도차량의 키 전달 방식, 차량 상태와 도착지 수령 시간을 미리 맞춥니다.",
+    "related": "/service/long-distance-taksong/"
+  },
+  {
+    "id": 327,
+    "region": "전라남도 강진군",
+    "kind": "taksong",
+    "keyword": "강진탁송",
+    "topic": "강진읍·마량 차량탁송 인수·인계",
+    "pickup": "강진읍 도심 차량과 마량면 해안권 차량은 접근도로와 주차장 출입 조건을 구분합니다.",
+    "handover": "항구 인접 지역의 차량 인계는 일반 주차구역과 제한구역을 확인하고 열쇠 담당자를 정합니다.",
+    "related": "/business/export-port/"
+  },
+  {
+    "id": 329,
+    "region": "전라남도 함평군",
+    "kind": "taksong",
+    "keyword": "함평탁송",
+    "topic": "함평읍·손불 차량탁송 인수·인계",
+    "pickup": "함평읍 생활권과 손불면 외곽 차량은 주차 구역과 기사 도착 동선이 달라질 수 있습니다.",
+    "handover": "시외로 보내는 차량의 인수권자와 도착지 수령자, 복귀 시간을 별도로 확인합니다.",
+    "related": "/service/long-distance-taksong/"
+  },
+  {
+    "id": 330,
+    "region": "전라남도 장흥군",
+    "kind": "taksong",
+    "keyword": "장흥탁송",
+    "topic": "장흥읍·대덕 차량탁송 인수·인계",
+    "pickup": "장흥읍 도심과 대덕읍 외곽의 차량 인수는 건물 출구와 보관 주차장을 각각 확인합니다.",
+    "handover": "관광시설 차량은 숙박 종료 시간과 차량 키 전달자, 목적지 인수 시간을 정합니다.",
+    "related": "/service/long-distance-taksong/"
+  },
+  {
+    "id": 331,
+    "region": "전라남도 보성군",
+    "kind": "taksong",
+    "keyword": "보성탁송",
+    "topic": "벌교·보성읍 차량탁송 인수·인계",
+    "pickup": "벌교읍 상가 차량과 보성읍 관광시설 차량은 주차장 위치와 출차 가능 시간을 구분합니다.",
+    "handover": "관광차량 인도 시 열쇠 위탁 여부와 목적지 수령자, 복귀 경로를 먼저 확인합니다.",
+    "related": "/service/long-distance-taksong/"
+  },
+  {
+    "id": 128,
+    "region": "전북특별자치도 군산시",
+    "kind": "taksong",
+    "keyword": "군산탁송",
+    "topic": "군산항·나운동 차량 출고",
+    "pickup": "군산항 주변 사업용 차량과 나운동 주거지역 차량은 출고 허가와 주차장 위치가 서로 다릅니다.",
+    "handover": "사업용·화물 차량은 차종과 운행 가능한 상태를 확인하고 도착지 인계 담당자를 미리 정합니다.",
+    "related": "/service/heavy-truck-taksong/"
   }
 ]
