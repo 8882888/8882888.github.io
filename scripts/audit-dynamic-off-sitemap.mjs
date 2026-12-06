@@ -3,6 +3,7 @@
 // Caveat: free-text queries and combinatorial origin/destination routes are
 // unbounded/huge; route-pair samples are not an exhaustive check of that family.
 import fs from 'node:fs';
+import {createHash} from 'node:crypto';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {buildInventory,regionsFromLegal} from './dynamic-url-inventory.mjs';
@@ -64,6 +65,22 @@ async function sitemapUrls(){
  for(const root of maps)await walk(root);
  return {urls,errors,files:seen.size};
 }
+function contentSignals(body,head){
+ const plain=x=>decode(String(x||'').replace(/<[^>]*>/g,' ')).replace(/\s+/g,' ').trim().normalize('NFC');
+ const titles=[...head.matchAll(/<title\b[^>]*>([\s\S]*?)<\/title>/gi)].map(m=>plain(m[1]));
+ const clean=body.replace(/<!--[\s\S]*?-->/g,'').replace(/<(script|style|template|noscript)\b[^>]*>[\s\S]*?<\/\1>/gi,'');
+ const headings=[...clean.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/gi)].map(m=>plain(m[1]));
+ const main=clean.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i)?.[1];
+ const article=main===undefined?clean.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i)?.[1]:undefined;
+ const scope=main!==undefined?'main':article!==undefined?'article':'unavailable';
+ const text=scope==='unavailable'?'':plain((main??article).replace(/<(nav|footer|header)\b[^>]*>[\s\S]*?<\/\1>/gi,''));
+ const links=new Set();
+ for(const tag of tags(clean,'a')){
+  const href=attr(tag,'href');if(!href||href.startsWith('#'))continue;
+  try{const u=new URL(href,BASE);if(u.origin===BASE&&!u.search)links.add(u.pathname)}catch{}
+ }
+ return {title:titles[0]||'',titleCount:titles.length,h1:headings[0]||'',h1Count:headings.length,contentScope:scope,contentChars:scope==='unavailable'?null:[...text].length,contentHash:text?createHash('sha256').update(text).digest('hex'):null,internalLinkCount:links.size};
+}
 function classify(item,response){
  const {status,body,headers}=response, problems=[],warnings=[];
  if(response.attempts>1&&status===200)warnings.push('recovered_transient_request');
@@ -105,7 +122,8 @@ function classify(item,response){
  if(malformed)problems.push('invalid_jsonld');
  if(jsonld.length&&!['WebPage','CollectionPage','Article','BlogPosting','FAQPage','ItemPage','ProfilePage'].some(x=>types.has(x)))(REQUIRE_JSONLD?problems:warnings).push('jsonld_no_page_type');
  if(item.family==='route-pair-representative')warnings.push('representative_only_not_exhaustive_route_family');
- return {...item,status,requestAttempts:response.attempts||1,descriptionLength:length,description,descriptionTagCount:desc.length,
+ const signals=SCOPE==='submitted'&&status===200&&/text\/html/i.test(headers.get('content-type')||'')?contentSignals(body,head):null;
+ return {...item,...(signals||{}),status,requestAttempts:response.attempts||1,descriptionLength:length,description,descriptionTagCount:desc.length,
   jsonldBlocks:jsonld.length,jsonldTypes:[...types],noindex,canonical,problems:[...new Set(problems)],warnings:[...new Set(warnings)]};
 }
 // Stable, reproducible family+index-policy stratification; every shard draws
@@ -153,6 +171,26 @@ async function main(){
   const counts={};
   for(const row of rows)for(const issue of [...row.problems,...row.warnings])counts[issue]=(counts[issue]||0)+1;
   summary.issueCounts=counts;
+  if(SCOPE==='submitted'){
+   const observed=rows.filter(x=>typeof x.titleCount==='number');
+   const duplicateGroups=key=>{
+    const map=new Map();
+    for(const x of observed){const value=x[key];if(!value)continue;const norm=String(value).normalize('NFC').replace(/\s+/g,' ').trim();if(!norm)continue;if(!map.has(norm))map.set(norm,[]);map.get(norm).push(x.url)}
+    return [...map.entries()].filter(([,v])=>v.length>1).map(([value,urls])=>({value,urls:urls.sort()}));
+   };
+   const groups={title:duplicateGroups('title'),description:duplicateGroups('description'),h1:duplicateGroups('h1'),exactContent:duplicateGroups('contentHash')};
+   const checks={
+    missingTitle:observed.filter(x=>!x.title).map(x=>x.url),
+    multipleTitle:observed.filter(x=>x.titleCount>1).map(x=>x.url),
+    missingH1:observed.filter(x=>!x.h1).map(x=>x.url),
+    multipleH1:observed.filter(x=>x.h1Count>1).map(x=>x.url),
+    contentScopeUnavailable:observed.filter(x=>x.contentScope==='unavailable').map(x=>x.url),
+    shortContentReview:observed.filter(x=>x.contentChars!==null&&x.contentChars<200).map(x=>x.url),
+    noInternalLinks:observed.filter(x=>x.internalLinkCount===0).map(x=>x.url)
+   };
+   summary.contentQuality={observed:observed.length,unconfirmed:rows.length-observed.length,checks:Object.fromEntries(Object.entries(checks).map(([k,v])=>[k,v.length])),duplicates:Object.fromEntries(Object.entries(groups).map(([k,v])=>[k,{groups:v.length,urls:v.reduce((n,g)=>n+g.urls.length,0)}])),scopeNote:'Static HTML heuristics only: exact duplicates and short text are editorial review signals, not proven indexing blocks. Internal link count does not validate targets.'};
+   fs.writeFileSync(path.join(outDir,name+'-content-quality.json'),JSON.stringify({summary:summary.contentQuality,checks,groups},null,2)+'\n');
+  }
   summary.officialIndexedCount=null;
   summary.technicalDisposition={passed:rows.filter(x=>x.status===200&&!x.noindex&&!x.problems.length).length,blockedOrNeedsReview:rows.filter(x=>x.status!==0&&(x.status!==200||x.noindex||x.problems.length)).length,requestUnknown:rows.filter(x=>x.status===0).length};
   // Distinguish deliberate route-directory noindex from sparse/other policies.
@@ -185,8 +223,8 @@ async function main(){
    errors:rows.filter(x=>x.problems.length>0).length
   };
   fs.writeFileSync(path.join(outDir,name+'.json'),JSON.stringify({summary,results:rows},null,2)+'\n');
-  const columns=['url','family','policy','status','requestAttempts','descriptionLength','description','jsonldBlocks','jsonldTypes','noindex','canonical','problems','warnings'];
-  const records=[columns.join(','),...rows.map(row=>[row.url,row.family,row.policy,row.status,row.requestAttempts||1,row.descriptionLength,row.description,row.jsonldBlocks,(row.jsonldTypes||[]).join(';'),row.noindex,row.canonical,(row.problems||[]).join(';'),(row.warnings||[]).join(';')].map(csv).join(','))];
+  const columns=['url','family','policy','status','requestAttempts','descriptionLength','description','jsonldBlocks','jsonldTypes','noindex','canonical','problems','warnings',...(SCOPE==='submitted'?['title','titleCount','h1','h1Count','contentScope','contentChars','contentHash','internalLinkCount']:[])];
+  const records=[columns.join(','),...rows.map(row=>[row.url,row.family,row.policy,row.status,row.requestAttempts||1,row.descriptionLength,row.description,row.jsonldBlocks,(row.jsonldTypes||[]).join(';'),row.noindex,row.canonical,(row.problems||[]).join(';'),(row.warnings||[]).join(';'),...(SCOPE==='submitted'?[row.title??'확인 불가',row.titleCount??'확인 불가',row.h1??'확인 불가',row.h1Count??'확인 불가',row.contentScope??'확인 불가',row.contentChars??'확인 불가',row.contentHash??'확인 불가',row.internalLinkCount??'확인 불가']:[])].map(csv).join(','))];
   fs.writeFileSync(path.join(outDir,name+'.csv'),records.join('\n')+'\n');
   fs.writeFileSync(path.join(outDir,name+'-summary.md'),[
    '# '+(SCOPE==='submitted'?'사이트맵 제출 URL 기술적 색인 적합성':'사이트맵 밖 동적 URL 점검')+' ('+SHARD+'/'+SHARDS+')','',
