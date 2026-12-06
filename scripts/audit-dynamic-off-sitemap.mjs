@@ -18,6 +18,8 @@ const LIVE_DELAY_MS=Number(process.env.DYNAMIC_LIVE_DELAY_MS||900);
 if(!Number.isSafeInteger(LIVE_DELAY_MS)||LIVE_DELAY_MS<650||LIVE_DELAY_MS>30000)throw Error('DYNAMIC_LIVE_DELAY_MS must be 650..30000 ms for production safety');
 const REQUIRE_JSONLD=process.env.DYNAMIC_REQUIRE_JSONLD==='1';
 const MODE=process.env.DYNAMIC_MODE||'audit';
+const SCOPE=process.env.DYNAMIC_SCOPE||'outside';
+if(!['outside','submitted'].includes(SCOPE))throw Error('DYNAMIC_SCOPE must be outside or submitted');
 if(!Number.isInteger(SHARDS)||SHARDS<1||SHARDS>24||!Number.isInteger(SHARD)||SHARD<0||SHARD>=SHARDS)throw Error('Invalid shard count/index');
 const outDir=process.env.DYNAMIC_OUTPUT_DIR||process.cwd();
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
@@ -70,7 +72,7 @@ function classify(item,response){
  const description=decode(desc[0]||''),length=[...description].length;
  if(status!==200)problems.push('http_'+status);
  else if(!/text\/html/i.test(headers.get('content-type')||''))problems.push('non_html');
- if(!desc.length)problems.push('missing_description');
+ if(!desc.length||(SCOPE==='submitted'&&!description.trim()))problems.push('missing_description');
  if(desc.length>1)problems.push('duplicate_description');
  if(length>80)problems.push('description_over_80');
  if(og.length&&[...decode(og[0])].length>80)warnings.push('og_description_over_80');
@@ -86,7 +88,8 @@ function classify(item,response){
  if(item.policy==='intentional-noindex'){
   if(!noindex)problems.push('route_directory_expected_noindex');
  }else if(noindex){
-  if(item.policy==='possibly-intentional-noindex')warnings.push('noindex_on_sparse_locality_check_intent');
+  if(item.policy==='submitted-indexable')problems.push('submitted_noindex');
+  else if(item.policy==='possibly-intentional-noindex')warnings.push('noindex_on_sparse_locality_check_intent');
   else warnings.push('noindex_outside_sitemap_check_intent');
  }
  const jsonld=[...body.matchAll(/<script\b(?=[^>]*\btype\s*=\s*["']application\/ld\+json["'])[^>]*>([\s\S]*?)<\/script>/gi)];
@@ -131,7 +134,10 @@ async function main(){
  if(site.errors.length){console.error(site.errors.slice(0,20));process.exitCode=1;}
  const missing=registry.items.filter(x=>!site.urls.has(x.url));
  const familyCounts=Object.fromEntries([...new Set(missing.map(x=>x.family))].map(f=>[f,missing.filter(x=>x.family===f).length]));
- const summary={at:new Date().toISOString(),source:'local dynamic route data + code route templates',
+ const registered=new Map(registry.items.map(x=>[x.url,x]));
+ const submitted=[...site.urls].sort().map(url=>({url,family:registered.get(url)?.family||'submitted-other',policy:'submitted-indexable'}));
+ const population=SCOPE==='submitted'?submitted:missing;
+ const summary={auditScope:SCOPE,officialNaverIndexStatus:'unknown; Search Advisor URL-level evidence required',at:new Date().toISOString(),source:'local dynamic route data + code route templates',
   siteMapUrls:site.urls.size, sitemapFiles:site.files,sitemapErrors:site.errors,
   regions:registry.stats.regionCount,registryCount:registry.items.length,
   outsideSitemap:missing.length,outsideFamilies:familyCounts,
@@ -141,12 +147,14 @@ async function main(){
   sampleMode:SAMPLE_MODE||'none',requireJsonLd:REQUIRE_JSONLD,
   shard:SHARD,shards:SHARDS,complete:false,checked:0,issueCounts:{},uninspected:0};
  fs.mkdirSync(outDir,{recursive:true});
- const name='dynamic-off-sitemap-'+String(SHARD).padStart(2,'0');
+ const name=(SCOPE==='submitted'?'submitted-sitemap':'dynamic-off-sitemap')+'-'+String(SHARD).padStart(2,'0');
  const report=(rows)=>{
   summary.checked=rows.length;
   const counts={};
   for(const row of rows)for(const issue of [...row.problems,...row.warnings])counts[issue]=(counts[issue]||0)+1;
   summary.issueCounts=counts;
+  summary.officialIndexedCount=null;
+  summary.technicalDisposition={passed:rows.filter(x=>x.status===200&&!x.noindex&&!x.problems.length).length,blockedOrNeedsReview:rows.filter(x=>x.status!==0&&(x.status!==200||x.noindex||x.problems.length)).length,requestUnknown:rows.filter(x=>x.status===0).length};
   // Distinguish deliberate route-directory noindex from sparse/other policies.
   // Aggregate by source family and policy rather than treating all noindex as errors.
   const groups=new Map();
@@ -181,7 +189,9 @@ async function main(){
   const records=[columns.join(','),...rows.map(row=>[row.url,row.family,row.policy,row.status,row.requestAttempts||1,row.descriptionLength,row.description,row.jsonldBlocks,(row.jsonldTypes||[]).join(';'),row.noindex,row.canonical,(row.problems||[]).join(';'),(row.warnings||[]).join(';')].map(csv).join(','))];
   fs.writeFileSync(path.join(outDir,name+'.csv'),records.join('\n')+'\n');
   fs.writeFileSync(path.join(outDir,name+'-summary.md'),[
-   '# 사이트맵 밖 동적 URL 점검 ('+SHARD+'/'+SHARDS+')','',
+   '# '+(SCOPE==='submitted'?'사이트맵 제출 URL 기술적 색인 적합성':'사이트맵 밖 동적 URL 점검')+' ('+SHARD+'/'+SHARDS+')','',
+   '- 공식 네이버 개별 색인 상태: 미확인 (기술검사와 별개)',
+   '- 기술검사 통과: '+summary.technicalDisposition.passed+', 차단 또는 검토: '+summary.technicalDisposition.blockedOrNeedsReview+', 요청 상태 미확인: '+summary.technicalDisposition.requestUnknown,
    '- 전체 지역 원본 수: '+summary.regions,
    '- 사이트맵 발견 URL: '+summary.siteMapUrls,
    '- 동적 후보 URL: '+summary.registryCount,
@@ -201,10 +211,10 @@ async function main(){
   ].join('\n')+'\n');
  };
  // Also preserve the entire inventory so an absent result is never reported as clean.
- const inventoryPath=path.join(outDir,'dynamic-outside-inventory-'+SHARD+'.csv');
- const allRows=['url,family,policy,in_sitemap',...registry.items.filter((x,i)=>i%SHARDS===SHARD).map(x=>[x.url,x.family,x.policy,site.urls.has(x.url)].map(csv).join(','))];
+ const inventoryPath=path.join(outDir,(SCOPE==='submitted'?'submitted-sitemap-inventory-':'dynamic-outside-inventory-')+SHARD+'.csv');
+ const allRows=['url,family,policy,in_sitemap',...(SCOPE==='submitted'?submitted:registry.items).filter((x,i)=>i%SHARDS===SHARD).map(x=>[x.url,x.family,x.policy,site.urls.has(x.url)].map(csv).join(','))];
  fs.writeFileSync(inventoryPath,allRows.join('\n')+'\n');
- const assigned=missing.filter((x,i)=>i%SHARDS===SHARD),queue=LIMIT?(SAMPLE_MODE==='balanced'?balancedSample(assigned,LIMIT):assigned.slice(0,LIMIT)):assigned;
+ const assigned=population.filter((x,i)=>i%SHARDS===SHARD),queue=LIMIT?(SAMPLE_MODE==='balanced'?balancedSample(assigned,LIMIT):assigned.slice(0,LIMIT)):assigned;
  summary.assigned=assigned.length;summary.toCheck=queue.length;summary.uninspected=assigned.length-queue.length;
  if(MODE==='inventory'){
   summary.complete=false;report([]);console.log(JSON.stringify(summary));return;
@@ -221,7 +231,7 @@ async function main(){
   }
  }
  await Promise.all(Array.from({length:Math.max(1,Math.min(workers,4))},worker));
- summary.complete=queue.length===assigned.length&&rows.length===assigned.length&&site.errors.length===0;
+ summary.complete=queue.length===assigned.length&&rows.length===assigned.length&&site.errors.length===0&&(SCOPE!=='submitted'||submitted.length>0);
  report(rows);
  console.log(JSON.stringify({complete:summary.complete,checked:summary.checked,assigned:summary.assigned,outsideSitemap:summary.outsideSitemap,issueCounts:summary.issueCounts,explicitAudit:summary.explicitAudit,indexPolicyByFamily:summary.indexPolicyByFamily},null,2));
  if((!summary.complete&&SAMPLE_MODE!=='balanced')||rows.some(r=>r.problems.length)||site.errors.length)process.exitCode=1;
