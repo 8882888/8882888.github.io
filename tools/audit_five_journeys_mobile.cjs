@@ -32,6 +32,31 @@ async function main(){
     console.log('HOME_FARE_DISCOVERY_PASS',width,href);
    }
 
+   // Start from the route directory and exercise five actual destination links.
+   // Use the existing route inventory rather than guessing regional slugs.
+   for(const destination of ['seoul','incheon','daejeon','daegu','busan']){
+    const hub=await page.goto(base+'/fare/routes/',{waitUntil:'domcontentloaded',timeout:45000});
+    assert.equal(hub?.status(),200);
+    const link=page.locator('a[href^="/fare/route/"][href$="/'+destination+'/"]').first();
+    assert(await link.count(),'Missing fare route link '+destination);
+    const href=await link.getAttribute('href');
+    assert(href&&href.startsWith('/fare/route/'));
+    const [response]=await Promise.all([page.waitForResponse(r=>r.request().isNavigationRequest()&&r.frame()===page.mainFrame()&&new URL(r.url()).pathname===href),link.tap()]);
+    assert.equal(response.status(),200);
+    await page.waitForURL(u=>u.pathname===href);
+    const call=page.locator('#fare-route-primary-call');
+    assert.equal(await call.count(),1);
+    assert.equal(await call.getAttribute('href'),'tel:18114294');
+    assert(await call.isVisible());
+    const b=await call.boundingBox();
+    assert(b&&b.y>=0&&b.y+b.height<=844&&b.height>=64&&b.width>=110,'Fare route call must fit first screen '+width+' '+href);
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth)<=10,'Fare route overflow '+href);
+    await call.evaluate(a=>a.addEventListener('click',e=>{e.preventDefault();a.dataset.auditTap='yes'},{capture:true,once:true}));
+    await call.tap();
+    assert.equal(await call.getAttribute('data-audit-tap'),'yes');
+    console.log('FARE_ROUTE_TOP_CALL_PASS',width,href);
+   }
+
    for(const [route,selector] of [
     ['/reviews/history/?kind=taksong&from=%EB%B6%80%EC%82%B0&minFare=10000','#history-advanced-filters-20261105'],
     ['/fare/?service=taksong&from=%EB%B6%80%EC%82%B0&to=%EB%8C%80%EA%B5%AC','#fare-consult-after-result-20261105'],
