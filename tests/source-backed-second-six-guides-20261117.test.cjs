@@ -44,15 +44,33 @@ test('second curated set matches exact original archives without fabricated clai
 });
 test('six EXISTING canonical pages put dated original customer preparation before generic guidance',async()=>{
  const PORT=39882,host='http://127.0.0.1:'+PORT;
- const child=spawn(process.execPath,['server.js'],{cwd:root,env:{...process.env,PORT:String(PORT),PUBLIC_HOST:'jeongukdaeri.kr'},stdio:'ignore'});
+ const child=spawn(process.execPath,['server.js'],{cwd:root,env:{...process.env,PORT:String(PORT),PUBLIC_HOST:'jeongukdaeri.kr'},stdio:['ignore','ignore','pipe']});
+ let stderr='';child.stderr.on('data',chunk=>{stderr=(stderr+chunk.toString()).slice(-12000)});
  try{
   let ready=false;
   for(let i=0;i<110;i++){
-   if(child.exitCode!==null)throw Error('server crashed '+child.exitCode);
+   if(child.exitCode!==null)throw Error('server crashed '+child.exitCode+'\n'+stderr);
    try{if((await fetch(host+'/health',{signal:AbortSignal.timeout(1100)})).ok){ready=true;break}}catch{}
    await new Promise(resolve=>setTimeout(resolve,200));
   }
   assert(ready,'source server ready');
+  const fareDirectory=await fetch(host+'/fare/routes/',{signal:AbortSignal.timeout(24000)});
+  assert.equal(fareDirectory.status,200);
+  const fareHtml=await fareDirectory.text();
+  const discovery=fareHtml.match(/<section id="fare-route-completed-discovery">([\s\S]*?)<\/section>/);
+  assert(discovery,'Completed fare route discovery exists in server HTML');
+  const linkPattern=/<a href="(\/fare\/route\/[^"]+)">/g;
+  const selected=[...discovery[1].matchAll(linkPattern)].map(m=>m[1]);
+  const all=[...fareHtml.replace(discovery[0],'').matchAll(linkPattern)].map(m=>m[1]);
+  assert.equal(new Set(all).size,1000,'All existing route paths preserved');
+  assert(selected.length>0&&selected.length<=1000);
+  assert.equal(new Set(selected).size,selected.length);
+  assert(selected.every(p=>all.includes(p)),'No invented route paths');
+  assert(discovery[1].includes('기존 '+selected.length+'개 구간'));
+  assert(discovery[1].includes('대표 역·시청 도착을 뜻하지 않으며'));
+  assert(discovery[1].includes('당시 기록요금과 현재 예상요금은 다릅니다'));
+  console.log('FARE_DISCOVERY_COVERAGE '+JSON.stringify({total:new Set(all).size,selected:selected.length}));
+
   for(const item of sources){
    const keyword=kw[item.region];
    const lookup=await fetch(host+'/?q='+encodeURIComponent(keyword),{redirect:'manual',signal:AbortSignal.timeout(12000)});
