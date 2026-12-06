@@ -1,0 +1,161 @@
+{
+  "sourceStart": "2026-12-05",
+  "sourceEnd": "2026-12-06",
+  "input": 28,
+  "completed": 17,
+  "excludedNonCompleted": 11,
+  "duplicatePublicSummary": 3,
+  "eligible": 14,
+  "eligibleDaeri": 12,
+  "eligibleTaksong": 2,
+  "yearAssumption": "2026 from upload date; source month/day only",
+  "method": "Only completed rows; departure marked 탁 and destination marked 톨포 classified as transport with toll included. Four identical public summaries consolidated to one. Source administrative region labels normalized to existing legal-region inventory; 검단동 generalized to 검단구, no specific legal dong inferred. No names, contact numbers, IDs, exact addresses, times or notes. Distances and historical fares are source records.",
+  "records": [
+    {
+      "date": "2026-12-06",
+      "service": "daeri",
+      "departure": "서울특별시 마포구 창전동",
+      "destination": "경기도 광주시 초월읍",
+      "fare": "70,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 46.8
+    },
+    {
+      "date": "2026-12-06",
+      "service": "daeri",
+      "departure": "전라남도 목포시 상동",
+      "destination": "전라남도 목포시 달동",
+      "fare": "30,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 12.6
+    },
+    {
+      "date": "2026-12-06",
+      "service": "daeri",
+      "departure": "울산광역시 남구 달동",
+      "destination": "울산광역시 동구 전하동",
+      "fare": "25,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 10.9
+    },
+    {
+      "date": "2026-12-05",
+      "service": "daeri",
+      "departure": "경기도 평택시 고덕동",
+      "destination": "경기도 평택시 지산동",
+      "fare": "20,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 4.7
+    },
+    {
+      "date": "2026-12-05",
+      "service": "daeri",
+      "departure": "경기도 화성시 만세구 남양읍",
+      "destination": "경기도 화성시 만세구 향남읍",
+      "fare": "30,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 13.9
+    },
+    {
+      "date": "2026-12-05",
+      "service": "daeri",
+      "departure": "인천광역시 강화군 내가면",
+      "destination": "인천광역시 검단구",
+      "fare": "80,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 43.8
+    },
+    {
+      "date": "2026-12-05",
+      "service": "daeri",
+      "departure": "인천광역시 강화군 내가면",
+      "destination": "서울특별시 양천구 목동",
+      "fare": "90,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 60.7
+    },
+    {
+      "date": "2026-12-05",
+      "service": "daeri",
+      "departure": "경기도 용인시 처인구 포곡읍",
+      "destination": "경기도 광주시 곤지암읍",
+      "fare": "35,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 21.8
+    },
+    {
+      "date": "2026-12-05",
+      "service": "daeri",
+      "departure": "경기도 안산시 단원구 선부동",
+      "destination": "경기도 시흥시 거모동",
+      "fare": "25,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 5.3
+    },
+    {
+      "date": "2026-12-05",
+      "service": "daeri",
+      "departure": "광주광역시 광산구 수완동",
+      "destination": "전라남도 나주시 대호동",
+      "fare": "35,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 22.2
+    },
+    {
+      "date": "2026-12-05",
+      "service": "daeri",
+      "departure": "경기도 하남시 풍산동",
+      "destination": "경기도 이천시 창전동",
+      "fare": "50,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 55.8
+    },
+    {
+      "date": "2026-12-05",
+      "service": "daeri",
+      "departure": "서울특별시 마포구 서교동",
+      "destination": "경기도 평택시 안중읍",
+      "fare": "70,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 73.9
+    },
+    {
+      "date": "2026-12-05",
+      "service": "taksong",
+      "departure": "부산광역시 기장군 기장읍",
+      "destination": "전라남도 목포시 달동",
+      "fare": "250,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 312.2,
+      "conditions": [
+        "통행료 포함"
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "service": "taksong",
+      "departure": "전북특별자치도 완주군 삼례읍",
+      "destination": "충청남도 보령시 동대동",
+      "fare": "100,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 91,
+      "conditions": [
+        "통행료 포함"
+      ]
+    }
+  ]
+}
