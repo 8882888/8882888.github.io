@@ -70,6 +70,35 @@ test('six EXISTING canonical pages put dated original customer preparation befor
   assert(discovery[1].includes('대표 역·시청 도착을 뜻하지 않으며'));
   assert(discovery[1].includes('당시 기록요금과 현재 예상요금은 다릅니다'));
   console.log('FARE_DISCOVERY_COVERAGE '+JSON.stringify({total:new Set(all).size,selected:selected.length}));
+  // Technical eligibility is necessary but not sufficient for sitemap admission.
+  // Local HTTP only; do not infer real search engine indexing.
+  const eligibility={checked:0,passed:0,issues:[]};
+  for(const route of selected){
+   try{
+    const response=await fetch(host+route,{redirect:'manual',signal:AbortSignal.timeout(24000)});
+    const html=await response.text(),head=html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1]||'';
+    const problems=[];
+    if(response.status!==200)problems.push('HTTP '+response.status);
+    if(!/text\/html/i.test(response.headers.get('content-type')||''))problems.push('non-html');
+    const canonical=[...head.matchAll(/<link\s+rel="canonical"\s+href="([^"]+)"/gi)].map(m=>m[1]);
+    if(canonical.length!==1||canonical[0]!=='https://jeongukdaeri.kr'+route)problems.push('canonical');
+    const desc=[...head.matchAll(/<meta\s+name="description"\s+content="([^"]*)"/gi)].map(m=>m[1]);
+    if(desc.length!==1||!desc[0]||[...desc[0]].length>80)problems.push('description');
+    if(/noindex/i.test(response.headers.get('x-robots-tag')||'')||/<meta\b[^>]*name="(?:robots|yeti)"[^>]*content="[^"]*noindex/i.test(head))problems.push('noindex');
+    const blocks=[...html.matchAll(/<script\b[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi)];
+    if(!blocks.length)problems.push('missing JSON-LD');
+    for(const b of blocks){try{JSON.parse(b[1])}catch{problems.push('invalid JSON-LD')}}
+    const evidence=html.match(/<section><h2>관련 실제 운행기록<\/h2>([\s\S]*?)<\/section>/);
+    if(!evidence||!/<a href="\/reviews\/(?:verified\/)?[a-f0-9]{16}\/"/.test(evidence[1])||!evidence[1].includes('당시 기록요금'))problems.push('missing actual evidence');
+    if(!html.includes('id="fare-route-primary-call"')||!html.includes('href="tel:18114294"'))problems.push('call link');
+    if(problems.length)eligibility.issues.push({route,problems});else eligibility.passed++;
+   }catch(e){eligibility.issues.push({route,problems:[String(e).slice(0,150)]})}
+   eligibility.checked++;
+  }
+  console.log('FARE_EVIDENCE_ELIGIBILITY '+JSON.stringify(eligibility));
+  assert.equal(eligibility.checked,selected.length);
+  assert.equal(eligibility.issues.length,0,'Candidate technical eligibility: '+JSON.stringify(eligibility.issues));
+
 
   for(const item of sources){
    const keyword=kw[item.region];
