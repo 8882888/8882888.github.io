@@ -172,7 +172,8 @@ test('Fare route evidence uses exact directional administrative hierarchy and la
   const actual=merged.routeEvidence(region,station);
   const expected=records.filter(x=>within(x.departure,region)&&within(x.destination,city)).sort((a,b)=>b.date.localeCompare(a.date)||identifier(a).localeCompare(identifier(b))).slice(0,8);
   assert.deepEqual(actual.map(x=>[x.from,x.to,x.date,x.service,x.fare]),expected.map(x=>[x.departure,x.destination,x.date,x.service,x.fare]),region+' '+station);
-  for(const x of actual){assert.match(x.url,/^\/reviews\/(?:verified\/)?[a-f0-9]{16}\/$/);assert.deepEqual(Object.keys(x).sort(),['date','fare','from','service','to','url']);}
+  for(const x of actual){assert.match(x.url,/^\/reviews\/(?:verified\/)?[a-f0-9]{16}\/$/);assert.deepEqual(Object.keys(x).sort(),['date','distance','fare','from','service','to','toll','url']);}
+  assert.deepEqual(actual.map(x=>[x.distance,x.toll]),expected.map(x=>[typeof x.recordedDistanceKm==='number'&&Number.isFinite(x.recordedDistanceKm)&&x.recordedDistanceKm>=0&&x.recordedDistanceKm<=10000?x.recordedDistanceKm:null,x.service==='taksong'&&Array.isArray(x.conditions)&&x.conditions.includes('통행료 포함')]),region+' '+station+' recorded facts');
   checked++;if(actual.length)matched++;
  }
  assert.ok(checked>=1000);assert.ok(matched>0);
