@@ -147,6 +147,20 @@ async function main(){
   const counts={};
   for(const row of rows)for(const issue of [...row.problems,...row.warnings])counts[issue]=(counts[issue]||0)+1;
   summary.issueCounts=counts;
+  // Distinguish deliberate route-directory noindex from sparse/other policies.
+  // Aggregate by source family and policy rather than treating all noindex as errors.
+  const groups=new Map();
+  for(const row of rows){
+   const key=row.family+'|'+row.policy;
+   if(!groups.has(key))groups.set(key,{family:row.family,policy:row.policy,checked:0,indexableResponse:0,noindex:0,errors:0,unknown:0});
+   const group=groups.get(key);
+   group.checked++;
+   if(row.problems.length){group.errors++;group.unknown++;continue;}
+   if(row.noindex)group.noindex++;
+   else group.indexableResponse++;
+  }
+  summary.indexPolicyByFamily=[...groups.values()].sort((a,b)=>(a.family+'|'+a.policy).localeCompare(b.family+'|'+b.policy));
+  summary.indexPolicyNote='HTTP response eligibility only; not official search engine indexing. Errors classified as unknown.';
   summary.explicitAudit={
    descriptionOver80:rows.filter(x=>x.problems.includes('description_over_80')).length,
    ogDescriptionOver80:rows.filter(x=>x.warnings.includes('og_description_over_80')).length,
@@ -209,7 +223,7 @@ async function main(){
  await Promise.all(Array.from({length:Math.max(1,Math.min(workers,4))},worker));
  summary.complete=queue.length===assigned.length&&rows.length===assigned.length&&site.errors.length===0;
  report(rows);
- console.log(JSON.stringify({complete:summary.complete,checked:summary.checked,assigned:summary.assigned,outsideSitemap:summary.outsideSitemap,issueCounts:summary.issueCounts},null,2));
+ console.log(JSON.stringify({complete:summary.complete,checked:summary.checked,assigned:summary.assigned,outsideSitemap:summary.outsideSitemap,issueCounts:summary.issueCounts,explicitAudit:summary.explicitAudit,indexPolicyByFamily:summary.indexPolicyByFamily},null,2));
  if((!summary.complete&&SAMPLE_MODE!=='balanced')||rows.some(r=>r.problems.length)||site.errors.length)process.exitCode=1;
 }
 main().catch(e=>{console.error(e);process.exitCode=1});
