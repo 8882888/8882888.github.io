@@ -91,6 +91,14 @@ test('six EXISTING canonical pages put dated original customer preparation befor
     const evidence=html.match(/<section><h2>관련 실제 운행기록<\/h2>([\s\S]*?)<\/section>/);
     if(!evidence||!/<a href="\/reviews\/(?:verified\/)?[a-f0-9]{16}\/"/.test(evidence[1])||!evidence[1].includes('당시 기록요금'))problems.push('missing actual evidence');
     if(!html.includes('id="fare-route-primary-call"')||!html.includes('href="tel:18114294"'))problems.push('call link');
+    const answer=html.match(/<section id="fare-route-record-summary">([\s\S]*?)<\/section>/);
+    if(!answer||!answer[1].includes('대리운전')||!answer[1].includes('자동차탁송')||!answer[1].includes('최신 공개 완료 기록 최대 8건')||!answer[1].includes('현재 예상요금이나 확정요금이 아닙니다'))problems.push('missing service-specific evidence answer');
+    if(answer&&evidence){
+     const detailFacts=[...evidence[1].matchAll(/당시 기록요금 ([\d,]+원)(?: · 기록거리 ([\d.]+km))?(?: · (통행료 포함 표기))?/g)].map(m=>m.slice(1).filter(Boolean).join('|'));
+     const summaryFacts=[...answer[1].matchAll(/당시 기록요금 ([\d,]+원)(?: · 기록거리 ([\d.]+km))?(?: · (통행료 포함 표기))?/g)].map(m=>m.slice(1).filter(Boolean).join('|'));
+     if(!summaryFacts.length||summaryFacts.some(f=>!detailFacts.includes(f)))problems.push('summary facts not grounded in visible records');
+    }
+
     if(problems.length)eligibility.issues.push({route,problems});else eligibility.passed++;
    }catch(e){eligibility.issues.push({route,problems:[String(e).slice(0,150)]})}
    eligibility.checked++;
