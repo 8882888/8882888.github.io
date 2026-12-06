@@ -1,0 +1,65 @@
+name: Submitted sitemap URL technical census
+on:
+  pull_request:
+    paths:
+      - 'scripts/audit-dynamic-off-sitemap.mjs'
+      - '.github/workflows/submitted-sitemap-census.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  submitted-census:
+    name: Full submitted URL census (local source)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Audit every submitted URL without production traffic
+        shell: bash
+        env:
+          DYNAMIC_SCOPE: submitted
+          DYNAMIC_MODE: audit
+          DYNAMIC_SHARDS: '1'
+          DYNAMIC_SHARD: '0'
+          DYNAMIC_LIMIT: '0'
+          DYNAMIC_CONCURRENCY: '4'
+          DYNAMIC_REQUIRE_JSONLD: '1'
+          DYNAMIC_OUTPUT_DIR: /tmp/submitted-sitemap-audit
+          AUDIT_TRANSPORT_ORIGIN: http://127.0.0.1:39879
+        run: |
+          set -euo pipefail
+          mkdir -p "$DYNAMIC_OUTPUT_DIR"
+          PORT=39879 PUBLIC_HOST=jeongukdaeri.kr node server.js >"$DYNAMIC_OUTPUT_DIR/server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS --max-time 2 http://127.0.0.1:39879/health >/dev/null; then break; fi
+            if ! kill -0 "$server" 2>/dev/null; then tail -40 "$DYNAMIC_OUTPUT_DIR/server.log"; exit 1; fi
+            sleep 1
+          done
+          curl -fsS --max-time 10 http://127.0.0.1:39879/health >/dev/null
+          node scripts/audit-dynamic-off-sitemap.mjs
+      - name: Reconcile complete census and report counts
+        if: always()
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const report='/tmp/submitted-sitemap-audit/submitted-sitemap-00.json';
+          if(!fs.existsSync(report))throw Error('No census report');
+          const {summary:s,results:r}=JSON.parse(fs.readFileSync(report,'utf8'));
+          const unique=new Set(r.map(x=>x.url));
+          const t=s.technicalDisposition;
+          console.log('SUBMITTED_SITEMAP_CENSUS '+JSON.stringify({complete:s.complete,submitted:s.siteMapUrls,checked:s.checked,unique:unique.size,technicalDisposition:t,officialIndexedCount:s.officialIndexedCount,issues:s.issueCounts}));
+          if(s.auditScope!=='submitted'||!s.complete||s.siteMapUrls===0||s.siteMapUrls!==s.checked||s.checked!==unique.size||s.checked!==t.passed+t.blockedOrNeedsReview+t.requestUnknown||s.officialIndexedCount!==null)throw Error('Census incomplete or inconsistent');
+          NODE
+      - name: Preserve URL-level results even if errors are found
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: submitted-sitemap-census
+          path: /tmp/submitted-sitemap-audit/submitted-sitemap-*
+          if-no-files-found: error
+          retention-days: 14
