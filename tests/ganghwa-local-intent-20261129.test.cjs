@@ -46,11 +46,25 @@ test('server uses existing canonical renderers and preserves archive evidence an
 
 test('Exact Ganghwa query variants resolve to one existing canonical HTML page with local title and real records',{timeout:60000},async()=>{
  const {spawn}=require('node:child_process');
- const host='http://127.0.0.1:39874',child=spawn(process.execPath,['server.js'],{env:{...process.env,PORT:'39874',PUBLIC_HOST:'jeongukdaeri.kr'},stdio:['ignore','pipe','pipe']});
- let output='';for(const stream of [child.stdout,child.stderr])stream.on('data',x=>{output=(output+String(x)).slice(-5000)});
+ // Let the OS allocate an unused port; wait for this child's actual listen event.
+ const child=spawn(process.execPath,['server.js'],{env:{...process.env,PORT:'0',PUBLIC_HOST:'jeongukdaeri.kr'},stdio:['ignore','pipe','pipe']});
+ let output='',stdout='',host='',spawnError;
+ child.on('error',error=>{spawnError=error});
+ child.stdout.on('data',x=>{
+  output=(output+String(x)).slice(-5000);
+  stdout=(stdout+String(x)).slice(-5000);
+  const match=stdout.match(/Dynamic website listening on ([1-9][0-9]*)/);
+  if(match)host='http://127.0.0.1:'+match[1];
+ });
+ child.stderr.on('data',x=>{output=(output+String(x)).slice(-5000)});
  try{
-  let ready=false;for(let i=0;i<120;i++){if(child.exitCode!==null)throw Error(output);try{if((await fetch(host+'/health',{signal:AbortSignal.timeout(1500)})).ok){ready=true;break}}catch{}await new Promise(r=>setTimeout(r,250));}
-  assert.ok(ready,output);
+  let ready=false;for(let i=0;i<120;i++){
+   if(spawnError)throw spawnError;
+   if(child.exitCode!==null||child.signalCode!==null)throw Error(output||'Ganghwa test server exited before health check');
+   if(host){try{if((await fetch(host+'/health',{signal:AbortSignal.timeout(1500)})).ok){ready=true;break}}catch{}}
+   await new Promise(r=>setTimeout(r,250));
+  }
+  assert.ok(ready,output||'Ganghwa test server did not announce a listening port');
   const p='/daeri/incheon/ganghwa-gun/';
   for(const q of ['강화대리운전','강화군대리운전','강화도대리운전']){
    const resp=await fetch(host+'/?q='+encodeURIComponent(q),{redirect:'manual',signal:AbortSignal.timeout(10000)});
