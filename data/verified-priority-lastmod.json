@@ -1,0 +1,85 @@
+{
+  "note": "Known substantive source modifications, not sitemap generation or crawler dates. Omit unknown dates; update only with verified content changes.",
+  "entries": {
+    "/": {
+      "date": "2026-12-07",
+      "sourcePr": 915
+    },
+    "/service/long-distance-daeri/": {
+      "date": "2026-12-07",
+      "sourcePr": 910
+    },
+    "/service/long-distance-taksong/": {
+      "date": "2026-12-07",
+      "sourcePr": 910
+    },
+    "/taksong/seoul/": {
+      "date": "2026-12-07",
+      "sourcePr": 913
+    },
+    "/taksong/busan/": {
+      "date": "2026-12-07",
+      "sourcePr": 913
+    },
+    "/taksong/daegu/": {
+      "date": "2026-12-07",
+      "sourcePr": 913
+    },
+    "/taksong/incheon/": {
+      "date": "2026-12-07",
+      "sourcePr": 913
+    },
+    "/taksong/gwangju/": {
+      "date": "2026-12-07",
+      "sourcePr": 913
+    },
+    "/taksong/daejeon/": {
+      "date": "2026-12-07",
+      "sourcePr": 913
+    },
+    "/taksong/ulsan/": {
+      "date": "2026-12-07",
+      "sourcePr": 913
+    },
+    "/taksong/sejong/": {
+      "date": "2026-12-07",
+      "sourcePr": 913
+    },
+    "/taksong/gyeonggi/": {
+      "date": "2026-12-07",
+      "sourcePr": 913
+    },
+    "/taksong/gangwon/": {
+      "date": "2026-12-07",
+      "sourcePr": 913
+    },
+    "/taksong/chungbuk/": {
+      "date": "2026-12-07",
+      "sourcePr": 913
+    },
+    "/taksong/chungnam/": {
+      "date": "2026-12-07",
+      "sourcePr": 913
+    },
+    "/taksong/jeonbuk/": {
+      "date": "2026-12-07",
+      "sourcePr": 913
+    },
+    "/taksong/jeonnam/": {
+      "date": "2026-12-07",
+      "sourcePr": 913
+    },
+    "/taksong/gyeongbuk/": {
+      "date": "2026-12-07",
+      "sourcePr": 913
+    },
+    "/taksong/gyeongnam/": {
+      "date": "2026-12-07",
+      "sourcePr": 913
+    },
+    "/taksong/jeju/": {
+      "date": "2026-12-07",
+      "sourcePr": 913
+    }
+  }
+}
