@@ -105,5 +105,24 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
  assert.ok(requests.some(r=>r.name==='site_quote_summary'),'Aggregated quote outcomes must be fetched without private route input');
  assert.equal(requests.filter(r=>r.name==='site_click_stats').length,0,
    '204 No Content from successful source logging must not double-count');
+ // Jeju has a distinct consultation line. Count it without recording digits.
+ loc.href='https://jeongukdaeri.kr/taksong/jeju/';
+ loc.pathname='/taksong/jeju/';
+ const clickPhone=(href)=>listeners.click({target:{closest:()=>({getAttribute:()=>href})}});
+ const events=()=>requests.filter(r=>r.name==='site_phone_event');
+ clickPhone('tel:1877-5245');await tick();await tick();
+ assert.equal(events().length,2);
+ assert.equal(events()[1].body.p_page,'/taksong/jeju/line-jeju');
+ assert.equal(events()[1].body.p_source,'네이버 경유(검색 여부 미확인)');
+ assert.ok(!JSON.stringify(events()).includes('18775245'),'Do not store phone number');
+ clickPhone('tel:01012345678');await tick();
+ assert.equal(events().length,2,'Unrelated number must not be tracked');
+ local.set('local:smart24_exclude_own_visits_v1','1');
+ clickPhone('tel:1877-5245');await tick();
+ assert.equal(events().length,2,'Owner taps must not count');
+ local.delete('local:smart24_exclude_own_visits_v1');
+ env.navigator.webdriver=true;clickPhone('tel:1877-5245');await tick();
+ assert.equal(events().length,2,'Automated taps must not count');
+ assert.equal(requests.filter(r=>r.name==='site_click_stats').length,0);
  console.log('PASS: referral preserved, click counter and expander work, old clicks explicit, no duplicate write');
 })().catch(error=>{console.error(error);process.exitCode=1});
