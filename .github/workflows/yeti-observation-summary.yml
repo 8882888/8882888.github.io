@@ -1,0 +1,32 @@
+name: Offline Yeti observation summary tests
+on:
+  pull_request:
+    paths:
+      - 'scripts/summarize-yeti-observations-20261207.cjs'
+      - 'data/sitemap-url-owners.json'
+      - '.github/workflows/yeti-observation-summary.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/summarize-yeti-observations-20261207.cjs'
+      - 'data/sitemap-url-owners.json'
+      - '.github/workflows/yeti-observation-summary.yml'
+permissions:
+  contents: read
+jobs:
+  offline-summary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check syntax and status-specific aggregation
+        run: |
+          node --check scripts/summarize-yeti-observations-20261207.cjs
+          node scripts/summarize-yeti-observations-20261207.cjs --self-test
+      - name: Verify empty export does not invent Naver metrics
+        run: |
+          node scripts/summarize-yeti-observations-20261207.cjs < /dev/null > /tmp/yeti-summary.json
+          node -e "const a=require('/tmp/yeti-summary.json'); if(a.officialIndexedCount!==null||a.officialCrawlCount!==null||a.firstObservedAt!==null||a.total.requests!==0) process.exit(1)"
