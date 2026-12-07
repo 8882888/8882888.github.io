@@ -107,6 +107,7 @@ function classify(item,response){
  }else if(noindex){
   if(item.policy==='submitted-indexable')problems.push('submitted_noindex');
   else if(item.policy==='possibly-intentional-noindex')warnings.push('noindex_on_sparse_locality_check_intent');
+  else if(item.policy==='representative-only')warnings.push('noindex_on_representative_route_check_intent');
   else warnings.push('noindex_outside_sitemap_check_intent');
  }
  const jsonld=[...body.matchAll(/<script\b(?=[^>]*\btype\s*=\s*["']application\/ld\+json["'])[^>]*>([\s\S]*?)<\/script>/gi)];
@@ -219,7 +220,8 @@ async function main(){
    unrecoveredRequestFailures:rows.filter(x=>x.problems.includes('request_failure')).length,
    noindexWithIntentionalPolicy:rows.filter(x=>x.policy==='intentional-noindex'&&x.noindex).length,
    noindexOnSparseLocality:rows.filter(x=>x.policy==='possibly-intentional-noindex'&&x.noindex).length,
-   noindexOther:rows.filter(x=>x.policy!=='intentional-noindex'&&x.policy!=='possibly-intentional-noindex'&&x.noindex).length,
+   noindexRepresentativeOnly:rows.filter(x=>x.policy==='representative-only'&&x.noindex).length,
+   noindexOther:rows.filter(x=>!['intentional-noindex','possibly-intentional-noindex','representative-only'].includes(x.policy)&&x.noindex).length,
    errors:rows.filter(x=>x.problems.length>0).length
   };
   fs.writeFileSync(path.join(outDir,name+'.json'),JSON.stringify({summary,results:rows},null,2)+'\n');
