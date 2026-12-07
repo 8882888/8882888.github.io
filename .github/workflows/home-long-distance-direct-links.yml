@@ -1,0 +1,18 @@
+name: Homepage long distance direct links
+on:
+  pull_request:
+    paths: ['index.html','tests/home-long-distance-direct-links-20261207.test.cjs','.github/workflows/home-long-distance-direct-links.yml']
+  push:
+    branches: [main]
+    paths: ['index.html','tests/home-long-distance-direct-links-20261207.test.cjs','.github/workflows/home-long-distance-direct-links.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/home-long-distance-direct-links-20261207.test.cjs
