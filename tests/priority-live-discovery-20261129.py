@@ -13,6 +13,19 @@ class DiscoveryTests(unittest.TestCase):
         self.assertEqual(d.normalized_followable_links(html, "/"), {"/daeri/", "/taksong/"})
         self.assertEqual(d.normalized_followable_links('<meta name="robots" content="noindex,nofollow">' + html, "/"), set())
 
+    def test_nakdong_canonical_discovery(self):
+        target = "/route-taksong/courses/nakdonggang/"
+        self.assertIn(target, d.DISCOVERY_PARENTS)
+        self.assertIn("/route-taksong/", d.DISCOVERY_PARENTS[target])
+        self.assertIn("/route-taksong/centers/", d.DISCOVERY_PARENTS[target])
+        self.assertIn("/special/national-cycling-tour/", d.DISCOVERY_PARENTS[target])
+        self.assertIn("/route-taksong/centers/", d.DISCOVERY_PARENTS)
+        self.assertIn("/special/national-cycling-tour/", d.DISCOVERY_PARENTS)
+        self.assertEqual(d.normalized_followable_links(
+            '<a href="' + target + '?from=center-27">query</a>', "/route-taksong/"), set())
+        self.assertEqual(d.normalized_followable_links(
+            '<a href="' + target + '#nakdong-andong">canonical section</a>', "/route-taksong/"), {target})
+
     def test_sitemap_counts(self):
         xml = '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://jeongukdaeri.kr/daeri/</loc></url></urlset>'
         self.assertEqual(d.sitemap_occurrences(xml, "/daeri/"), 1)
