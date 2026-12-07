@@ -1,0 +1,188 @@
+{
+  "schemaVersion": 1,
+  "sourceType": "owner_reported_naver_searchadvisor",
+  "source": "2026-12-07 사용자 제공 NAVER Search Advisor jeongukdaeri.kr 화면 텍스트",
+  "site": "https://jeongukdaeri.kr",
+  "reportedAt": "2026-12-07",
+  "updatedAt": "2026-12-06",
+  "window": "최근 30일",
+  "devices": "PC + Mobile",
+  "scope": "WEB_SEARCH_ONLY",
+  "siteMetrics": {
+    "clicksApprox": 150,
+    "impressionsApprox": 11000,
+    "displayedAverageCtrPercent": 1.4,
+    "clicksRawLabel": "1.5백",
+    "impressionsRawLabel": "1.1만",
+    "previousMonthComparisons": {
+      "clicksPercentShown": 93.5,
+      "impressionsPercentShown": 436.6,
+      "averageCtrChangeAsDisplayed": "-2.4%"
+    }
+  },
+  "diagnosis": {
+    "updatedAt": "2026-12-05",
+    "window": "최근 90일",
+    "indexed": 14,
+    "collectionLimited": 0,
+    "excluded": 0,
+    "seoIssues": 0,
+    "source": "사이트 진단 > 진단 현황 > 색인된 페이지",
+    "indexedUrls": null
+  },
+  "crawl": {
+    "updatedAt": "2026-12-07",
+    "completed": null,
+    "limited": null,
+    "downloadSize": null,
+    "downloadTime": null,
+    "note": "그래프 canvas만 제공, 수치 확인 불가"
+  },
+  "topQueries": [
+    {
+      "query": "설악산탁송",
+      "clicks": 11,
+      "impressions": 43,
+      "ctrPercent": 25.6
+    },
+    {
+      "query": "자동차 탁송 비용 조회",
+      "clicks": 4,
+      "impressions": 156,
+      "ctrPercent": 2.6
+    },
+    {
+      "query": "강원랜드대리운전",
+      "clicks": 4,
+      "impressions": 7,
+      "ctrPercent": 57.1
+    },
+    {
+      "query": "섬진강자전거길종주탁송",
+      "clicks": 3,
+      "impressions": 6,
+      "ctrPercent": 50
+    },
+    {
+      "query": "낙동강 자전거길종주탁송",
+      "clicks": 3,
+      "impressions": 5,
+      "ctrPercent": 60
+    },
+    {
+      "query": "차량 탁송 비용 조회",
+      "clicks": 2,
+      "impressions": 96,
+      "ctrPercent": 2.1
+    },
+    {
+      "query": "백두대간 자전거 종주방법",
+      "clicks": 2,
+      "impressions": 35,
+      "ctrPercent": 5.7
+    },
+    {
+      "query": "영산강길종주탁송",
+      "clicks": 2,
+      "impressions": 9,
+      "ctrPercent": 22.2
+    },
+    {
+      "query": "백담사탁송",
+      "clicks": 2,
+      "impressions": 8,
+      "ctrPercent": 25
+    },
+    {
+      "query": "24시탁송대리요금",
+      "clicks": 2,
+      "impressions": 4,
+      "ctrPercent": 50
+    }
+  ],
+  "topDocuments": [
+    {
+      "path": "/daeri/",
+      "clicks": 34,
+      "impressions": 1734,
+      "ctrPercent": 2
+    },
+    {
+      "path": "/taksong/",
+      "clicks": 27,
+      "impressions": 1022,
+      "ctrPercent": 2.6
+    },
+    {
+      "path": "/",
+      "clicks": 22,
+      "impressions": 1368,
+      "ctrPercent": 1.6
+    },
+    {
+      "path": "/route-taksong/",
+      "clicks": 22,
+      "impressions": 1137,
+      "ctrPercent": 1.9
+    },
+    {
+      "path": "/service/taksong/",
+      "clicks": 17,
+      "impressions": 1081,
+      "ctrPercent": 1.6
+    },
+    {
+      "path": "/daeri/gangwon/gangreung-si/",
+      "clicks": 8,
+      "impressions": 2503,
+      "ctrPercent": 0.3
+    },
+    {
+      "path": "/service/long-distance-taksong/",
+      "clicks": 6,
+      "impressions": 261,
+      "ctrPercent": 2.3
+    },
+    {
+      "path": "/service/long-distance-daeri/",
+      "clicks": 5,
+      "impressions": 496,
+      "ctrPercent": 1
+    },
+    {
+      "path": "/taksong/gangwon/gangreung-si/",
+      "clicks": 4,
+      "impressions": 794,
+      "ctrPercent": 0.5
+    },
+    {
+      "path": "/service/corporate/",
+      "clicks": 3,
+      "impressions": 466,
+      "ctrPercent": 0.6
+    }
+  ],
+  "limitations": [
+    "사용자 제공 공식 화면 텍스트, 직접 로그인 검증 아님",
+    "성과·색인·수집 업데이트 날짜 상이",
+    "수집 그래프 수치 미제공",
+    "TOP 30 첫 10행만 전달; 검색어별 URL과 검색 순위 미확인",
+    "30일 롤링 기간 중복; 개선 인과 효과 단정 금지",
+    "총합 근사치와 공식 표시 CTR 보존; 합산으로 전체 실적 재계산 금지",
+    "색인 14개는 공식 리포트 수치이며 개별 URL 확인 불가"
+  ],
+  "priorityReview": {
+    "paths": [
+      "/daeri/gangwon/gangreung-si/",
+      "/taksong/gangwon/gangreung-si/",
+      "/daeri/",
+      "/route-taksong/",
+      "/service/corporate/"
+    ],
+    "firstPathReason": "강릉 대리운전 2503 노출 8 클릭 0.3% CTR, 강릉 탁송 794 노출 4 클릭 0.5%; 두 페이지 최신 제목·검색어 적합성·재수집 확인 우선",
+    "preserveHighPerformingMountainRoutes": true,
+    "changePolicy": "검색어별 URL 미확인 상태에서 제목 반복 변경 금지. 실제 Yeti 수집 및 배포 확인, 검색 유입과 전화 문의 구분. 낙동강 3/5/60%는 직전 보고와 동일한 소표본.",
+    "historicalSnapshot": "data/naver-search-advisor-baseline-20261204.json",
+    "technicalCrawlabilityIsNotOfficialIndexing": true
+  }
+}
