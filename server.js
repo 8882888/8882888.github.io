@@ -3360,7 +3360,8 @@ function overnightDiscovery(html,route){
  if(html.includes('id="overnight-service-discovery-20261129"'))return html;
  const region=m?overnightProvinceNames[m[2]]:'전국';
  const lead=m&&m[1]==='taksong'?'새벽 차량 인수·인계는 주차장 출입과 차키 전달 권한, 도착지 수령 시간을 확인합니다.':'새벽 장거리 이동은 실제 탑승 위치와 목적지, 기사 접근 및 복귀 교통편을 확인합니다.';
- const section='<section id="overnight-service-discovery-20261129"><h2>'+esc(region)+' 새벽·심야 장거리 이동 예약</h2><p>'+lead+' 상담 접수와 기사 배정은 다르며 즉시 배차를 보장하지 않습니다.</p><p><a href="/daeri/">24시간대리운전·24시대리 안내</a> · <a href="/service/long-distance-daeri/">새벽 장거리대리운전</a> · <a href="/special/24-hour-service/">24시탁송·새벽 차량탁송</a></p></section>';
+ const longTaksong='<a href="/service/long-distance-taksong/">'+esc(region)+' 출발 장거리자동차탁송 비용·예약 안내</a>';
+ const section='<section id="overnight-service-discovery-20261129"><h2>'+esc(region)+' 새벽·심야 장거리 이동 예약</h2><p>'+lead+' 상담 접수와 기사 배정은 다르며 즉시 배차를 보장하지 않습니다.</p><p>'+(m&&m[1]==='taksong'?longTaksong+' · ':'')+'<a href="/daeri/">24시간대리운전·24시대리 안내</a> · <a href="/service/long-distance-daeri/">새벽 장거리대리운전</a> · <a href="/special/24-hour-service/">24시탁송·새벽 차량탁송</a>'+(route==='/'?' · '+longTaksong:'')+'</p></section>';
  return html.includes('</main>')?html.replace('</main>',section+'</main>'):html.replace('</body>',section+'</body>');
 }
 let homepageGzip;
