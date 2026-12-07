@@ -3959,8 +3959,9 @@ if(/^\/region\/gangneung-taksong(?:\/index\.html|\/)?$/.test(pathname)){
  res.writeHead(301,{location:'/taksong/gangwon/gangreung-si/'+u.search});return res.end();
 }
 // Redirect legacy Gangneung spelling to the existing canonical regional pages.
-if(/^\/(?:taksong|daeri)\/gangwon\/gangneung-si\/?$/.test(pathname)){
- res.writeHead(301,{location:pathname.replace('gangneung-si','gangreung-si').replace(/\/?$/,'/')+u.search});return res.end();
+const gangneungLegacyAlias=pathname.match(/^\/(taksong|daeri)\/gangwon\/gangneung-si(?:\/index\.html|\/)?$/);
+if(gangneungLegacyAlias){
+ res.writeHead(301,{location:'/'+gangneungLegacyAlias[1]+'/gangwon/gangreung-si/'+u.search});return res.end();
 }
 // Consolidate default-document URLs without changing query parameters.
 // Redirect these public aliases to the same URLs listed in the sitemaps.
