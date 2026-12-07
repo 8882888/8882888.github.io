@@ -1,10 +1,10 @@
 name: Long distance mobile booking journey
 on:
   pull_request:
-    paths: ['service/long-distance-*/index.html','tools/audit_long_distance_mobile.cjs','.github/workflows/long-distance-mobile-journey.yml']
+    paths: ['service/long-distance-*/index.html','lib/keyword-card-expansion.js','tools/audit_long_distance_mobile.cjs','.github/workflows/long-distance-mobile-journey.yml']
   push:
     branches: [main]
-    paths: ['service/long-distance-*/index.html','tools/audit_long_distance_mobile.cjs','.github/workflows/long-distance-mobile-journey.yml']
+    paths: ['service/long-distance-*/index.html','lib/keyword-card-expansion.js','tools/audit_long_distance_mobile.cjs','.github/workflows/long-distance-mobile-journey.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -33,9 +33,9 @@ jobs:
         run: |
           set -euo pipefail
           ready=0
-          for i in $(seq 1 24); do
-            if curl --max-time 15 -fsS "https://jeongukdaeri.kr/service/long-distance-daeri/?audit=$i" -o /tmp/long-daeri.html && curl --max-time 15 -fsS "https://jeongukdaeri.kr/service/long-distance-taksong/?audit=$i" -o /tmp/long-taksong.html && grep -q 'id="long-distance-direct-quote-20261207"' /tmp/long-daeri.html && grep -q 'id="long-distance-direct-quote-20261207"' /tmp/long-taksong.html; then ready=1; break; fi
+          for i in $(seq 1 48); do
+            if curl --max-time 15 -fsS -H 'Cache-Control: no-cache' -H 'X-Smart24-Monitor: github-health-probe' "https://jeongukdaeri.kr/service/long-distance-daeri/?audit=${GITHUB_SHA}-$i" -o /tmp/long-daeri.html && curl --max-time 15 -fsS -H 'Cache-Control: no-cache' -H 'X-Smart24-Monitor: github-health-probe' "https://jeongukdaeri.kr/service/long-distance-taksong/?audit=${GITHUB_SHA}-$i" -o /tmp/long-taksong.html && node -e 'const fs=require("node:fs"); for(const kind of ["daeri","taksong"]){const s=fs.readFileSync("/tmp/long-"+kind+".html","utf8"),call=s.indexOf("id=\"long-distance-first-call-20261207\""),quote=s.indexOf("id=\"long-distance-direct-quote-20261207\""),visual=s.indexOf("id=\"keyword-intent-dynamic-image\""); if(call<0||quote<=call||(kind==="taksong"&&visual<0)||(visual>=0&&visual<=quote)){console.log("WAIT_FOR_BOOKING_FIRST",kind,{call,quote,visual});process.exit(1)}} console.log("BOOKING_FIRST_ROLLOUT_READY")'; then ready=1; break; fi
             sleep 5
           done
-          test "$ready" = 1
+          if [ "$ready" != 1 ]; then echo "::error::Public booking-first layout not observed before timeout"; exit 1; fi
           node tools/audit_long_distance_mobile.cjs
