@@ -4506,6 +4506,7 @@ if(pathname==='/api/region-card-preview'){
  for(const card of cards){
   if(topic&&!region&&!themedRegion){
    if(['daeri-cost-quote','taksong-cost-quote'].includes(topic.slug))card.displayKeyword=query+' · 예상 참고요금 조회';
+   else if(topic.slug==='long-daeri'||topic.slug==='long-taksong')card.displayKeyword=query+' · 요금조회·예약 안내';
    else if(!/탁송$/.test(compact(query)))card.displayKeyword=query+' · 코스·차량회수 안내';
   }
   if(region||themedRegion)card.regionName=(region||themedRegion).full_name;
