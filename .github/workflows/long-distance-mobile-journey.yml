@@ -1,0 +1,41 @@
+name: Long distance mobile booking journey
+on:
+  pull_request:
+    paths: ['service/long-distance-*/index.html','tools/audit_long_distance_mobile.cjs','.github/workflows/long-distance-mobile-journey.yml']
+  push:
+    branches: [main]
+    paths: ['service/long-distance-*/index.html','tools/audit_long_distance_mobile.cjs','.github/workflows/long-distance-mobile-journey.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Test locally before rollout
+        if: github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          PORT=39871 PUBLIC_HOST=jeongukdaeri.kr node server.js >/tmp/long-distance-local.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do if curl -fsS http://127.0.0.1:39871/health >/dev/null; then break; fi; sleep 1; done
+          SMART24_AUDIT_BASE=http://127.0.0.1:39871 node tools/audit_long_distance_mobile.cjs
+      - name: Test public production after rollout
+        if: github.event_name != 'pull_request'
+        run: |
+          set -euo pipefail
+          ready=0
+          for i in $(seq 1 24); do
+            if curl --max-time 15 -fsS "https://jeongukdaeri.kr/service/long-distance-daeri/?audit=$i" -o /tmp/long-daeri.html && curl --max-time 15 -fsS "https://jeongukdaeri.kr/service/long-distance-taksong/?audit=$i" -o /tmp/long-taksong.html && grep -q 'id="long-distance-direct-quote-20261207"' /tmp/long-daeri.html && grep -q 'id="long-distance-direct-quote-20261207"' /tmp/long-taksong.html; then ready=1; break; fi
+            sleep 5
+          done
+          test "$ready" = 1
+          node tools/audit_long_distance_mobile.cjs
