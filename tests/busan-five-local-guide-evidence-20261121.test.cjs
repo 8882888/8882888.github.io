@@ -469,8 +469,8 @@ test('all 2900 source guides render exact administrative region searches and cor
  for(const row of preservedOriginals){const key=row.kind+'|'+row.region;assert(keys.get(key)?.localEvidenceReviewed);assert(!localityEvidenceGuide.targets.has(key));assert(localityEvidenceGuide.evidenceKeys.has(key));}
  assert.ok(localityEvidenceGuide.duplicates.size<=636,'reviewed source rewrites must leave the duplicate cohort');
  const dec05Archive=[...require('../data/locality-remediation-baseline-dec05-verified-a.json'),...require('../data/locality-remediation-baseline-dec05-verified-b.json')];
- assert.equal(dec05Archive.length,108);
- assert.equal(new Set(dec05Archive.map(row=>row.kind+'|'+row.region)).size,108);
+ assert.equal(dec05Archive.length,116);
+ assert.equal(new Set(dec05Archive.map(row=>row.kind+'|'+row.region)).size,116);
  for(const row of dec05Archive)assert.ok(keys.has(row.kind+'|'+row.region),'Archived historical locality must still exist');
  assert.equal(localityEvidenceGuide.evidenceKeys.size,858);
  assert.equal(localityEvidenceGuide.suppressed.size,858-preservedOriginals.length);
