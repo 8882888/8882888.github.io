@@ -147,6 +147,10 @@ DISCOVERY_PARENTS = {
     "/route-taksong/": ["/taksong/", "/"],
     "/service/long-distance-taksong/": ["/taksong/", "/"],
     "/service/long-distance-daeri/": ["/daeri/", "/"],
+    # High-priority cycling discovery: exact canonical course, not a query variant.
+    "/route-taksong/courses/nakdonggang/": ["/taksong/", "/route-taksong/", "/route-taksong/centers/", "/special/national-cycling-tour/", "/special/cycling-trail-transport/"],
+    "/route-taksong/centers/": ["/route-taksong/", "/special/national-cycling-tour/"],
+    "/special/national-cycling-tour/": ["/route-taksong/", "/route-taksong/centers/", "/taksong/"],
 }
 
 def read_public(path, max_bytes=4_000_000):
@@ -268,7 +272,7 @@ def main():
         lines.append("| {} | {} | {} | {} |".format(
             row["url"], row["http_status"] or "unknown", row["technical_status"],
             ", ".join(row.get("issues", [])) or ("request error" if row.get("error") else "—")))
-    lines.extend(["", "### Search Advisor top-ten public discovery sample", "| URL | Expected sitemap occurrences | Robots rule allows Yeti | Sampled parent links | Status |", "|---|---:|---|---|---|"])
+    lines.extend(["", "### Search Advisor top-ten and priority cycling public discovery sample", "| URL | Expected sitemap occurrences | Robots rule allows Yeti | Sampled parent links | Status |", "|---|---:|---|---|---|"])
     for row in report["priority_discovery"]["results"]:
         lines.append("| {} | {} | {} | {} | {} |".format(row["path"], row["sitemap_occurrences"], row["robots_rules_allow_yeti"], ", ".join(row["sampled_parent_links"]) or "—", row["technical_status"]))
     lines.append("Naver collection and index status are unknown until checked in Search Advisor.")
