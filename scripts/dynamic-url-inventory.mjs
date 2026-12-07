@@ -41,7 +41,8 @@ const item=(url,family,policy)=>({url,family,policy});
 export function buildInventory(regions){
  const items=new Map(),add=(url,family,policy='inspect')=>{if(!items.has(url))items.set(url,item(url,family,policy))};
  for(const r of regions){
-  add('/region/'+r.slug+'/','region-directory');
+  // regionPage applies noindex only to source-empty villages; archived evidence may qualify a village.
+  add('/region/'+r.slug+'/','region-directory',r.level==='리'?'possibly-intentional-noindex':'inspect');
   for(const kind of ['daeri','taksong']){
    add('/'+kind+'/'+r.path+'/','regional-service',r.level==='리'?'possibly-intentional-noindex':'inspect');
    add('/routes/'+kind+'/'+r.slug+'/','route-directory','intentional-noindex');
