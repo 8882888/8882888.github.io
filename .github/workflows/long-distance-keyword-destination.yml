@@ -1,0 +1,18 @@
+name: Long distance keyword destination
+on:
+  pull_request:
+    paths: ['lib/keyword-card-expansion.js','tests/long-distance-keyword-destination-20261207.test.cjs','.github/workflows/long-distance-keyword-destination.yml']
+  push:
+    branches: [main]
+    paths: ['lib/keyword-card-expansion.js','tests/long-distance-keyword-destination-20261207.test.cjs','.github/workflows/long-distance-keyword-destination.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check lib/keyword-card-expansion.js && node --test tests/long-distance-keyword-destination-20261207.test.cjs
