@@ -12,6 +12,14 @@ async function checkRelease(){
  assert.equal(res.status,200,'Production health must respond');
  const d=await res.json();
  for(const [file,digest] of Object.entries(expected))assert.equal(d.deployment_hashes?.[file],digest,'Stale deployment: '+file);
+ // This asset can change without server.js or index.html changing. Check the actual public response.
+ const asset='assets/region-card-preview.js';
+ const script=await fetch(base+'/'+asset+'?mobile_cta_revision='+Date.now(),{signal:AbortSignal.timeout(15000),headers:{'cache-control':'no-cache'}});
+ assert.equal(script.status,200,'Production card script must respond');
+ assert.match(script.headers.get('content-type')||'',/(?:javascript|ecmascript)/i,'Production card script MIME');
+ const digest=crypto.createHash('sha256').update(Buffer.from(await script.arrayBuffer())).digest('hex');
+ assert.equal(digest,hash(asset),'Stale deployment: '+asset);
+ console.log('CARD_SCRIPT_REVISION_PASS',digest);
 }
 async function callLinkCount(page){return page.locator('#regional-header-consult-20261203 a[href^="tel:"]').count();}
 async function run(){
