@@ -1,0 +1,18 @@
+name: Dynamic URL index policy classification
+on:
+  pull_request:
+    paths: ['scripts/dynamic-url-inventory.mjs','scripts/audit-dynamic-off-sitemap.mjs','tests/dynamic-index-policy-20261207.test.mjs','.github/workflows/dynamic-index-policy.yml']
+  push:
+    branches: [main]
+    paths: ['scripts/dynamic-url-inventory.mjs','scripts/audit-dynamic-off-sitemap.mjs','tests/dynamic-index-policy-20261207.test.mjs','.github/workflows/dynamic-index-policy.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check scripts/audit-dynamic-off-sitemap.mjs && node --test tests/dynamic-index-policy-20261207.test.mjs
