@@ -21,6 +21,7 @@ PATHS = [
     "/fare/", "/service/long-distance-daeri/",
     "/special/national-cycling-tour/", "/special/cycling-trail-transport/",
     "/service/corporate/", "/service/taksong/", "/service/long-distance-taksong/",
+    "/special/24-hour-service/",
 ]
 class Metadata(HTMLParser):
     def __init__(self):
@@ -106,6 +107,24 @@ def inspect(path):
             result["missing_direct_course_links"] = [p for p in direct if p not in parser.links]
             if result["missing_direct_course_links"]:
                 issues.append("missing_direct_course_links")
+        # Verify the deployed 24-hour discovery journey, not only the local PR test.
+        required_links = {
+            "/special/24-hour-service/": ["/daeri/", "/service/long-distance-daeri/"],
+            "/daeri/": ["/service/long-distance-daeri/"],
+        }.get(path)
+        if required_links:
+            live_links = normalized_followable_links(raw.decode("utf-8"), path)
+            result["missing_direct_service_links"] = [p for p in required_links if p not in live_links]
+            if result["missing_direct_service_links"]:
+                issues.append("missing_direct_service_links")
+            if path == "/special/24-hour-service/":
+                legacy = {"/special/nationwide-daeri/", "/service/daeri/"}
+                result["legacy_service_links"] = sorted(legacy & live_links)
+                if result["legacy_service_links"]:
+                    issues.append("legacy_service_links")
+            result["telephone_link_present"] = "tel:18114294" in parser.links
+            if not result["telephone_link_present"]:
+                issues.append("missing_telephone_link")
         result["issues"] = issues
         result["technical_status"] = "REVIEW" if issues else "PASS"
     except urllib.error.HTTPError as error:
