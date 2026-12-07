@@ -1,0 +1,20 @@
+name: 24 hour direct daeri canonical links
+on:
+  pull_request:
+    paths: ['server.js','special/24-hour-service/index.html','tests/24hour-direct-daeri-20261207.cjs','.github/workflows/24hour-direct-daeri.yml']
+  push:
+    branches: [main]
+    paths: ['server.js','special/24-hour-service/index.html','tests/24hour-direct-daeri-20261207.cjs','.github/workflows/24hour-direct-daeri.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --omit=dev --no-audit --no-fund
+      - run: node --check server.js && node tests/24hour-direct-daeri-20261207.cjs
