@@ -1,5 +1,5 @@
 /* Smart24 shared traffic statistics. Runs on all HTML pages served by Cloudtype.
- * Calls are counted when a tel:18114294 link is clicked, not when a call connects.
+ * Phone taps to the national and Jeju consultation lines are counted, not connected calls.
  * Raw referrers, IPs, user IDs, query strings, and telephone numbers are not sent.
  */
 (function(){
@@ -298,7 +298,9 @@
   if(!recordDailyVisit())refresh();
   document.addEventListener('click',function(event){
     const link=event.target.closest&&event.target.closest('a[href^="tel:"]');
-    if(!link||link.getAttribute('href').replace(/\D/g,'')!=='18114294')return;
+    if(!link)return;
+    const dial=String(link.getAttribute('href')||'').replace(/\D/g,'');
+    if(dial!=='18114294'&&dial!=='18775245')return;
     // Exclude owner/test calls on this browser without interrupting tel: navigation.
     if(isExcluded())return;
     funnelStage('phone_tap');
@@ -312,6 +314,8 @@
       const state=el&&el.dataset&&el.dataset.quoteState;
       if(['success','error','timeout','invalid'].includes(state))metricPage='/fare/quote-'+state;
     }
+    // The Jeju consultation line is classified without sending the dialled number.
+    if(dial==='18775245')metricPage=metricPage.slice(0,145).replace(/\/$/,'')+'/line-jeju';
     // Explicit utm_term is campaign attribution, not a verified organic search query.
     const taggedKeyword=campaignKeyword();
     if(taggedKeyword)metricPage=(metricPage+'/kw/'+taggedKeyword).slice(0,160);
