@@ -1,0 +1,20 @@
+name: Jeju regional fare choice
+on:
+  pull_request:
+    paths: ['server.js','tests/jeju-fare-choice-20261207.cjs','.github/workflows/jeju-fare-choice.yml']
+  push:
+    branches: [main]
+    paths: ['server.js','tests/jeju-fare-choice-20261207.cjs','.github/workflows/jeju-fare-choice.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --omit=dev --no-audit --no-fund
+      - run: node --check server.js && node tests/jeju-fare-choice-20261207.cjs
