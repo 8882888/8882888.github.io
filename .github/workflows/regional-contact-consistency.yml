@@ -1,0 +1,20 @@
+name: Regional contact consistency
+on:
+  pull_request:
+    paths: ['server.js','tests/regional-contact-consistency-20261207.cjs','.github/workflows/regional-contact-consistency.yml']
+  push:
+    branches: [main]
+    paths: ['server.js','tests/regional-contact-consistency-20261207.cjs','.github/workflows/regional-contact-consistency.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --omit=dev --no-audit --no-fund
+      - run: node --check server.js && node tests/regional-contact-consistency-20261207.cjs
