@@ -18,8 +18,15 @@ for(const [kind,count] of [['daeri',3],['taksong',13]])test(kind+' canonical, he
  assert.ok(section.includes('배차 보장이 아닙니다'));
  assert.ok(html.includes('min-height:64px'));
  const evidence=html.match(/<section id="long-distance-evidence-149"[\s\S]*?<\/section>/)[0];
+ const records=[...evidence.matchAll(/<tr data-evidence-case="([a-f0-9]{16})">[\s\S]*?<\/tr>/g)];
+ assert.equal(records.length,count);
+ assert.equal(new Set(records.map(r=>r[1])).size,count);
+ for(const [row,id] of records){
+  assert.ok(row.includes('href="/reviews/verified/'+id+'/"'));
+  for(const label of ["같은 방향 조회","반대 방향 조회"])assert.ok(row.includes(">"+label+"</a>"));
+ }
  assert.equal((evidence.match(/data-evidence-case=/g)||[]).length,count);
- assert.equal((evidence.match(/같은 방향 조회/g)||[]).length,count);
- assert.equal((evidence.match(/반대 방향 조회/g)||[]).length,count);
+ assert.equal((evidence.match(/>같은 방향 조회<\/a>/g)||[]).length,count);
+ assert.equal((evidence.match(/>반대 방향 조회<\/a>/g)||[]).length,count);
  for(const row of ['seoul','busan','daegu','incheon','gwangju','daejeon','ulsan','sejong','gyeonggi','gangwon','chungbuk','chungnam','jeonbuk','jeonnam','gyeongbuk','gyeongnam','jeju'])assert.ok(html.includes('href="/'+kind+'/'+row+'/"'),row);
 });
