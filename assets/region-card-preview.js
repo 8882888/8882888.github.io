@@ -64,11 +64,13 @@
  function liveCityMatch(query,service){
   // Never imply that a different ward or town has its own confirmed image.
   const compact=String(query||'').replace(/\s+/g,'');
+  // Exact province + overnight daeri intents reuse verified existing canonicals without waiting for the preview API.
+  const overnight=compact.match(/^(.+?)(?:야간|심야|24시|24시간|새벽)대리운전$/);
   const city=liveCityCards.find(c=>c.aliases.some(a=>
-   [a,a+'탁송',a+'자동차탁송',a+'대리운전'].includes(compact)
+   [a,a+'탁송',a+'자동차탁송',a+'대리운전'].includes(compact)||(overnight&&overnight[1]===a)
   ));
   if(!city)return null;
-  const kinds=service==='daeri'?['daeri']:service==='taksong'?['taksong']:
+  const kinds=overnight?['daeri']:service==='daeri'?['daeri']:service==='taksong'?['taksong']:
    compact.includes('대리운전')?['daeri']:compact.includes('탁송')?['taksong']:['daeri','taksong'];
   return {status:'matched',region:city.name,cards:kinds.map(kind=>({
    kind,regionName:city.aliases.at(-1),displayKeyword:/대리운전$|탁송$/.test(compact)?compact:city.name+(kind==='daeri'?'대리운전':'탁송'),
