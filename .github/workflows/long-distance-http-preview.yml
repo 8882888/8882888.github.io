@@ -1,0 +1,20 @@
+name: Long distance HTTP search preview
+on:
+  pull_request:
+    paths: ['server.js','lib/keyword-card-expansion.js','tests/long-distance-http-preview-20261207.cjs','.github/workflows/long-distance-http-preview.yml']
+  push:
+    branches: [main]
+    paths: ['server.js','lib/keyword-card-expansion.js','tests/long-distance-http-preview-20261207.cjs','.github/workflows/long-distance-http-preview.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --omit=dev --no-audit --no-fund
+      - run: node --check server.js && node tests/long-distance-http-preview-20261207.cjs
