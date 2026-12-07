@@ -1,0 +1,33 @@
+name: Sharp dependency security and Alpine compatibility
+on:
+  pull_request:
+    paths:
+      - 'package.json'
+      - 'Dockerfile'
+      - '.github/workflows/sharp-security-compatibility.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'package.json'
+      - 'Dockerfile'
+      - '.github/workflows/sharp-security-compatibility.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Audit resolved production dependencies
+        run: |
+          npm install --omit=dev --ignore-scripts --no-audit --no-fund
+          npm audit --omit=dev --audit-level=high
+      - name: Build production Alpine image
+        run: docker build -t smart24-sharp-compat .
+      - name: Verify exact sharp version and SVG to PNG in production image
+        run: |
+          docker run --rm --entrypoint node smart24-sharp-compat -e 'const s=require("sharp"); if(s.versions.sharp!=="0.35.6")throw Error("unexpected sharp version"); s(Buffer.from("<svg xmlns=\x27http://www.w3.org/2000/svg\x27 width=\x2764\x27 height=\x2764\x27><rect width=\x2764\x27 height=\x2764\x27 fill=\x27blue\x27/></svg>")).png().toBuffer({resolveWithObject:true}).then(({info})=>{if(info.format!=="png"||info.width!==64||info.height!==64)throw Error("invalid image");console.log("PASS sharp SVG PNG",s.versions.sharp)}).catch(e=>{console.error(e);process.exitCode=1})'
