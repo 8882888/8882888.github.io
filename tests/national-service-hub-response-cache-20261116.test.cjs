@@ -1,6 +1,7 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {spawn}=require('node:child_process');
+const {render:renderCompact}=require('../lib/national-hub-v2.cjs');
 const root=path.resolve(__dirname,'..'),base='http://127.0.0.1:39870';
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 test('two stable national hubs are rendered once per Node boot, not per request',()=>{
@@ -42,9 +43,32 @@ test('local pre-rendered national service pages retain distinct title, canonical
     assert(html.includes('rel="canonical" href="https://jeongukdaeri.kr/'+kind+'/"'));
     assert(html.includes('<meta property="og:site_name" content="전국대리운전">'));
     assert(html.includes('tel:18114294'));
+    if(kind==='daeri'){
+     assert.ok(html.includes('야간·심야·24시 대리운전은 현재 차량이 있는 출발 시·도를 선택'));
+     const owners=JSON.parse(fs.readFileSync(path.join(root,'data/sitemap-url-owners.json'),'utf8'));
+     const start=html.indexOf('id="national-service-provinces"'),end=html.indexOf('</section>',start);
+     assert.ok(start>=0&&end>start);
+     const section=html.slice(start,end);
+     for(const province of ['seoul','busan','daegu','incheon','gwangju','daejeon','ulsan','sejong','gyeonggi','gangwon','chungbuk','chungnam','jeonbuk','jeonnam','gyeongbuk','gyeongnam','jeju']){
+      const url='/daeri/'+province+'/';assert.ok(owners[url]&&section.includes('href="'+url+'"'),url);
+     }
+    }
     assert(html.includes('href="/region/')||html.includes('href="/fare/'));
     assert(!/<meta[^>]*name="robots"[^>]*noindex/i.test(html));
    }
   }
  }finally{child.kill()}
 });
+
+ test('compact nationwide daeri offers direct night call before the fare form, without changing taksong',()=>{
+ const legacy='<html><head><title>test</title></head><body></body></html>';
+ const daeri=renderCompact({legacy,kind:'daeri'}),taksong=renderCompact({legacy,kind:'taksong'});
+ const call=daeri.indexOf('id="national-daeri-night-call-v2"'),form=daeri.indexOf('id="national-hub-fare-v2"');
+ assert.ok(call>=0&&form>call);
+ const block=daeri.slice(call,form);
+ assert.ok(block.includes('href="tel:18114294"'));
+ assert.ok(block.includes('야간·심야·24시 대리운전'));
+ assert.ok(block.includes('즉시 배차를 보장하지 않습니다'));
+ assert.ok(daeri.includes('min-height:56px'));
+ assert.ok(!taksong.includes('id="national-daeri-night-call-v2"'));
+ });
