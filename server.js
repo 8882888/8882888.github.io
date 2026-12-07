@@ -31,6 +31,7 @@ const load=p=>JSON.parse(fs.readFileSync(path.join(ROOT,p),'utf8'));
 // Each canonical URL has exactly one discovery-feed owner. New sitemap URLs
 // must be assigned in this registry before they can be advertised.
 const sitemapOwnerByPath=load('data/sitemap-url-owners.json');
+const verifiedPriorityLastmod=load('data/verified-priority-lastmod.json').entries;
 const ownerEvidenceSnippetPaths=new Set(['owner-rural-sitemap-20261129','owner-dong-sitemap-20261129','owner-numbered-dong-sitemap-20261129','owner-december-sitemap-20261204','owner-december-sitemap-20261205'].flatMap(n=>load('data/'+n+'.json').paths));
 const sitemapOwnershipFeeds=new Set([
  '/sitemap-priority.xml','/sitemap.xml','/sitemap-reviewed-routes.xml','/sitemap-focused-regions.xml',
@@ -3509,6 +3510,8 @@ function respond(res,status,body,type='text/html; charset=utf-8'){
     const confirmed=publicRides.some(x=>x.service===kind&&tripMatchesRegion(x,r));
     if(!confirmed&&!regionalServiceEvidence(r,kind).length)return '';
    }
+   const modified=verifiedPriorityLastmod[route]?.date;
+   if(res._smartPath==='/sitemap-priority.xml'&&/^\d{4}-\d{2}-\d{2}$/.test(modified||'')&&!/<lastmod\b/i.test(entry))return entry.replace('</url>','<lastmod>'+esc(modified)+'</lastmod></url>');
    return entry;
   });
   if(knownSitemap)finalSitemapXmlCache.set(sitemapPath,{raw:rawXml,filtered:body});
