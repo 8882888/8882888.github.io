@@ -1,10 +1,10 @@
 name: Verified priority sitemap lastmod
 on:
   pull_request:
-    paths: ['server.js','data/verified-priority-lastmod.json','tests/priority-lastmod-20261207.cjs','.github/workflows/priority-lastmod.yml']
+    paths: ['server.js','data/verified-priority-lastmod.json','tests/priority-lastmod-20261207.cjs','tests/live-discovery-feed-20261207.cjs','.github/workflows/priority-lastmod.yml']
   push:
     branches: [main]
-    paths: ['server.js','data/verified-priority-lastmod.json','tests/priority-lastmod-20261207.cjs','.github/workflows/priority-lastmod.yml']
+    paths: ['server.js','data/verified-priority-lastmod.json','tests/priority-lastmod-20261207.cjs','tests/live-discovery-feed-20261207.cjs','.github/workflows/priority-lastmod.yml']
 permissions:
   contents: read
 jobs:
@@ -18,3 +18,15 @@ jobs:
           node-version: '22'
       - run: npm install --omit=dev --no-audit --no-fund
       - run: node --check server.js && node tests/priority-lastmod-20261207.cjs
+      - run: node --check tests/live-discovery-feed-20261207.cjs
+  public-discovery:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/live-discovery-feed-20261207.cjs
