@@ -25,6 +25,9 @@ async function run(){
      await call.evaluate(a=>a.addEventListener('click',e=>{e.preventDefault();a.dataset.auditTap='yes'},{capture:true,once:true}));
      await call.tap();
      assert.equal(await call.getAttribute('data-audit-tap'),'yes');
+     const card=page.locator('#keyword-intent-dynamic-image');
+     if(kind==='taksong')assert.equal(await card.count(),1,'Original keyword image remains available');
+     if(await card.count())assert.ok(await page.evaluate(()=>Boolean(document.querySelector('#long-distance-direct-quote-20261207').compareDocumentPosition(document.querySelector('#keyword-intent-dynamic-image'))&Node.DOCUMENT_POSITION_FOLLOWING)),'Keyword card must follow direct booking section');
      const form=page.locator('#long-distance-direct-quote-20261207 form');
      assert.equal(await form.locator('input[name=service]').getAttribute('value'),kind);
      await form.locator('input[name=from]').fill(from);
