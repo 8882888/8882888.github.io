@@ -128,13 +128,25 @@ test('Existing national-cycle dedicated booking, existing original links and exa
  assert.ok(read('package.json').includes('tests/national-cycling-bidirectional-seo-20261124.test.cjs'));
 });
 test('Actual HTTP: national cycling info, booking, reverse search and 8 course pages remain reachable without misrouting',async()=>{
- const port=39878,base='http://127.0.0.1:'+port;
- const child=spawn(process.execPath,['server.js'],{cwd:root,env:{...process.env,PORT:String(port),PUBLIC_HOST:'jeongukdaeri.kr'},stdio:'ignore'});
+ // Let the OS allocate an unused port; parallel node:test workers must not share
+ // a fixed port or accidentally pass health checks against another worker.
+ const child=spawn(process.execPath,['server.js'],{cwd:root,env:{...process.env,PORT:'0',PUBLIC_HOST:'jeongukdaeri.kr'},stdio:['ignore','pipe','pipe']});
+ let stdout='',stderr='',base='',spawnError=null;
+ child.on('error',e=>{spawnError=e});
+ child.stdout.setEncoding('utf8');
+ child.stderr.setEncoding('utf8');
+ child.stdout.on('data',chunk=>{
+  stdout=(stdout+chunk).slice(-8192);
+  const port=stdout.match(/Dynamic website listening on (\d+)/)?.[1];
+  if(port&&Number(port)>0)base='http://127.0.0.1:'+port;
+ });
+ child.stderr.on('data',chunk=>{stderr=(stderr+chunk).slice(-4096)});
  try{
   let ok=false;
   for(let i=0;i<110;i++){
-   if(child.exitCode!==null)throw Error('server exited before HTTP checks');
-   try{const r=await fetch(base+'/health',{signal:AbortSignal.timeout(1200)});if(r.ok){ok=true;break}}catch{}
+   if(spawnError)throw spawnError;
+   if(child.exitCode!==null||child.signalCode!==null)throw Error('server exited before HTTP checks: '+(child.exitCode??child.signalCode)+' '+stderr);
+   if(base)try{const r=await fetch(base+'/health',{signal:AbortSignal.timeout(1200)});if(r.ok){ok=true;break}}catch{}
    await new Promise(r=>setTimeout(r,180));
   }
   assert.ok(ok,'local HTTP running');
