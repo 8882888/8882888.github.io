@@ -2,7 +2,10 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {create,reviewTargets,intentGuide}=require('../lib/locality-evidence-guide-20261127.cjs');
 const root=path.join(__dirname,'..'),dir=path.join(root,'data');
-const rows=fs.readdirSync(dir).filter(f=>/^naver-regional-focus-.*\.json$/.test(f)&&!f.includes('candidates')).flatMap(f=>JSON.parse(fs.readFileSync(path.join(dir,f))).priority);
+const currentRows=fs.readdirSync(dir).filter(f=>/^naver-regional-focus-.*\.json$/.test(f)&&!f.includes('candidates')).flatMap(f=>JSON.parse(fs.readFileSync(path.join(dir,f))).priority);
+// Replay historical batch assertions against their original inputs. Verify the live inputs separately below.
+const snapshots=new Map(require('../data/locality-remediation-baseline-dec09.json').map(r=>[r.kind+'|'+r.region,r]));
+const rows=currentRows.map(r=>({...r,...snapshots.get(r.kind+'|'+r.region)}));
 const names=fs.readdirSync(path.join(dir,'legal-regions')).filter(f=>/^\d{2}\.json$/.test(f)).flatMap(f=>JSON.parse(fs.readFileSync(path.join(dir,'legal-regions',f))).full_names);
 const regions=[...new Set(names)].map((full_name,i)=>({full_name,slug:'test-'+i}));
 const source=fs.readFileSync(path.join(root,'server.js'),'utf8');
@@ -1323,4 +1326,25 @@ test('164th five Chungcheong and Jeju taksong guides preserve identity and disti
   assert.ok(row.pickup.includes(terms[row.id][0]),row.keyword);assert.ok(row.handover.includes(terms[row.id][1]),row.keyword);
  }
  assert.equal(unique.pickup.size,5);assert.equal(unique.handover.size,5);
+});
+
+test('December sync preserves every evidence link and resolves all 820 original field defects',()=>{
+ const current=create({rows:currentRows,regions,servicePath:(r,k)=>'/'+k+'/'+r.slug+'/',esc:String});
+ assert.equal(snapshots.size,820);
+ assert.deepEqual(new Set(snapshots.keys()),new Set(reviewTargets(rows).keys()));
+ assert.equal(reviewTargets(currentRows).size,0);
+ assert.deepEqual(current.evidenceKeys,g.evidenceKeys);
+ assert.deepEqual(current.suppressed,g.suppressed);
+ assert.deepEqual(new Set(current.plans.keys()),new Set(g.plans.keys()));
+ for(const r of currentRows){
+  const k=rowKey(r), old=snapshots.get(k);
+  if(!old)continue;
+  assert.equal(old.keyword,r.keyword);assert.equal(old.related,r.related);
+  const changed=['topic','pickup','handover'].filter(f=>old[f]!==r[f]);
+  assert(changed.length,k);
+  for(const f of changed)assert.equal(r[f],r.bookingBody[f],k+' '+f);
+  const region=regions.find(x=>x.full_name===r.region);
+  assert(region,k);
+  if(current.evidenceKeys.has(k))assert(current.render(region,r.kind).includes('locality-batch-evidence'),k);
+ }
 });

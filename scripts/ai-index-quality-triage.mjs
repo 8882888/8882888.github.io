@@ -24,6 +24,17 @@ for(const row of rows){
     duplicateCounts.set(k,(duplicateCounts.get(k)||0)+1);
   }
 }
+// Apply the nationwide template audit's locality masking even when length checks pass.
+const maskedGroups = new Map(), repeated = new Set();
+for(const row of rows) for(const field of ['pickup','handover']){
+ let value=clean(row[field]);const name=clean(row.region);
+ for(const word of [...new Set([name,...name.split(/\s+/)])].filter(w=>w.length>=2).sort((a,b)=>b.length-a.length))value=value.split(word).join('〈지역명〉');
+ if(value.length<45)continue;
+ const key=row.kind+'|'+field+'|'+value;
+ if(!maskedGroups.has(key))maskedGroups.set(key,[]);
+ maskedGroups.get(key).push(row);
+}
+for(const group of maskedGroups.values())if(new Set(group.map(r=>r.region)).size>=2)for(const r of group)repeated.add(r);
 const searchPriorities=['세종','원주','진주','나주','김천','기장','부산','대구','설악','지리산','동해안','영산강','섬진강'];
 const riskPattern=/100%\s*(?:보장|배차)|즉시\s*배차\s*보장|상시\s*상주|무조건\s*배차/;
 const judged=rows.map(row=>{
@@ -31,6 +42,7 @@ const judged=rows.map(row=>{
   const pickup=clean(row.pickup), handover=clean(row.handover);
   const related=clean(row.related);
   const issues=[];
+  if(repeated.has(row))issues.push("locality_template_reuse");
   if(!region||!keyword)issues.push('missing_region_or_keyword');
   if(topic.length<13)issues.push('thin_topic');
   if(pickup.length<80)issues.push('thin_pickup_context');
@@ -44,7 +56,7 @@ const judged=rows.map(row=>{
   if(placeSpecific&&!([topic,pickup,handover].join(' ').includes(placeSpecific)))issues.push('last_locality_not_in_guidance');
   const focus=searchPriorities.find(v=>region.includes(v)||keyword.includes(v))||null;
   const weighted={
-    missing_region_or_keyword:35,thin_topic:8,thin_pickup_context:10,
+    locality_template_reuse:10,missing_region_or_keyword:35,thin_topic:8,thin_pickup_context:10,
     thin_handover_context:12,missing_related_service_link:10,
     repeated_pickup_text:20,repeated_handover_text:22,
     review_unverified_dispatch_claim:30,last_locality_not_in_guidance:12
