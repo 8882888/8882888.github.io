@@ -28,7 +28,7 @@ await Promise.all([0,1].map(async()=>{
     return {calls:calls.filter(x=>x.ok),canonical:document.querySelector('link[rel=canonical]')?.href,h1:document.querySelectorAll('h1').length,title:document.title,description:document.querySelector('meta[name=description]')?.content,robots:document.querySelector('meta[name=robots]')?.content};
    }));
    row.expected=kind==='taksong'&&region.split(' ')[0]==='제주특별자치도'?'18775245':'18114294';
-   row.pass=row.status===200&&row.finalPath===url&&row.calls.some(x=>x.number===row.expected && x.top<320);
+   row.pass=Boolean(row.description)&&! /^(확인된 해당 지역 운행완료 후기는|해당 지역에 확인된 완료 대리운전 후기가)/.test(row.description)&&row.status===200&&row.finalPath===url&&row.calls.some(x=>x.number===row.expected && x.top<320);
   }catch(e){row.error=e.message.slice(0,160);row.pass=false}
   results.push(row);
  }
