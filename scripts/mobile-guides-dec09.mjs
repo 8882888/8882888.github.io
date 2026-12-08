@@ -27,11 +27,12 @@ await Promise.all([0,1].map(async()=>{
     });
     return {calls:calls.filter(x=>x.ok),canonical:document.querySelector('link[rel=canonical]')?.href,h1:document.querySelectorAll('h1').length,title:document.title,description:document.querySelector('meta[name=description]')?.content,robots:document.querySelector('meta[name=robots]')?.content};
    }));
-   row.pass=row.status===200&&row.finalPath===url&&row.calls.some(x=>x.number==='18114294');
+   row.expected=kind==='taksong'&&region.split(' ')[0]==='제주특별자치도'?'18775245':'18114294';
+   row.pass=row.status===200&&row.finalPath===url&&row.calls.some(x=>x.number===row.expected && x.top<320);
   }catch(e){row.error=e.message.slice(0,160);row.pass=false}
   results.push(row);
  }
 }));
 }finally{await browser.close();fs.writeFileSync('mobile-'+shard+'.json',JSON.stringify(results))}
-console.log(JSON.stringify({checked:results.length,pass:results.filter(x=>x.pass).length,unmapped:results.filter(x=>x.error==='unmapped').length,sample:results.filter(x=>!x.pass).slice(0,2)}));
+console.log(JSON.stringify({checked:results.length,pass:results.filter(x=>x.pass).length,unmapped:results.filter(x=>x.error==='unmapped').length,jeju:results.filter(x=>x.expected==='18775245').length,seo:{missingTitle:results.filter(x=>!x.title).length,missingDescription:results.filter(x=>!x.description).length,h1Issues:results.filter(x=>x.h1!==1).length,canonicalIssues:results.filter(x=>x.canonical!=='https://jeongukdaeri.kr'+x.url).length,noindex:results.filter(x=>/noindex/i.test(x.robots)).length},sample:results.filter(x=>!x.pass).slice(0,2)}));
 if(results.length!==725||results.some(x=>!x.pass))process.exitCode=1;
