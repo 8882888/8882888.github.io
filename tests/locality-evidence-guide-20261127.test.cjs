@@ -10,6 +10,8 @@ const g=create({rows,regions,servicePath:(r,k)=>'/'+k+'/'+r.slug+'/',esc:s=>Stri
 const dec05Archive=[...require('../data/locality-remediation-baseline-dec05-verified-a.json'),...require('../data/locality-remediation-baseline-dec05-verified-b.json')];
 const rowKey=row=>row.kind+'|'+row.region;
 const dec05ByKey=new Map(dec05Archive.map(row=>[rowKey(row),row]));
+const dec08Archive=require('../data/locality-remediation-baseline-dec08-947.json');
+const dec08ByKey=new Map(dec08Archive.map(row=>[rowKey(row),row]));
 test('complete exact existing backlog, not an arbitrary top-N or blanket index expansion',()=>{
  assert.equal(rows.length,2900);
  const historical=[...require('../data/locality-remediation-baseline-104-113-a.json'),...require('../data/locality-remediation-baseline-104-113-b.json'),...require('../data/locality-remediation-baseline-114.json'),...require('../data/locality-remediation-baseline-115.json'),...require('../data/locality-remediation-baseline-116.json'),...require('../data/locality-remediation-baseline-117.json'),...require('../data/locality-remediation-baseline-118.json'),...require('../data/locality-remediation-baseline-119.json'),...require('../data/locality-remediation-baseline-120.json'),...require('../data/locality-remediation-baseline-121.json'),...require('../data/locality-remediation-baseline-122.json'),...require('../data/locality-remediation-baseline-123.json'),...require('../data/locality-remediation-baseline-124.json'),...require('../data/locality-remediation-baseline-126.json'),...require('../data/locality-remediation-baseline-127.json'),...require('../data/locality-remediation-baseline-128.json'),...require('../data/locality-remediation-baseline-129.json'),...require('../data/locality-remediation-baseline-130.json'),...require('../data/locality-remediation-baseline-131.json'),...require('../data/locality-remediation-baseline-132.json'),...require('../data/locality-remediation-baseline-133.json'),...require('../data/locality-remediation-baseline-134.json'),...require('../data/locality-remediation-baseline-135.json'),...require('../data/locality-remediation-baseline-136.json'),...require('../data/locality-remediation-baseline-137.json'),...require('../data/locality-remediation-baseline-138.json'),...require('../data/locality-remediation-baseline-139.json'),...require('../data/locality-remediation-baseline-140.json'),...require('../data/locality-remediation-baseline-141.json'),...require('../data/locality-remediation-baseline-142.json'),...require('../data/locality-remediation-baseline-143.json'),...require('../data/locality-remediation-baseline-144.json'),...require('../data/locality-remediation-baseline-145.json'),...require('../data/locality-remediation-baseline-146.json'),...require('../data/locality-remediation-baseline-147.json'),...require('../data/locality-remediation-baseline-148.json'),...require('../data/locality-remediation-baseline-152.json'),...require('../data/locality-remediation-baseline-153.json'),...require('../data/locality-remediation-baseline-154.json'),...require('../data/locality-remediation-baseline-155.json'),...require('../data/locality-remediation-baseline-156.json'),...require('../data/locality-remediation-baseline-157.json'),...require('../data/locality-remediation-baseline-158.json'),...require('../data/locality-remediation-baseline-159.json'),...require('../data/locality-remediation-baseline-160.json'),...require('../data/locality-remediation-baseline-161.json'),...require('../data/locality-remediation-baseline-162.json'),...require('../data/locality-remediation-baseline-163.json'),...require('../data/locality-remediation-baseline-164.json'),...require('../data/locality-remediation-baseline-166.json'),...require('../data/locality-remediation-baseline-recovered.json'),...require('../data/locality-remediation-baseline-805-20261204.json').filter(row=>row.id!==2341)];
@@ -23,7 +25,15 @@ test('complete exact existing backlog, not an arbitrary top-N or blanket index e
   assert(current&&current.id===previous.id&&current.keyword===previous.keyword&&current.related===previous.related,rowKey(previous)+' retain historical identity');
   assert.notDeepEqual([current.topic,current.pickup,current.handover],[previous.topic,previous.pickup,previous.handover],rowKey(previous)+' source change required');
  }
- const oldRows=rows.map(row=>archived.get(rowKey(row))||dec05ByKey.get(rowKey(row))||row);
+ assert.equal(dec08Archive.length,10);
+ assert.equal(dec08ByKey.size,10);
+ for(const previous of dec08Archive){
+  const k=rowKey(previous),current=currentByKey.get(k);
+  assert(current&&current.keyword===previous.keyword&&current.related===previous.related,k+' retain historical identity');
+  assert.notDeepEqual([current.topic,current.pickup,current.handover],[previous.topic,previous.pickup,previous.handover],k+' actual source rewrite required');
+  assert(!g.targets.has(k),k+' rewritten source must pass existing rules');
+ }
+ const oldRows=rows.map(row=>archived.get(rowKey(row))||dec05ByKey.get(rowKey(row))||dec08ByKey.get(rowKey(row))||row);
  const oldTargets=reviewTargets(oldRows);
  assert.equal(oldTargets.size,1626,'preserved original source backlog');
  // The Dec 4 southeast customer-guide edits also preserved prior text that
@@ -46,7 +56,7 @@ test('complete exact existing backlog, not an arbitrary top-N or blanket index e
  for(const k of g.targets.keys())assert(oldTargets.has(k),k+' no new source quality regression');
  for(const [k,issues] of oldTargets){
   if(g.targets.has(k)||remediatedKeys.has(k))continue;
-  if(dec05ByKey.has(k)){remediatedKeys.add(k);continue;}
+  if(dec05ByKey.has(k)||dec08ByKey.has(k)){remediatedKeys.add(k);continue;}
   // An unchanged member of a duplicate pair can pass only when an archived
   // counterpart has actually changed the matching field.
   const row=currentByKey.get(k);
@@ -54,7 +64,7 @@ test('complete exact existing backlog, not an arbitrary top-N or blanket index e
    const field=issue==='repeated_pickup_text'?'pickup':issue==='repeated_handover_text'?'handover':null;
    if(!field)return false;
    const clean=v=>String(v||'').replace(/\s+/g,' ').trim();
-   return oldRows.some(prior=>rowKey(prior)!==k&&(archived.has(rowKey(prior))||dec05ByKey.has(rowKey(prior)))&&clean(prior[field])===clean(row[field])&&clean(currentByKey.get(rowKey(prior))[field])!==clean(prior[field]));
+   return oldRows.some(prior=>rowKey(prior)!==k&&(archived.has(rowKey(prior))||dec05ByKey.has(rowKey(prior))||dec08ByKey.has(rowKey(prior)))&&clean(prior[field])===clean(row[field])&&clean(currentByKey.get(rowKey(prior))[field])!==clean(prior[field]));
   }),k+' resolved source must have a historical edit or exact duplicate counterpart');
   remediatedKeys.add(k);
  }
@@ -341,7 +351,7 @@ test('all 858 repeated guides show traceable local parking, transit, or address 
  console.log('BULK_858_PUBLIC_SOURCES',JSON.stringify(coverage));
 });
 
-test('Batch 39: sixteen distinct source-backed booking paragraphs preserve unresolved editorial status',()=>{
+test('Batch 39: sixteen distinct source-backed booking paragraphs retain evidence after documented source rewrites',()=>{
  const owners=require('../data/sitemap-url-owners.json');
  const evidence=require('../data/locality-source-evidence-20261127.json');
  const selected=[
@@ -361,7 +371,8 @@ test('Batch 39: sixteen distinct source-backed booking paragraphs preserve unres
   for(const kind of ['daeri','taksong']){
    const k=kind+'|'+region;
    assert(owners['/'+kind+'/'+slug+'/'],k+' existing sitemap owner');
-   assert(g.targets.has(k),k+' original editorial audit remains unchanged');
+   if(dec08ByKey.has(k)){assert(!g.targets.has(k),k+' archived source rewrite passes');assert(g.evidenceKeys.has(k),k+' historical evidence remains');}
+    else assert(g.targets.has(k),k+' original editorial audit remains unchanged');
    assert(!rows.find(x=>x.region===region&&x.kind===kind)?.localEvidenceReviewed,k+' no false editorial approval');
    const html=g.render(r,kind);
    const p=html.match(/지역별 차량 위치와 이용 조건<\/h4><p>(.*?)<\/p>/)?.[1];
@@ -721,7 +732,7 @@ test('published source bodies cover every audited guide and pass the same editor
  assert.equal(revised.length,1627);
  assert(revised.some(row=>row.id===2341),'Yeompo transport now has an explicit reviewed booking body');
  const archived=new Map([...require('../data/locality-remediation-baseline-104-113-a.json'),...require('../data/locality-remediation-baseline-104-113-b.json'),...require('../data/locality-remediation-baseline-114.json'),...require('../data/locality-remediation-baseline-115.json'),...require('../data/locality-remediation-baseline-116.json'),...require('../data/locality-remediation-baseline-117.json'),...require('../data/locality-remediation-baseline-118.json'),...require('../data/locality-remediation-baseline-119.json'),...require('../data/locality-remediation-baseline-120.json'),...require('../data/locality-remediation-baseline-121.json'),...require('../data/locality-remediation-baseline-122.json'),...require('../data/locality-remediation-baseline-123.json'),...require('../data/locality-remediation-baseline-124.json'),...require('../data/locality-remediation-baseline-126.json'),...require('../data/locality-remediation-baseline-127.json'),...require('../data/locality-remediation-baseline-128.json'),...require('../data/locality-remediation-baseline-129.json'),...require('../data/locality-remediation-baseline-130.json'),...require('../data/locality-remediation-baseline-131.json'),...require('../data/locality-remediation-baseline-132.json'),...require('../data/locality-remediation-baseline-133.json'),...require('../data/locality-remediation-baseline-134.json'),...require('../data/locality-remediation-baseline-135.json'),...require('../data/locality-remediation-baseline-136.json'),...require('../data/locality-remediation-baseline-137.json'),...require('../data/locality-remediation-baseline-138.json'),...require('../data/locality-remediation-baseline-139.json'),...require('../data/locality-remediation-baseline-140.json'),...require('../data/locality-remediation-baseline-141.json'),...require('../data/locality-remediation-baseline-142.json'),...require('../data/locality-remediation-baseline-143.json'),...require('../data/locality-remediation-baseline-144.json'),...require('../data/locality-remediation-baseline-145.json'),...require('../data/locality-remediation-baseline-146.json'),...require('../data/locality-remediation-baseline-147.json'),...require('../data/locality-remediation-baseline-148.json'),...require('../data/locality-remediation-baseline-152.json'),...require('../data/locality-remediation-baseline-153.json'),...require('../data/locality-remediation-baseline-154.json'),...require('../data/locality-remediation-baseline-155.json'),...require('../data/locality-remediation-baseline-156.json'),...require('../data/locality-remediation-baseline-157.json'),...require('../data/locality-remediation-baseline-158.json'),...require('../data/locality-remediation-baseline-159.json'),...require('../data/locality-remediation-baseline-160.json'),...require('../data/locality-remediation-baseline-161.json'),...require('../data/locality-remediation-baseline-162.json'),...require('../data/locality-remediation-baseline-163.json'),...require('../data/locality-remediation-baseline-164.json'),...require('../data/locality-remediation-baseline-166.json'),...require('../data/locality-remediation-baseline-recovered.json'),...require('../data/locality-remediation-baseline-805-20261204.json')].map(row=>[row.kind+'|'+row.region,row]));
- for(const row of revised){const k=row.kind+'|'+row.region;if(g.targets.has(k))continue;const previous=archived.get(k)||dec05ByKey.get(k);assert(previous,k+' improved source must have exact historical snapshot');for(const field of ['pickup','handover'])assert.equal(row.bookingBody[field],row[field],k+' current source and published body must match');}
+ for(const row of revised){const k=row.kind+'|'+row.region;if(g.targets.has(k))continue;const previous=archived.get(k)||dec05ByKey.get(k)||dec08ByKey.get(k);assert(previous,k+' improved source must have exact historical snapshot');for(const field of ['pickup','handover'])assert.equal(row.bookingBody[field],row[field],k+' current source and published body must match');}
  for(const k of g.targets.keys())assert(revised.some(row=>row.kind+'|'+row.region===k),k+' current review target has published body');
  const published=rows.map(row=>row.bookingBody?{...row,...row.bookingBody}:row);
  const issues=reviewTargets(published);
