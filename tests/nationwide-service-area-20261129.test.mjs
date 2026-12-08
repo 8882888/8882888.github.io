@@ -56,7 +56,7 @@ test('Every owned regional service page describes its real administrative area, 
   // Owner Naver snapshot 2026-11-28: prioritize high-impression, low-CTR canonicals.
   // Confirm the final served HTML, not only the source metadata.
   for(const [p,phrase] of [
-   ['/daeri/gangwon/gangreung-si/','강릉대리운전 요금조회'],
+   ['/daeri/gangwon/gangreung-si/','강릉대리운전 | 야간·심야 귀가 요금조회·전화예약'],
    ['/taksong/gangwon/gangreung-si/','강릉탁송·자동차탁송 비용조회'],
    ['/service/taksong/','서비스센터탁송 비용조회'],
    ['/service/corporate/','전국 법인대리운전']
