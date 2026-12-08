@@ -14,8 +14,9 @@ const byPath=new Map(regions.flatMap(r=>['daeri','taksong'].map(k=>[routeFor(r,k
 const latestBatch=read('data/owner-completed-rides-20261204.json');
 const additionalBatch=read('data/owner-completed-rides-20261205.json');
 const currentBatch=read('data/owner-completed-rides-20261206.json');
-const evidence=[...queue.filter(x=>x.ownerExport20261129===true),...latestBatch.records,...additionalBatch.records,...currentBatch.records];
-const guide=owner.create({queue,summary:read('data/owner-completed-rides-20261129.json'),latestBatch,additionalBatch,currentBatch,regions:byFull,routeFor,owners,published:[],esc:String});
+const dec08Batch=read('data/owner-completed-rides-20261208.json');
+const evidence=[...queue.filter(x=>x.ownerExport20261129===true),...latestBatch.records,...additionalBatch.records,...currentBatch.records,...dec08Batch.records];
+const guide=owner.create({queue,summary:read('data/owner-completed-rides-20261129.json'),latestBatch,additionalBatch,currentBatch,dec08Batch,regions:byFull,routeFor,owners,published:[],esc:String});
 test('All 335 exact endpoint candidates generate distinct concise source-backed snippets',()=>{
  assert.equal(paths.length,335);assert.equal(new Set(paths).size,335);
  const titles=new Set(),descs=new Set();
@@ -30,6 +31,12 @@ test('All 335 exact endpoint candidates generate distinct concise source-backed 
   assert.ok(newest&&meta.description.includes(newest),p+' latest exact endpoint date');
   assert.ok(exact.some(x=>meta.description.includes(x.date)&&meta.description.includes('당시 '+x.fare)),p);
  }
+ const paltan=byFull.get('경기도 화성시 만세구 팔탄면');
+ const newMeta=guide.searchMeta(paltan,'taksong');
+ assert.ok(newMeta.description.includes('2026-12-07')&&newMeta.description.includes('당시 70,000원'),'latest confirmed five-ton completed fare');
+ assert.equal(dec08Batch.records.length,11);
+ assert.equal(dec08Batch.nonCompleted.records.length,12);
+ assert.ok(dec08Batch.nonCompleted.records.every(x=>Object.keys(x).length===1&&['reserved','inquiry'].includes(x.status)));
  const hwado=byFull.get('인천광역시 강화군 화도면');
  const refreshed=guide.searchMeta(hwado,'daeri');
  assert.ok(refreshed.description.includes('2026-12-02')&&refreshed.description.includes('당시 50,000원'));
