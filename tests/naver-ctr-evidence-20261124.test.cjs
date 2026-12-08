@@ -58,10 +58,10 @@ test('Service-center content CTR: title, OG and H1 consistently identify auto de
 });
 test('Gangneung new search title preserves the priority region detail and verified ride separation',()=>{
  const part=server.slice(server.indexOf('const gangneungSearchTitle='),server.indexOf('const gangwonProvinceDaeri='));
- assert.ok(part.includes('강릉탁송·자동차탁송 비용조회 | 강릉항·경포·주문진·장거리 예약'));
+ assert.ok(part.includes('강릉탁송·자동차탁송 비용조회 | 장거리 차량이동·예약'));
  assert.ok(!part.includes('강릉탁송 실제 후기·요금 | 용인→강릉'));
  const p=JSON.parse(read('data/priority-regions.json')).pages.find(x=>x.region==='강원특별자치도 강릉시'&&x.kind==='taksong');
- const newDescription='강릉탁송 비용조회. 강릉항·주문진·동해안 종주 차량회수 자동차탁송·입출고 상담. 강릉 경포대와 주문진·강릉항 차량 인수 상담 1811-4294.';
+ const newDescription='강릉탁송 출발·도착 예상비용 조회. 강릉항·주문진·동해안 종주 차량회수 자동차탁송·입출고 상담. 강릉 경포대와 주문진·강릉항 차량 인수 예약 1811-4294.';
  assert.ok(server.includes(newDescription));
  assert.ok(newDescription.includes(p.topic));
  assert.ok(newDescription.includes(p.detail.split(/[.!?。]/)[0].trim().slice(0,16)));
