@@ -11,7 +11,7 @@
   "eligible": 11,
   "eligibleDaeri": 5,
   "eligibleTaksong": 6,
-  "method": "Source workbook status 종료 only for public reviews. 탁 departure OR 톨포 destination identifies transport; toll inclusion only with explicit marker. Administrative names checked against repository inventory; 5-ton truck confirmed by owner. Dates from source, fares and distances recorded rather than current quotes. No personal names, phone numbers, registration numbers, exact addresses, IDs, times or raw notes.",
+  "method": "Source workbook status 종료 only for public reviews. 탁 departure OR 톨포 destination identifies transport; toll inclusion only with explicit marker. Administrative names checked against repository inventory; 5-ton truck confirmed by owner. Dates from source, fares and distances recorded rather than current quotes. No personal names, phone numbers, registration numbers, exact addresses, IDs, times or raw notes. Pending and reserved details removed from public source; status counts only. Source administrative columns verified on 2026-12-08.",
   "records": [
     {
       "date": "2026-12-08",
@@ -145,117 +145,45 @@
     }
   ],
   "nonCompleted": {
-    "publication": "not rendered as completed reviews",
+    "publication": "aggregate counts only; no future customer itineraries in public repository",
     "reserved": 2,
     "inquiry": 10,
     "records": [
       {
-        "date": "2026-12-25",
-        "status": "reserved",
-        "service": "taksong",
-        "departure": "충청북도 청주시",
-        "destination": "울산광역시 북구",
-        "quotedFareWon": 110000,
-        "recordedDistanceKm": 240.2,
-        "tollIncluded": true
+        "status": "reserved"
       },
       {
-        "date": "2026-12-25",
-        "status": "inquiry",
-        "service": "taksong",
-        "departure": "전라남도 구례군 성삼재",
-        "destination": "경상남도 산청군 중산리",
-        "quotedFareWon": 120000,
-        "recordedDistanceKm": 85,
-        "tollIncluded": true
+        "status": "inquiry"
       },
       {
-        "date": "2026-12-25",
-        "status": "inquiry",
-        "service": "taksong",
-        "departure": "전라남도 구례군 화엄사",
-        "destination": "경상남도 산청군 대원사",
-        "quotedFareWon": 120000,
-        "recordedDistanceKm": 82.3,
-        "tollIncluded": true
+        "status": "inquiry"
       },
       {
-        "date": "2026-12-19",
-        "status": "inquiry",
-        "service": "taksong",
-        "departure": "전라남도 구례군 성삼재",
-        "destination": "경상남도 산청군 대원사",
-        "quotedFareWon": 120000,
-        "recordedDistanceKm": 66.4,
-        "tollIncluded": true
+        "status": "inquiry"
       },
       {
-        "date": "2026-12-09",
-        "status": "reserved",
-        "service": "taksong",
-        "departure": "경기도 양주시",
-        "destination": "경기도 고양시",
-        "quotedFareWon": 40000,
-        "recordedDistanceKm": 41.8,
-        "tollIncluded": true
+        "status": "reserved"
       },
       {
-        "date": "2026-12-08",
-        "status": "inquiry",
-        "service": "taksong",
-        "departure": "전북특별자치도 남원시",
-        "destination": "강원특별자치도 정선군",
-        "quotedFareWon": 200000,
-        "recordedDistanceKm": 357.5,
-        "tollIncluded": true
+        "status": "inquiry"
       },
       {
-        "date": "2026-12-07",
-        "status": "inquiry",
-        "service": "taksong",
-        "departure": "강원특별자치도 춘천시",
-        "destination": "충청남도 당진시",
-        "quotedFareWon": 120000,
-        "recordedDistanceKm": 189.4,
-        "tollIncluded": true
+        "status": "inquiry"
       },
       {
-        "date": "2026-12-07",
-        "status": "inquiry",
-        "service": "taksong",
-        "departure": "인천광역시 서해구",
-        "destination": "강원특별자치도 강릉시",
-        "quotedFareWon": null,
-        "recordedDistanceKm": 247.8,
-        "tollIncluded": false
+        "status": "inquiry"
       },
       {
-        "date": "2026-12-07",
-        "status": "inquiry",
-        "service": "taksong",
-        "departure": "부산광역시 기장군",
-        "destination": "부산광역시 강서구",
-        "quotedFareWon": 80000,
-        "recordedDistanceKm": 45.9,
-        "tollIncluded": true
+        "status": "inquiry"
       },
       {
-        "date": "2026-12-08",
-        "status": "inquiry",
-        "service": null,
-        "routeIncomplete": true
+        "status": "inquiry"
       },
       {
-        "date": "2026-12-07",
-        "status": "inquiry",
-        "service": null,
-        "routeIncomplete": true
+        "status": "inquiry"
       },
       {
-        "date": "2026-12-07",
-        "status": "inquiry",
-        "service": null,
-        "routeIncomplete": true
+        "status": "inquiry"
       }
     ]
   }
