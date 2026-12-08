@@ -1,0 +1,52 @@
+name: Homepage mobile booking-first check
+on:
+  pull_request:
+    paths: ['index.html', '.github/workflows/homepage-booking-first-dec09.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: |
+          npm install --no-save --no-audit --no-fund playwright@1.56.1
+          npx playwright install chromium --only-shell
+      - run: |
+          PORT=3000 PUBLIC_HOST=jeongukdaeri.kr node server.js > /tmp/homepage-server.log 2>&1 &
+          trap 'kill $!' EXIT
+          curl --retry 30 --retry-connrefused --retry-delay 2 -fsS http://127.0.0.1:3000/health -o /dev/null
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {chromium} from 'playwright';
+          const base='http://127.0.0.1:3000';
+          const browser=await chromium.launch();
+          try {
+            for (const width of [320,360,390,430]) {
+              const page=await browser.newPage({viewport:{width,height:640},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+              await page.route('**/*',r=>r.request().url().startsWith(base+'/')&&r.request().method()==='GET'&&['document','stylesheet','font','image','script'].includes(r.request().resourceType())?r.continue():r.abort());
+              const response=await page.goto(base+'/',{waitUntil:'load',timeout:30000});
+              assert.equal(response.status(),200);
+              const audit=await page.evaluate(()=>{
+                const link=document.querySelector('header a[href="tel:18114294"]'), r=link.getBoundingClientRect();
+                const stats=document.querySelector('#homepage-traffic-operator-details');
+                return {call:link.textContent.trim(),top:r.top,height:r.height,width:r.width,
+                  visible:r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth&&r.height>=44&&r.width>=44&&link.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)),
+                  statsClosed:!stats.open,afterMain:!!(document.querySelector('main').compareDocumentPosition(stats)&Node.DOCUMENT_POSITION_FOLLOWING),
+                  statsOutsideHeader:!document.querySelector('header #traffic-stats-panel'),
+                  ids:['today-visit-number','total-visit-number','phone-click-number','traffic-call-trigger','traffic-sources-detail','exclude-my-visits','quote-success-summary-20261107'].every(id=>document.querySelectorAll('#'+id).length===1),
+                  quote:!!document.querySelector('#homepage-fare-top'),canonical:document.querySelector('link[rel=canonical]')?.href};
+              });
+              console.log(JSON.stringify({width,...audit}));
+              assert.ok(audit.visible&&audit.statsClosed&&audit.afterMain&&audit.statsOutsideHeader&&audit.ids&&audit.quote);
+              assert.equal(audit.canonical,'https://jeongukdaeri.kr/');
+              await page.locator('#homepage-traffic-operator-details summary').click();
+              assert.ok(await page.locator('#traffic-stats-panel').isVisible());
+              await page.close();
+            }
+          } finally {await browser.close()}
+          JS
