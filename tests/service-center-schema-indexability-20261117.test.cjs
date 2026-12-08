@@ -61,15 +61,17 @@ test('schema helper links only public canonical page, service and accurate bread
 });
 
 test('service-center pages remain indexable, are linked from sitemap, and expose truthful JSON-LD',async()=>{
- const child=spawn(process.execPath,['server.js'],{cwd:ROOT,env:{...process.env,PORT:String(PORT),PUBLIC_HOST:'jeongukdaeri.kr'},stdio:'ignore'});
+ const child=spawn(process.execPath,['server.js'],{cwd:ROOT,env:{...process.env,PORT:String(PORT),PUBLIC_HOST:'jeongukdaeri.kr'},stdio:['ignore','ignore','pipe']});
+ let startupStderr='';
+ child.stderr.on('data',chunk=>{startupStderr=(startupStderr+chunk.toString()).slice(-12000);});
  try{
   let ready=false;
   for(let i=0;i<120;i++){
-   if(child.exitCode!==null)throw Error('server exited '+child.exitCode);
+   if(child.exitCode!==null)throw Error('server exited '+child.exitCode+'\n'+startupStderr);
    try{if((await fetch(LOCAL+'/health',{signal:AbortSignal.timeout(1300)})).ok){ready=true;break}}catch{}
    await new Promise(resolve=>setTimeout(resolve,200));
   }
-  assert(ready,'local server started');
+  assert(ready,'local server started\n'+startupStderr);
   const sitemapFeeds=['/sitemap.xml','/sitemap-priority.xml'];
   const sitemapBodies=new Map();
   for(const feed of sitemapFeeds){
