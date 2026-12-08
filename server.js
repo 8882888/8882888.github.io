@@ -3473,6 +3473,7 @@ function respond(res,status,body,type='text/html; charset=utf-8'){
    html=html.replace('</body>','<script src="/assets/traffic-analytics.js?v=20261109-overnight-visit" defer></script></body>');
   }
   html=overnightDiscovery(serviceKeywordEntry.enhance(html,res._smartPath||''),res._smartPath||'');
+  html=require('./lib/year-end-long-distance-20261208.cjs').enhance(html,res._smartPath||'');
   // Apply only to the final HTML head; never change canonical, robots or visible content.
   // Keep all human-reviewed priority topic and first-source-sentence context.
   // The 59 entries fit within 80 Unicode code points when boilerplate is omitted.
