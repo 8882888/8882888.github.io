@@ -5139,6 +5139,9 @@ if(pathname==='/region-live/'||pathname==='/region-live'){return (async()=>{
  const body='<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,follow"><title>전국 읍면동리 실시간 탁송·대리운전 검색 | 스마트24</title></head><body><main style="max-width:760px;margin:30px auto;padding:20px;font:17px/1.7 sans-serif"><h1>전국 읍·면·동·리 탁송·대리운전 실시간 검색</h1>'+form+'<p>'+esc(notice)+'</p><ul>'+rows+'</ul><p><a href="/region/">전체 지역 안내</a> · <a href="tel:18114294">상담 1811-4294</a></p><p>실제 기사 배정과 요금은 지역·시간·기사 수급에 따라 확인됩니다.</p></main></body></html>';
  return respond(res,200,body,'text/html; charset=utf-8');
 })().catch(err=>{console.error('region-live handler error',err);return respond(res,500,'지역 검색 오류')})}
+// The Sejong administrative grouping is not a customer locality. Only its exact standalone paths redirect; all descendant canonicals stay unchanged.
+const sejongInternalGroup=pathname.match(/^\/(daeri|taksong)\/sejong\/jikhal\/?$/);
+if(sejongInternalGroup){res.writeHead(301,{location:'/'+sejongInternalGroup[1]+'/sejong/'+u.search});return res.end()}
 const hierarchicalMatch=pathname.match(/^\/(daeri|taksong)\/([a-z0-9-]+(?:\/[a-z0-9-]+)*)\/?$/);
 if(hierarchicalMatch){const r=byPath.get(hierarchicalMatch[2]);if(!r)return respond(res,404,'지역 정보를 찾을 수 없습니다.');const target=servicePath(r,hierarchicalMatch[1]);if(pathname!==target){res.writeHead(301,{location:target+u.search});return res.end()}return regionalPageCache.get(hierarchicalMatch[1]+'|'+r.slug,()=>servicePage(r,hierarchicalMatch[1])).then(html=>{
  // Add the original-source, direction-labelled v2 evidence on two canonical pages only.
@@ -5149,7 +5152,7 @@ if(hierarchicalMatch){const r=byPath.get(hierarchicalMatch[2]);if(!r)return resp
  }
  return respond(res,200,html);
 }).catch(err=>{console.error('regional page error',err);respond(res,500,'페이지 생성 오류')})}
-const serviceMatch=pathname.match(/^\/service\/(area-[0-9]+)\/(daeri|taksong)\/?$/);if(serviceMatch){const r=bySlug.get(serviceMatch[1]);if(!r)return respond(res,404,'지역 정보를 찾을 수 없습니다.');res.writeHead(301,{location:servicePath(r,serviceMatch[2])});return res.end()}
+const serviceMatch=pathname.match(/^\/service\/(area-[0-9]+)\/(daeri|taksong)\/?$/);if(serviceMatch){const r=bySlug.get(serviceMatch[1]);if(!r)return respond(res,404,'지역 정보를 찾을 수 없습니다.');res.writeHead(301,{location:servicePath(r,serviceMatch[2]).replace(/^\/(daeri|taksong)\/sejong\/jikhal\/$/,'/$1/sejong/')});return res.end()}
 const curatedRegionFiles=new Set(['seoul-daeri-taksong','gyeonggi-daeri-taksong','incheon-daeri-taksong','busan-daeri-taksong','daegu-daeri-taksong','gangwon-daeri-taksong','gangneung-taksong','detail']);
 const match=pathname.match(/^\/region\/([^/]+)\/?$/);
 if(match){
