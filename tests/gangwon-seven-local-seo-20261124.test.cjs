@@ -7,7 +7,7 @@ const {create}=require('../lib/gangwon-seven-local-seo-20261124.cjs');
 const legal=JSON.parse(fs.readFileSync(path.join(__dirname,'../data/legal-regions/10.json'),'utf8')).full_names;
 const gw='강원특별자치도 ';
 const names=[
- gw+'속초시',gw+'강릉시',gw+'태백시',gw+'평창군',gw+'평창군 대관령면',
+ gw+'속초시',gw+'강릉시',gw+'강릉시 옥계면',gw+'태백시',gw+'평창군',gw+'평창군 대관령면',
  gw+'고성군',gw+'정선군',gw+'정선군 사북읍',gw+'정선군 고한읍'
 ];
 const extras=[gw+'고성군 토성면',gw+'평창군 진부면'];
@@ -15,7 +15,7 @@ const regions=new Map([...names,...extras].map((full_name,i)=>[full_name,{full_n
 const esc=x=>String(x).replace(/&/g,'&amp;').replace(/"/g,'&quot;');
 const servicePath=(r,k)=>'/'+k+'/gangwon/'+encodeURIComponent(r.full_name)+'/';
 const seo=create({regionByFullName:regions,servicePath,esc});
-test('nine canonical legal regions, eighteen service guides, fourteen unique new meta variants',()=>{
+test('ten canonical legal regions, twenty service guides, sixteen unique new meta variants',()=>{
  assert.deepEqual([...seo.regions],names);
  for(const name of names)assert.ok(legal.includes(name),'invalid legal region '+name);
  const titles=new Set(),descs=new Set();
@@ -43,8 +43,8 @@ test('nine canonical legal regions, eighteen service guides, fourteen unique new
   }
   htmlCount++;
  }
- assert.equal(htmlCount,18);
- assert.equal(metaCount,14);
+ assert.equal(htmlCount,20);
+ assert.equal(metaCount,16);
 });
 test('Gangwon Land is attributed to Jeongseon Sabuk, not Taebaek or Gohan',()=>{
  const sb=seo.section(regions.get(gw+'정선군 사북읍'),'daeri');
@@ -97,4 +97,15 @@ test('Gangneung connects distinct existing customer intents without new sitemap 
  }
  assert.doesNotMatch(seo.section(regions.get(gw+'속초시'),'daeri'),/gangneung-customer-journey/);
  assert.ok(!owners['/region/gangneung-taksong/'],'retired guide must not be submitted');
+});
+
+test('East coast weekend golf and dining guidance is local, with distinct vehicle-only handover',()=>{
+ const owners=JSON.parse(fs.readFileSync(path.join(__dirname,'../data/sitemap-url-owners.json'),'utf8'));
+ for(const [name,slug] of [['속초시','sokcho-si'],['강릉시','gangreung-si'],['강릉시 옥계면','gangreung-si/okgye-myeon'],['고성군','goseong-gun']]){
+  const r=regions.get(gw+name),d=seo.section(r,'daeri'),t=seo.section(r,'taksong');
+  for(const word of ['골프','곰치국','횟집','주말'])assert.ok(d.includes(word),name+' '+word);
+  assert.match(t,/차량만|자동차만/);
+  for(const kind of ['daeri','taksong'])assert.ok(owners['/'+kind+'/gangwon/'+slug+'/']);
+ }
+ assert.match(seo.meta(regions.get(gw+'강릉시 옥계면'),'daeri').title,/옥계면대리운전/);
 });
