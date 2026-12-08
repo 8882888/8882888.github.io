@@ -19,9 +19,9 @@ jobs:
         with:
           node-version: 24
       - run: |
-          npm install --no-save --no-audit --no-fund playwright@1.56.1
-          sudo apt-get update -qq && sudo apt-get install -y fonts-noto-cjk
-          npx playwright install chromium
+          timeout 120 npm install --fetch-retries=2 --no-save --no-audit --no-fund playwright@1.56.1
+          timeout 120 sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=15 install -y fonts-noto-cjk || (timeout 90 sudo apt-get update -qq && timeout 90 sudo apt-get install -y fonts-noto-cjk)
+          timeout 150 npx playwright install chromium --only-shell
       - run: |
           PORT=3000 PUBLIC_HOST=jeongukdaeri.kr node server.js > /tmp/server-log 2>&1 &
           trap 'kill $!' EXIT
