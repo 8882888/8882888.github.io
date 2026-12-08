@@ -263,7 +263,21 @@ async function main(){
  async function worker(){
   while(next<queue.length){
    const i=next++,item=queue[i];
-   let row;try{row=classify(item,await get(item.url,20000))}
+   let row;try{const response=await get(item.url,20000);
+    const group=SCOPE!=='submitted' && /^\/(daeri|taksong)\/sejong\/jikhal\/$/.exec(item.url);
+    if(group){
+     const target='/'+group[1]+'/sejong/';
+     if(response.status!==301 || response.headers.get('location')!==target){
+      row=classify(item,response);
+      row.problems.push('unexpected_sejong_group_redirect');
+     }else{
+      row=classify({...item,url:target},await get(target,20000));
+      row.url=item.url;
+      row.warnings.push('verified_301_to_'+target);
+      row.status=301;
+      if(row.noindex)row.problems.push('sejong_hub_noindex');
+     }
+    }else row=classify(item,response)}
    catch(e){row={...item,status:0,requestAttempts:3,descriptionLength:0,description:'',jsonldBlocks:0,jsonldTypes:[],noindex:false,canonical:'',problems:['request_failure'],warnings:[],error:String(e).slice(0,130)}}
    rows.push(row);
    if(rows.length%500===0){report(rows);console.log('CHECKED '+rows.length+'/'+queue.length+' shard '+SHARD)}
