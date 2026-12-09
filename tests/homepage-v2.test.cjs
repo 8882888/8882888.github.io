@@ -168,6 +168,11 @@ test('homepage native one-tap telephone action is visible before scrolling and f
  const top=html.match(/<a class="header-call"[^>]*>[\s\S]*?<\/a>/)?.[0];
  assert.ok(top&&top.includes('href="tel:18114294"')&&top.includes('누르면 전화 연결')&&top.includes('min-height:68px'));
  assert.ok(html.indexOf(top)<html.indexOf('id="traffic-stats-panel"'));
+ const details=html.match(/<details id="homepage-traffic-operator-details"[^>]*>[\s\S]*?<\/details>/)?.[0];
+ assert.ok(details&&details.includes('id="traffic-stats-panel"')&&details.includes('id="exclude-my-visits"'));
+ assert.ok(html.indexOf(details)>html.indexOf('</main>'));
+ assert.doesNotMatch(details.split('>')[0],/\bopen\b/);
+ assert.doesNotMatch(html.match(/<header>[\s\S]*?<\/header>/)[0],/id="traffic-stats-panel"/);
  const direct=html.match(/<div id="homepage-direct-booking-20261203"[\s\S]*?<\/div>/)?.[0];
  assert.ok(direct&&direct.includes('href="tel:18114294"'));
  assert.ok(html.indexOf(direct)<html.indexOf('id="homepage-fare-form"'));
