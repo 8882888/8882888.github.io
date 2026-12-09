@@ -3396,8 +3396,21 @@ function respond(res,status,body,type='text/html; charset=utf-8'){
 
   // These three audited information pages are rendered without central SEO
   // overrides by their legacy handlers; synchronize their head and WebPage data.
-  if(['/service/long-distance-daeri/','/recruit/daeri/','/recruit/taksong/'].includes(res._smartPath||''))
+  if(['/daeri/seoul/gangnam-gu/','/service/long-distance-daeri/','/service/long-distance-taksong/','/recruit/daeri/','/recruit/taksong/'].includes(res._smartPath||''))
     html=applySeo(html,res._smartPath);
+  // Keep these three commercial WebPage identities aligned with their canonical search title.
+  if(['/daeri/seoul/gangnam-gu/','/service/long-distance-daeri/','/service/long-distance-taksong/'].includes(res._smartPath||'')){
+   const rule=seoRules.get(res._smartPath),url='https://'+(process.env.PUBLIC_HOST||'jeongukdaeri.kr')+res._smartPath;
+   html=html.replace(/(<script\b(?=[^>]*\btype=["']application\/ld\+json["'])[^>]*>)([\s\S]*?)(<\/script>)/gi,(whole,open,source,close)=>{
+    try{const doc=JSON.parse(source);let changed=false;
+     const visit=node=>{if(Array.isArray(node)){node.forEach(visit);return}if(!node||typeof node!=='object')return;
+      if([node['@type']].flat().includes('WebPage')&&(node.url===url||node['@id']===url+'#webpage')){node.name=rule.title;node.description=rule.description;changed=true;}
+      if(node['@graph'])visit(node['@graph']);
+     };visit(doc);
+     return changed?open+JSON.stringify(doc).replace(/</g,'\\u003c')+close:whole;
+    }catch{return whole;}
+   });
+  }
   // Human-reviewed descriptions are concise and unique for 16 priority canonicals.
   // Naver's 80-character guidance is advisory, not evidence of actual indexing.
   if(res._smartPath==='/service/taksong/')
