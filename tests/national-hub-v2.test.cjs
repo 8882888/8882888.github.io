@@ -31,3 +31,18 @@ test('existing sitemap-owned regional and public ride links remain reachable via
  assert.equal(new Set(paths).size,paths.length);
  for(const kind of ['daeri','taksong']){const out=render({legacy:'<html><head><title>test</title></head><body></body></html>',kind});for(const [p] of preservedDiscovery[kind]){assert.ok(owners[p],p);assert.ok(out.includes('href="'+p+'"'),p);}}
 });
+
+test('year-end booking stays on existing canonical driver hubs and connects to real corporate section without delaying the primary phone action',()=>{
+ const fs=require('node:fs'),path=require('node:path');
+ const head='<html><head><title>test</title></head><body></body></html>';
+ const daeri=render({legacy:head,kind:'daeri'}),taksong=render({legacy:head,kind:'taksong'});
+ const section=daeri.match(/<section id="year-end-daeri-booking-20261209">[\s\S]*?<\/section>/)?.[0];
+ assert.ok(section);
+ for(const term of ['송년회','망년회','신년회','자정','tel:18114294','/service/corporate/#corporate-year-end-booking-20261209','/service/long-distance-daeri/'])assert.ok(section.includes(term),term);
+ assert.ok(daeri.indexOf('id="national-daeri-night-call-v2"')<daeri.indexOf('id="year-end-daeri-booking-20261209"'));
+ assert.ok(!taksong.includes('id="year-end-daeri-booking-20261209"'));
+ const corporate=fs.readFileSync(path.join(__dirname,'../service/corporate/index.html'),'utf8');
+ assert.ok(corporate.includes('id="corporate-year-end-booking-20261209"'));
+ assert.ok(corporate.indexOf('id="corporate-primary-call-20261206"')<corporate.indexOf('id="corporate-year-end-booking-20261209"'));
+ assert.ok(owners['/service/corporate/']&&owners['/service/long-distance-daeri/']);
+});
