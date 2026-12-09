@@ -9,6 +9,7 @@ on:
       - 'tests/nationwide-evidence-coverage-20261121.test.cjs'
       - 'tests/dec09-gyeongbuk-gwangju-six-more.test.cjs'
       - 'tests/dec09-six-transport-recovery.test.cjs'
+      - 'tests/dec09-gyeongbuk-six-transport.test.cjs'
       - 'tests/nationwide-locality-template-audit-20261121.test.cjs'
       - 'tests/national-32-existing-local-guide-details-20261121.test.cjs'
       - 'tests/nationwide-batch2-32-unique-local-guides-20261121.test.cjs'
@@ -36,6 +37,7 @@ on:
       - 'tests/nationwide-evidence-coverage-20261121.test.cjs'
       - 'tests/dec09-gyeongbuk-gwangju-six-more.test.cjs'
       - 'tests/dec09-six-transport-recovery.test.cjs'
+      - 'tests/dec09-gyeongbuk-six-transport.test.cjs'
       - 'tests/nationwide-locality-template-audit-20261121.test.cjs'
       - 'tests/national-32-existing-local-guide-details-20261121.test.cjs'
       - 'tests/nationwide-batch2-32-unique-local-guides-20261121.test.cjs'
@@ -103,6 +105,8 @@ jobs:
         run: node --test tests/dec09-gyeongbuk-gwangju-six-more.test.cjs
       - name: Validate six additional transport recovery guides
         run: node --test tests/dec09-six-transport-recovery.test.cjs
+      - name: Validate six additional Gyeongbuk transport guides
+        run: node --test tests/dec09-gyeongbuk-six-transport.test.cjs
       - name: Publish editorial review queue, NOT Naver index statistics
         if: always()
         uses: actions/upload-artifact@v4
