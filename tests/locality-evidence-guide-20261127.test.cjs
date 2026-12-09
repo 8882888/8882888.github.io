@@ -1356,3 +1356,22 @@ test('December sync preserves every evidence link and resolves all 820 original 
   if(current.evidenceKeys.has(k))assert(current.render(region,r.kind).includes('locality-batch-evidence'),k);
  }
 });
+
+test('three Dec 9 existing owned localities retain identity and grounded distinct booking advice',()=>{
+ const originals=require('../data/locality-remediation-baseline-dec09-reviewed-three.json');
+ const locations=require('../data/locality-source-evidence-20261127.json');
+ const owners=require('../data/sitemap-url-owners.json');
+ const routes={2071:'/daeri/gangwon/yangyang-gun/seo-myeon/',2470:'/daeri/gangwon/yeongwol-gun/sangdong-eup/',2434:'/daeri/gwangju/buk-gu/buk-dong/'};
+ assert.equal(originals.length,3);
+ for(const old of originals){
+  const current=currentRows.find(x=>x.id===old.id&&x.kind===old.kind);
+  assert(current);
+  for(const field of ['id','region','keyword','kind','related'])assert.equal(current[field],old[field]);
+  assert(owners[routes[old.id]]);
+  for(const field of ['topic','pickup','handover'])assert.notEqual(current[field],old[field]);
+  assert.equal(current.bookingBody.pickup,current.pickup);
+  assert.equal(current.bookingBody.handover,current.handover);
+  for(const location of locations[old.region].parking)assert.ok(current.pickup.includes(location.name));
+  assert(!reviewTargets(currentRows).has(rowKey(current)),rowKey(current)+' source quality');
+ }
+});
