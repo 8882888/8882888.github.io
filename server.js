@@ -3502,7 +3502,10 @@ function respond(res,status,body,type='text/html; charset=utf-8'){
     (res._smartPath==='/daeri/gangwon/gangreung-si/'?
      '강릉대리운전 | 경포·안목·교동·주문진 대리운전·법인·장거리 상담. 경포해변·안목해변의 음식점과 카페에서 심야 귀가 예약 '+PHONE:
      priorityFocus.region+' · '+priorityFocus.topic+'. '+metaFirstSentence+' 상담 '+PHONE):'';
-  body=normalizeSeoHead(stripPersonVehicleImages(keywordExpansion.enhance(html,res._smartPath||'')),
+  html=stripPersonVehicleImages(keywordExpansion.enhance(html,res._smartPath||''));
+  // Final commercial metadata takes precedence over generic keyword-card defaults.
+  if(['/daeri/seoul/gangnam-gu/','/service/long-distance-daeri/','/service/long-distance-taksong/'].includes(res._smartPath||''))html=applySeo(html,res._smartPath);
+  body=normalizeSeoHead(html,
     {xRobotsTag:res.getHeader('x-robots-tag'),preferredDescription:priorityFocus?(seoRules.get(res._smartPath)?.description||priorityMetaDescription):priorityMetaDescription,
      allowVerifiedRoute:verifiedRoutePagePaths.has(res._smartPath||''),
      // Factual page-level JSON-LD on all valid canonical HTML, including noindex.
