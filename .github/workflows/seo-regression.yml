@@ -26,6 +26,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Reject false-positive Yeti indexability diagnostics before merge
+        run: node --test tests/yeti-priority-indexability.test.cjs
       - name: Install dependencies
         run: npm install --no-audit --no-fund
       - name: Verify published titles and canonical URLs in regional HTML

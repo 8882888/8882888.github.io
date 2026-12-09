@@ -86,3 +86,19 @@ test('X-Robots-Tag Yeti / generic exclusions block Naver but Googlebot-only does
  assert.ok(inspectHtml(body(),url,new Headers({'x-robots-tag':'noindex, follow'})).issues.includes('header_noindex'));
  assert.ok(!inspectHtml(body(),url,new Headers({'x-robots-tag':'googlebot: noindex, Yeti: index'})).issues.includes('header_noindex'));
 });
+
+test('empty or whitespace canonical must not resolve to current URL and pass',()=>{
+ for(const value of ['', '   '])assert.ok(inspectHtml(body(value),url,new Headers()).issues.includes('empty_canonical'));
+ assert.ok(inspectHtml(body().replace('href="'+url+'"',''),url,new Headers()).issues.includes('empty_canonical'));
+});
+test('HTTP 200 with empty or whitespace body cannot pass indexability audit',async()=>{
+ for(const html of ['', '  \n\t']) {
+  const result=await checkOne('/taksong/busan/gijang-gun/',async()=>({status:200,headers:new Headers({'content-type':'text/html'}),text:async()=>html}));
+  assert.ok(result.issues.includes('empty_response_body'));
+ }
+});
+test('body read failure remains a failure even when HTTP is 200',async()=>{
+ const result=await checkOne('/taksong/busan/gijang-gun/',async()=>({status:200,headers:new Headers({'content-type':'text/html'}),text:async()=>{throw new Error('truncated')}}));
+ assert.ok(result.issues.includes('response_body_failure'));
+ assert.ok(result.issues.includes('empty_response_body'));
+});

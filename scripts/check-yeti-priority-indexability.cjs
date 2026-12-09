@@ -56,6 +56,7 @@ function inspectHtml(html,expectedUrl,headers,options={}){
  const canonicals=tags.filter(tag=>attribute(tag,'rel').toLowerCase().split(/\s+/).includes('canonical'));
  const target=canonicals.length===1?attribute(canonicals[0],'href'):'';
  if(canonicals.length!==1)issues.push('missing_or_multiple_canonical');
+ else if(!target.trim())issues.push('empty_canonical');
  else {
   try{if(new URL(target,expectedUrl).href!==expectedUrl)issues.push('canonical_mismatch');}
   catch{issues.push('invalid_canonical')}
@@ -98,7 +99,8 @@ async function checkOne(route,fetchImpl=fetch,base=BASE){
  let html='';
  try{html=await response.text()}catch(e){issues.push('response_body_failure')}
  let title='',description='',canonical='';
- if(html&&/text\/html/i.test(contentType)){
+ if(!html.trim())issues.push('empty_response_body');
+ if(html.trim()&&/text\/html/i.test(contentType)){
   const parsed=inspectHtml(html,url,response.headers,{
    provinceHub:PROVINCE_DAERI_TARGETS.includes(route)||PROVINCE_TAKSONG_TARGETS.includes(route),
    nationalService:route==='/daeri/'?'daeri':route==='/taksong/'?'taksong':null
