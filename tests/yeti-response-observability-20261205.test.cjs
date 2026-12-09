@@ -14,6 +14,8 @@ test('non-monitor Yeti candidate logs status and response timing, not verified i
  assert.equal(row.identity,'unverified-User-Agent');
  assert.equal(row.path,'/daeri/');
  assert.equal(row.status,200);
+ assert.equal(row.completion,'finished');
+ assert.equal(row.robotsHeaderPolicy,'absent');
  assert.ok(Number.isFinite(row.responseMs)&&row.responseMs>=0);
  assert.equal(row.declaredBytes,12345);
  assert.equal(row.encoding,'gzip');
@@ -31,4 +33,35 @@ test('missing declared size is unknown, not zero',()=>{
  const r=response();let row;
  observeCrawlerRequest({headers:{'user-agent':'Yeti/1.1'},method:'HEAD',url:'/robots.txt'},r,x=>row=JSON.parse(x.slice('SEO_YETI_UA '.length)));
  r.emit('finish');assert.equal(row.declaredBytes,null);assert.equal(row.method,'HEAD');
+});
+
+test('Yeti close before finish is reported once and not mistaken for a successful response',()=>{
+ const r=response({'x-robots-tag':'noindex, follow','content-type':'text/html'});
+ const logs=[];
+ observeCrawlerRequest({method:'GET',url:'/taksong/',headers:{'user-agent':'Yeti/1.1'}},r,x=>logs.push(x));
+ r.emit('close');r.emit('finish');
+ assert.equal(logs.length,1);
+ const row=JSON.parse(logs[0].slice('SEO_YETI_UA '.length));
+ assert.equal(row.completion,'closed-before-finish');
+ assert.equal(row.robotsHeaderPolicy,'contains-noindex');
+ assert.equal(row.status,200,'nominal status alone does not prove delivery');
+});
+test('finish followed by close does not duplicate crawler observations',()=>{
+ const r=response({'x-robots-tag':'index, follow, private-marker'});
+ const logs=[];
+ observeCrawlerRequest({method:'GET',url:'/daeri/',headers:{'user-agent':'Yeti/1.1'}},r,x=>logs.push(x));
+ r.writableFinished=true;
+ r.emit('finish');r.emit('close');
+ assert.equal(logs.length,1);
+ const row=JSON.parse(logs[0].slice('SEO_YETI_UA '.length));
+ assert.equal(row.completion,'finished');
+ assert.equal(row.robotsHeaderPolicy,'present-without-noindex');
+ assert.doesNotMatch(logs[0],/private-marker/);
+});
+test('Yeti close with writableFinished true records a completed response',()=>{
+ const r=response();const logs=[];
+ r.writableFinished=true;
+ observeCrawlerRequest({headers:{'user-agent':'Yeti/1.1'},method:'HEAD',url:'/sitemap.xml'},r,x=>logs.push(x));
+ r.emit('close');
+ assert.equal(JSON.parse(logs[0].slice('SEO_YETI_UA '.length)).completion,'finished');
 });

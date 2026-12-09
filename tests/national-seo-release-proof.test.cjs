@@ -13,9 +13,9 @@ test('national SEO release proof is deterministic, rejects stale versions, and i
  assert.equal(matches(proof,{...proof,files:proof.files-1}),false);
  assert.deepEqual(Object.keys(proof).sort(),['files','guideFiles','provinces','revision']);
 });
-test('changes to regional guidance, completed rides and sitemap policy invalidate deployment proof without server change',t=>{
+test('changes to crawler diagnostics, seasonal guidance, completed rides and sitemap policy invalidate deployment proof without server change',t=>{
  const base=seoRelease(root),read=fs.readFileSync;
- for(const target of ['lib/owner-completed-reviews-20261129.cjs','lib/gangwon-zone-seo-20261129.cjs','data/sitemap-url-owners.json','data/verified-ride-publication-queue.json','data/owner-completed-rides-20261204.json','data/owner-completed-rides-20261205.json','data/owner-completed-rides-20261206.json','data/owner-completed-rides-20261208.json','data/owner-completed-rides-20261209.json','data/public-reviewed-rides-202610.json','data/published-ride-case-ids.json','data/legal-regions/10.json','data/naver-regional-focus-ninth-100.json']){
+ for(const target of ['lib/owner-completed-reviews-20261129.cjs','lib/crawler-observability.js','lib/year-end-long-distance-20261208.cjs','special/24-hour-service/index.html','lib/gangwon-zone-seo-20261129.cjs','data/sitemap-url-owners.json','data/verified-ride-publication-queue.json','data/owner-completed-rides-20261204.json','data/owner-completed-rides-20261205.json','data/owner-completed-rides-20261206.json','data/owner-completed-rides-20261208.json','data/owner-completed-rides-20261209.json','data/public-reviewed-rides-202610.json','data/published-ride-case-ids.json','data/legal-regions/10.json','data/naver-regional-focus-ninth-100.json']){
   const mock=t.mock.method(fs,'readFileSync',(filename,...args)=>{
    const result=read(filename,...args);
    return String(filename)===path.join(root,target)?Buffer.concat([Buffer.from(result),Buffer.from('\n')]):result;
