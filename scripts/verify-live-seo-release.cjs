@@ -122,9 +122,23 @@ async function main(){
    const reviewedXml=await read('/sitemap-regional-guides.xml');
    const reviewedSample='/taksong/busan/gijang-gun/fare/';
    const unreviewedSample='/taksong/gangwon/taebaek-si/fare/';
-   if(!priorityXml.includes(reviewedSample)||!reviewedXml.includes(reviewedSample)||
-      priorityXml.includes(unreviewedSample)||reviewedXml.includes(unreviewedSample)){
-    throw Error('Priority and regional guide sitemap quality gates differ on LIVE Cloudtype');
+   // Final XML is filtered by the canonical URL ownership manifest.
+   // A reviewed route must occur exactly once in its assigned feed, never both.
+   const owners=require('../data/sitemap-url-owners.json');
+   const owner=owners[reviewedSample];
+   if(!['/sitemap-priority.xml','/sitemap-regional-guides.xml'].includes(owner)||owners[unreviewedSample]){
+    throw Error('Local sitemap ownership quality gate differs for reviewed/unreviewed samples');
+   }
+   const reviewedLoc='<loc>'+new URL(reviewedSample,base).href+'</loc>';
+   const unreviewedLoc='<loc>'+new URL(unreviewedSample,base).href+'</loc>';
+   const priorityCount=priorityXml.split(reviewedLoc).length-1;
+   const reviewedCount=reviewedXml.split(reviewedLoc).length-1;
+   if(priorityCount!==Number(owner==='/sitemap-priority.xml')||
+      reviewedCount!==Number(owner==='/sitemap-regional-guides.xml')||
+      priorityXml.includes(unreviewedLoc)||reviewedXml.includes(unreviewedLoc)){
+    throw Error('LIVE sitemap ownership/quality mismatch: reviewed owner='+owner+
+     ', priority occurrences='+priorityCount+', regional occurrences='+reviewedCount+
+     ', unreviewed promoted='+(priorityXml.includes(unreviewedLoc)||reviewedXml.includes(unreviewedLoc)));
    }
    // Only broad administrative hubs are advertised in the public sitemap
    // index. Existing fine-grained 읍/면/동/리 routes still work for users,
