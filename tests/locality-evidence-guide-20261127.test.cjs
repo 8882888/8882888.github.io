@@ -1364,7 +1364,7 @@ test('three Dec 9 existing owned localities retain identity and grounded distinc
  const routes={2071:'/daeri/gangwon/yangyang-gun/seo-myeon/',2470:'/daeri/gangwon/yeongwol-gun/sangdong-eup/',2434:'/daeri/gwangju/buk-gu/buk-dong/'};
  assert.equal(originals.length,3);
  for(const old of originals){
-  const current=rows.find(x=>x.id===old.id&&x.kind===old.kind);
+  const current=currentRows.find(x=>x.id===old.id&&x.kind===old.kind);
   assert(current);
   for(const field of ['id','region','keyword','kind','related'])assert.equal(current[field],old[field]);
   assert(owners[routes[old.id]]);
@@ -1372,6 +1372,6 @@ test('three Dec 9 existing owned localities retain identity and grounded distinc
   assert.equal(current.bookingBody.pickup,current.pickup);
   assert.equal(current.bookingBody.handover,current.handover);
   for(const location of locations[old.region].parking)assert.ok(current.pickup.includes(location.name));
-  assert(!g.targets.has(rowKey(current)),rowKey(current)+' source quality');
+  assert(!reviewTargets(currentRows).has(rowKey(current)),rowKey(current)+' source quality');
  }
 });
