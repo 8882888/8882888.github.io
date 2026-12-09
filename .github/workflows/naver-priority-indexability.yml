@@ -1,5 +1,11 @@
 name: Check Naver priority crawlability and 8 sitemaps
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/report-naver-official-scorecard.mjs'
+      - 'tests/naver-official-scorecard.test.mjs'
+      - '.github/workflows/naver-priority-indexability.yml'
   workflow_dispatch:
 
   workflow_run:
@@ -15,7 +21,18 @@ concurrency:
   group: smart24-naver-priority-live
   cancel-in-progress: false
 jobs:
+  offline-owner-report:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/naver-official-scorecard.test.mjs
   read-only-audit:
+    if: github.event_name != 'pull_request'
     # Inspect the REAL live site even after a failed deploy. Otherwise drift
     # is exactly when the indexability audit would have been skipped.
     runs-on: ubuntu-latest
