@@ -18,6 +18,13 @@ const TARGETS=[
  '/daeri/','/taksong/',
  ...PROVINCE_DAERI_TARGETS,
  ...PROVINCE_TAKSONG_TARGETS,
+ '/service/long-distance-daeri/',
+ '/service/long-distance-taksong/',
+ '/special/24-hour-service/',
+ '/service/corporate/',
+ '/daeri/gangwon/gangreung-si/',
+ '/taksong/gangwon/gangreung-si/',
+ '/route-taksong/centers/',
  '/taksong/busan/gijang-gun/',
  '/taksong/gangwon/wonju-si/',
  '/taksong/gyeongnam/jinju-si/',
@@ -49,10 +56,17 @@ function xRobotsIndexAgents(value){
 }
 function inspectHtml(html,expectedUrl,headers,options={}){
  const issues=[];
- const title=(html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1]||'').replace(/<[^>]+>/g,'').trim();
+ // Exclude inert markup before counting actual document elements.
+ html=html.replace(/<!--[\s\S]*?-->/g,'').replace(/<(script|style|template)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,'');
+ const head=html.match(/<head\b[^>]*>([\s\S]*?)<\/head\s*>/i)?.[1]||'';
+ const body=html.match(/<body\b[^>]*>([\s\S]*?)<\/body\s*>/i)?.[1]||'';
+ const visibleText=value=>value.replace(/<[^>]+>/g,'').replace(/&(?:nbsp|#160|#x[aA]0);/gi,' ').trim();
+ const titles=[...head.matchAll(/<title\b[^>]*>([\s\S]*?)<\/title\s*>/gi)];
+ const title=titles.length===1?visibleText(titles[0][1]):'';
  if(!title)issues.push('missing_title');
- if(!/<h1\b[^>]*>/i.test(html))issues.push('missing_server_rendered_h1');
- const tags=html.match(/<link\b[^>]*>/gi)||[];
+ if(titles.length>1)issues.push('multiple_titles');
+ if(![...body.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1\s*>/gi)].some(m=>visibleText(m[1])))issues.push('missing_server_rendered_h1');
+ const tags=head.match(/<link\b[^>]*>/gi)||[];
  const canonicals=tags.filter(tag=>attribute(tag,'rel').toLowerCase().split(/\s+/).includes('canonical'));
  const target=canonicals.length===1?attribute(canonicals[0],'href'):'';
  if(canonicals.length!==1)issues.push('missing_or_multiple_canonical');
@@ -68,7 +82,7 @@ function inspectHtml(html,expectedUrl,headers,options={}){
  // without an agent or specifically scoped to Yeti do.
  if(xRobotsIndexAgents(headers.get('x-robots-tag')).some(agent=>agent==='robots'||agent==='yeti'))
   issues.push('header_noindex');
- const descriptionTags=(html.match(/<meta\b[^>]*>/gi)||[]).filter(tag=>attribute(tag,'name').toLowerCase()==='description');
+ const descriptionTags=(head.match(/<meta\b[^>]*>/gi)||[]).filter(tag=>attribute(tag,'name').toLowerCase()==='description');
  const description=descriptionTags.length===1?attribute(descriptionTags[0],'content').trim():'';
  if(!description)issues.push('missing_description');
  // GEO/AEO must be visible in the server response, not populated only by JavaScript.

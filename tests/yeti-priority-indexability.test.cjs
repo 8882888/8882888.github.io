@@ -102,3 +102,22 @@ test('body read failure remains a failure even when HTTP is 200',async()=>{
  assert.ok(result.issues.includes('response_body_failure'));
  assert.ok(result.issues.includes('empty_response_body'));
 });
+
+test('all seven existing commercial and cycling hubs remain in Yeti coverage with registered sitemap owners',()=>{
+ const owners=require('../data/sitemap-url-owners.json');
+ for(const route of ["/service/long-distance-daeri/","/service/long-distance-taksong/","/special/24-hour-service/","/service/corporate/","/daeri/gangwon/gangreung-si/","/taksong/gangwon/gangreung-si/","/route-taksong/centers/"]) {
+  assert.ok(TARGETS.includes(route),route);
+  assert.ok(owners[route],route+' missing sitemap owner');
+ }
+});
+test('commented or scripted metadata and blank H1 cannot pass',()=>{
+ const source=body();
+ for(const wrap of [x=>'<!--'+x+'-->',x=>'<script type="text/plain">'+x+'</script>',x=>'<template>'+x+'</template>']){
+  const html=source.replace(/<title>[\s\S]*?<\/title>/,wrap).replace(/<link[^>]*>/,wrap).replace(/<h1>[\s\S]*?<\/h1>/,wrap);
+  const issues=inspectHtml(html,url,new Headers()).issues;
+  for(const issue of ['missing_title','missing_or_multiple_canonical','missing_server_rendered_h1'])assert.ok(issues.includes(issue),issue);
+ }
+ assert.ok(inspectHtml(source.replace('<h1>기장군탁송</h1>','<h1> &nbsp; </h1>'),url,new Headers()).issues.includes('missing_server_rendered_h1'));
+ assert.ok(inspectHtml(source.replace('</head>','<title>다른 제목</title></head>'),url,new Headers()).issues.includes('multiple_titles'));
+ assert.deepEqual(inspectHtml(source,url,new Headers()).issues,[]);
+});
