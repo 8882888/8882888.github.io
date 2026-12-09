@@ -121,8 +121,25 @@ test('live release verifier rejects unreviewed priority guide resurrection',()=>
   'verify the actual priority sitemap after Cloudtype deployment');
  assert.ok(verifier.includes("const reviewedXml=await read('/sitemap-regional-guides.xml')"),
   'compare priority and reviewed sitemap on the same release');
- assert.ok(verifier.includes("priorityXml.includes(unreviewedSample)"),
-  'release must fail if a template-only priority guide is reintroduced');
+ assert.ok(verifier.includes('verifyGuideSitemapOwnership(priorityXml,reviewedXml,owners,reviewedSample,unreviewedSample);'),
+  'live release must call the tested ownership guard');
+ const {verifyGuideSitemapOwnership}=require('../scripts/verify-live-seo-release.cjs');
+ const reviewed='/taksong/busan/gijang-gun/fare/';
+ const unreviewed='/taksong/gangwon/taebaek-si/fare/';
+ const priority='/sitemap-priority.xml', regional='/sitemap-regional-guides.xml';
+ const owners=JSON.parse(fs.readFileSync(path.join(root,'data/sitemap-url-owners.json'),'utf8'));
+ const xml=(...routes)=>'<urlset>'+routes.map(route=>'<url><loc>https://jeongukdaeri.kr'+route+'</loc></url>').join('')+'</urlset>';
+ assert.equal(owners[reviewed],priority);
+ assert.equal(owners[unreviewed],undefined);
+ const check=(a,b,registry=owners)=>verifyGuideSitemapOwnership(a,b,registry,reviewed,unreviewed);
+ assert.doesNotThrow(()=>check(xml(reviewed),xml()));
+ assert.throws(()=>check(xml(reviewed),xml(reviewed)),/ownership mismatch/);
+ assert.throws(()=>check(xml(reviewed,reviewed),xml()),/ownership mismatch/);
+ assert.throws(()=>check(xml(),xml(reviewed)),/ownership mismatch/);
+ assert.throws(()=>check(xml(),xml()),/ownership mismatch/);
+ assert.throws(()=>check(xml(reviewed,unreviewed),xml()),/ownership mismatch/);
+ assert.throws(()=>check(xml(reviewed),xml(unreviewed)),/ownership mismatch/);
+ assert.throws(()=>check(xml(reviewed),xml(),{...owners,[unreviewed]:regional}),/ownership mismatch/);
 });
 
 test('Gijang-gun taksong has a direct homepage link and priority discovery URL',()=>{

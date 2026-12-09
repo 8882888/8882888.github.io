@@ -16,6 +16,16 @@ async function read(path){
  return response.text();
 }
 
+function verifyGuideSitemapOwnership(priorityXml,reviewedXml,owners,reviewedSample,unreviewedSample){
+ const feeds={'/sitemap-priority.xml':priorityXml,'/sitemap-regional-guides.xml':reviewedXml};
+ const owner=owners[reviewedSample];
+ const count=(xml,route)=>[...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].filter(m=>new URL(m[1]).pathname===route).length;
+ if(!Object.hasOwn(feeds,owner)||owners[unreviewedSample]||
+    Object.entries(feeds).some(([feed,xml])=>count(xml,reviewedSample)!==(feed===owner?1:0)||count(xml,unreviewedSample)!==0)){
+  throw Error('LIVE sitemap quality or ownership mismatch: '+JSON.stringify({owner,reviewed:Object.fromEntries(Object.entries(feeds).map(([feed,xml])=>[feed,count(xml,reviewedSample)])),unreviewed:Object.fromEntries(Object.entries(feeds).map(([feed,xml])=>[feed,count(xml,unreviewedSample)]))}));
+ }
+}
+
 async function main(){
  for(let attempt=1;attempt<=12;attempt++){
   try{
@@ -122,10 +132,10 @@ async function main(){
    const reviewedXml=await read('/sitemap-regional-guides.xml');
    const reviewedSample='/taksong/busan/gijang-gun/fare/';
    const unreviewedSample='/taksong/gangwon/taebaek-si/fare/';
-   if(!priorityXml.includes(reviewedSample)||!reviewedXml.includes(reviewedSample)||
-      priorityXml.includes(unreviewedSample)||reviewedXml.includes(unreviewedSample)){
-    throw Error('Priority and regional guide sitemap quality gates differ on LIVE Cloudtype');
-   }
+   // Single-owner sitemap policy: reviewed sample must appear exactly once,
+   // in its registered feed; unreviewed sample must remain absent from both.
+   const owners=JSON.parse(readFileSync(path.join(__dirname,'..','data','sitemap-url-owners.json'),'utf8'));
+   verifyGuideSitemapOwnership(priorityXml,reviewedXml,owners,reviewedSample,unreviewedSample);
    // Only broad administrative hubs are advertised in the public sitemap
    // index. Existing fine-grained 읍/면/동/리 routes still work for users,
    // but should not be promoted as thousands of repetitive index targets.
@@ -188,4 +198,5 @@ async function main(){
   }
  }
 }
-main().catch(()=>{process.exitCode=1;});
+if(require.main===module)main().catch(()=>{process.exitCode=1;});
+module.exports={verifyGuideSitemapOwnership};
