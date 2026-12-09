@@ -58,3 +58,20 @@ test('national transport hub gives a native phone action before quote form and l
  assert.ok(owners['/special/24-hour-service/']&&html.includes('href="/special/24-hour-service/"'));
  assert.ok(!render({legacy,kind:'daeri'}).includes('id="national-taksong-direct-call-v2"'));
 });
+
+test('shared production service-intent hero prioritizes native telephone action on legacy and compact national hubs',()=>{
+ const {enhance}=require('../lib/service-keyword-entry');
+ const legacy='<html><head><title>test</title></head><body><header><h1>test</h1></header><main><form action="/fare/"></form></main></body></html>';
+ for(const kind of ['daeri','taksong']){
+  for(const source of [legacy,render({legacy,kind})]){
+   const page=enhance(source,'/'+kind+'/');
+   const call=page.match(/<a id="national-service-primary-call-20261209"[^>]*>[\s\S]*?<\/a>/)?.[0];
+   assert.ok(call&&call.includes('href="tel:18114294"')&&call.includes('누르면 전화 연결'));
+   assert.ok(page.indexOf(call)<page.indexOf('class="smart24-intent-actions"'));
+   assert.ok(page.indexOf(call)<page.indexOf('<form'));
+   assert.equal((page.match(/id="national-service-primary-call-20261209"/g)||[]).length,1);
+   assert.equal(enhance(page,'/'+kind+'/'),page);
+  }
+ }
+ assert.ok(!enhance(legacy,'/service/golf/').includes('id="national-service-primary-call-20261209"'));
+});
