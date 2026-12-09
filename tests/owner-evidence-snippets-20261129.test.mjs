@@ -1,4 +1,5 @@
 import {test} from 'node:test';
+import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {spawn} from 'node:child_process';
@@ -68,6 +69,47 @@ test('Dec 9 source contains only nine unique privacy-clean completed rides',()=>
   assert.ok(guide.list(new URLSearchParams({kind:x.service,region:x.departure})).body.includes(x.destination));
  }
 });
+const examplesRoutes=[['/service/long-distance-daeri/','daeri',false],['/service/long-distance-taksong/','taksong',false],['/taksong/types/','taksong',true]];
+const caseId=x=>createHash('sha256').update(['date','service','departure','destination','fare'].map(k=>String(x[k]??'')).join('|')).digest('hex').slice(0,16);
+function checkExampleBlock(html,kind,freight){
+ const blocks=html.match(/<section id="service-completed-examples">[\s\S]*?<\/section>/g)||[];
+ assert.equal(blocks.length,1,'one completed examples block');
+ const block=blocks[0];
+ const expected=evidence.filter(x=>x.service===kind&&x.status==='completed'&&x.verified===true&&Number.isFinite(x.recordedDistanceKm)&&(freight?Boolean(x.vehicleType):x.recordedDistanceKm>=100))
+  .sort((a,b)=>b.date.localeCompare(a.date)||caseId(a).localeCompare(caseId(b))).slice(0,3);
+ assert.equal(expected.length,3);
+ const list=block.match(/<li>[\s\S]*?<\/li>/g)||[];
+ assert.equal(list.length,expected.length);
+ expected.forEach((x,i)=>{
+  const item=list[i];
+  for(const fact of [x.departure,x.destination,x.date,x.fare,x.recordedDistanceKm+'km'])assert.ok(item.includes(fact),fact);
+  if(freight)assert.ok(item.includes(x.vehicleType+' 탁송'));
+  assert.equal(item.includes('통행료 포함 표기'),Boolean(x.conditions?.includes('통행료 포함')));
+  assert.ok(item.includes('/fare/?'));
+ });
+ assert.ok(block.includes('당시 요금은 현재 견적이 아닙니다'));
+ return expected;
+}
+test('Completed service examples show only the three most recent matching records and do not duplicate on render',()=>{
+ for(const [route,kind,freight] of examplesRoutes){
+  const html=guide.serviceExamples('<main></main>',route);
+  const expected=checkExampleBlock(html,kind,freight);
+  assert.equal(guide.serviceExamples(html,route),html);
+  for(const x of expected){
+   const detail=guide.detail(caseId(x));
+   assert.ok(detail?.body);
+   assert.ok(detail.body.includes(x.fare));
+   if(freight)assert.ok(detail.title.includes(x.vehicleType+' 탁송'));
+  }
+ }
+ assert.equal(guide.serviceExamples('<main></main>','/daeri/'),'<main></main>');
+ for(const x of dec09Batch.records){
+  for(const region of [x.departure,x.destination]){
+   const body=guide.list(new URLSearchParams({kind:x.service,region})).body;
+   assert.ok(body.includes('/reviews/'+caseId(x)+'/'));
+  }
+ }
+});
 test('Inspect every candidate HTML: applied evidence snippets match actual record and preserve indexability',{timeout:360000},async()=>{
  const port=39876,host='http://127.0.0.1:'+port;
  const child=spawn(process.execPath,['server.js'],{cwd:fileURLToPath(new URL('../',import.meta.url)),env:{...process.env,PORT:String(port),PUBLIC_HOST:'jeongukdaeri.kr'},stdio:['ignore','pipe','pipe']});
@@ -77,6 +119,13 @@ test('Inspect every candidate HTML: applied evidence snippets match actual recor
   let ready=false;
   for(let i=0;i<120;i++){if(child.exitCode!==null)throw Error('Server exit: '+output);try{if((await fetch(host+'/health',{signal:AbortSignal.timeout(1500)})).ok){ready=true;break}}catch{}await new Promise(r=>setTimeout(r,250))}
   assert.ok(ready,output);
+  for(const [route,kind,freight] of examplesRoutes){
+   const response=await fetch(host+route,{redirect:'manual',signal:AbortSignal.timeout(20000)});
+   assert.equal(response.status,200,route);
+   const html=await response.text();
+   checkExampleBlock(html,kind,freight);
+   assert.ok(!/noindex/i.test(response.headers.get('x-robots-tag')||''),route);
+  }
   let applied=0;const serviceCounts={daeri:0,taksong:0};
   for(const p of paths){
    const {r,k}=byPath.get(p),expected=guide.searchMeta(r,k),response=await fetch(host+p,{redirect:'manual',signal:AbortSignal.timeout(20000)});
