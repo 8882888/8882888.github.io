@@ -7,6 +7,7 @@ on:
       - 'scripts/audit-national-template-reuse-20261121.mjs'
       - 'tests/evidence-first-2571-triage.test.cjs'
       - 'tests/nationwide-evidence-coverage-20261121.test.cjs'
+      - 'tests/dec09-gyeongbuk-gwangju-six-more.test.cjs'
       - 'tests/nationwide-locality-template-audit-20261121.test.cjs'
       - 'tests/national-32-existing-local-guide-details-20261121.test.cjs'
       - 'tests/nationwide-batch2-32-unique-local-guides-20261121.test.cjs'
@@ -32,6 +33,7 @@ on:
       - 'scripts/audit-national-template-reuse-20261121.mjs'
       - 'tests/evidence-first-2571-triage.test.cjs'
       - 'tests/nationwide-evidence-coverage-20261121.test.cjs'
+      - 'tests/dec09-gyeongbuk-gwangju-six-more.test.cjs'
       - 'tests/nationwide-locality-template-audit-20261121.test.cjs'
       - 'tests/national-32-existing-local-guide-details-20261121.test.cjs'
       - 'tests/nationwide-batch2-32-unique-local-guides-20261121.test.cjs'
@@ -95,6 +97,8 @@ jobs:
         run: node --test tests/national-provincial-source-discovery-20261122.test.cjs
       - name: Prove full 17-province, both-service, no-truncation nationwide review
         run: node --test tests/nationwide-evidence-coverage-20261121.test.cjs
+      - name: Validate six additional owned night and corporate guides
+        run: node --test tests/dec09-gyeongbuk-gwangju-six-more.test.cjs
       - name: Publish editorial review queue, NOT Naver index statistics
         if: always()
         uses: actions/upload-artifact@v4
