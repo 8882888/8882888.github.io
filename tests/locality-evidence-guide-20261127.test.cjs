@@ -1342,7 +1342,15 @@ test('December sync preserves every evidence link and resolves all 820 original 
   assert.equal(old.keyword,r.keyword);assert.equal(old.related,r.related);
   const changed=['topic','pickup','handover'].filter(f=>old[f]!==r[f]);
   assert(changed.length,k);
-  for(const f of changed)assert.equal(r[f],r.bookingBody[f],k+' '+f);
+  for(const f of changed){
+   // Subsequent editorial passes deliberately use a full legal locality and
+   // service prefix in the rendered heading while retaining the short source
+   // topic. Require the exact prefix and exact topic; body fields stay equal.
+   const prefix=r.region+(r.kind==='daeri'?' 대리운전 | ':' 차량탁송 | ');
+   const rendered=r.bookingBody[f];
+   if(f==='topic'&&rendered===prefix+r[f])continue;
+   assert.equal(r[f],rendered,k+' '+f);
+  }
   const region=regions.find(x=>x.full_name===r.region);
   assert(region,k);
   if(current.evidenceKeys.has(k))assert(current.render(region,r.kind).includes('locality-batch-evidence'),k);
