@@ -1099,3 +1099,17 @@ assert.deepEqual(changedPaths(revision121Files,'',{previousDocuments:revision121
  assert.throws(()=>assertSeasonalBookingBody('/daeri/',html.replace('오늘 저녁·심야','일반')),/not confirmed live/);
  assert.throws(()=>assertSeasonalBookingBody('/daeri/',html.replace('tel:18114294','/fare/')),/not confirmed live/);
 }
+
+// National driver changes select exactly the canonical whose search metadata changed.
+{
+ const {assertNationalDaeriBookingBody}=require('../scripts/indexnow-notify');
+ const current=require('../data/seo-pages.json');
+ const previous={...current,pages:current.pages.map(x=>x.path==='/daeri/'?{...x,title:x.title.replace('24시·','')}:x)};
+ const file='data/seo-pages.json',lib='lib/service-keyword-entry.js';
+ assert.deepEqual(changedPaths([file,lib],'',{previousDocuments:{[file]:previous},currentDocuments:{[file]:current}}),['/daeri/']);
+ const entry=require('../lib/service-keyword-entry');
+ const html=entry.intro('daeri');
+ assert.doesNotThrow(()=>assertNationalDaeriBookingBody(html));
+ assert.throws(()=>assertNationalDaeriBookingBody(entry.intro('taksong')),/not confirmed live/);
+ assert.ok(html.indexOf('id="national-service-primary-call-20261209"')<html.indexOf('id="national-daeri-booking-intents-20261210"'));
+}
