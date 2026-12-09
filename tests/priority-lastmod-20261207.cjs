@@ -35,5 +35,13 @@ const child=spawn(process.execPath,['server.js'],{cwd:root,env:{...process.env,P
   assert.ok(html.includes('id="gangnam-national-distance-booking-20261209"'),route+' content');
   assert.equal(entries[route].date,'2026-12-09',route+' real lastmod');
  }
- console.log('PASS 23 verified lastmod entries and three actual HTTP commercial SEO pages; canonical and WebPage metadata synchronized');
+ const national=await fetch(base+'/daeri/'),nationalHtml=await national.text(),nationalRule=rules.find(x=>x.path==='/daeri/');
+ assert.equal(national.status,200);
+ assert.ok(nationalHtml.includes('<title>'+nationalRule.title+'</title>'));
+ assert.ok(nationalHtml.includes('<meta name="description" content="'+nationalRule.description+'">'));
+ assert.equal(nationalHtml.split('id="national-daeri-booking-intents-20261210"').length,2);
+ assert.ok(nationalHtml.indexOf('id="national-service-primary-call-20261209"')<nationalHtml.indexOf('id="national-daeri-booking-intents-20261210"'));
+ assert.ok(nationalHtml.includes('href="/service/long-distance-daeri/"'));
+ assert.ok(nationalHtml.includes('href="/daeri/seoul/gangnam-gu/"'));
+ console.log('PASS 23 verified lastmod entries, three commercial SEO pages and national daeri booking discovery');
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>child.kill());
