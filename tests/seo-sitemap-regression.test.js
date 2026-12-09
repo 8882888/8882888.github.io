@@ -121,8 +121,13 @@ test('live release verifier rejects unreviewed priority guide resurrection',()=>
   'verify the actual priority sitemap after Cloudtype deployment');
  assert.ok(verifier.includes("const reviewedXml=await read('/sitemap-regional-guides.xml')"),
   'compare priority and reviewed sitemap on the same release');
- assert.ok(verifier.includes("priorityXml.includes(unreviewedSample)"),
-  'release must fail if a template-only priority guide is reintroduced');
+ assert.ok(verifier.includes("priorityXml.includes(unreviewedLoc)")&&verifier.includes("reviewedXml.includes(unreviewedLoc)"),
+  'release must fail if a template-only priority guide is reintroduced in either feed');
+ assert.ok(verifier.includes("priorityCount!==Number(owner==='/sitemap-priority.xml')")&&verifier.includes("reviewedCount!==Number(owner==='/sitemap-regional-guides.xml')"),
+  'release must require exactly one reviewed URL in its assigned sitemap and zero in the other');
+ const owners=JSON.parse(fs.readFileSync(path.join(root,'data/sitemap-url-owners.json'),'utf8'));
+ assert.ok(['/sitemap-priority.xml','/sitemap-regional-guides.xml'].includes(owners['/taksong/busan/gijang-gun/fare/']));
+ assert.equal(owners['/taksong/gangwon/taebaek-si/fare/'],undefined);
 });
 
 test('Gijang-gun taksong has a direct homepage link and priority discovery URL',()=>{
