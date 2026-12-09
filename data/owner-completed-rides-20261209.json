@@ -11,7 +11,7 @@
   "eligible": 9,
   "eligibleDaeri": 6,
   "eligibleTaksong": 3,
-  "method": "Only source status 종료. 탁 departure and 톨포 destination identify transport; explicit toll included marker only. Date, legal administrative regions, recorded fare and distance; one clearly marked 1-ton vehicle. No raw spreadsheet, raw notes, personal identifiers, exact addresses, timestamps or noncompleted routes. Duplicate Dec 8 transport omitted.",
+  "method": "Only source status 종료. Either 탁 in departure OR 톨포 in destination identifies transport; toll included only if 톨포 is present. Explicit leading truck tonnage is retained as a vehicle type. Date, legal administrative regions, recorded fare and distance; one clearly marked 1-ton vehicle. No raw spreadsheet, raw notes, personal identifiers, exact addresses, timestamps or noncompleted routes. Duplicate Dec 8 transport omitted.",
   "records": [
     {
       "date": "2026-12-09",

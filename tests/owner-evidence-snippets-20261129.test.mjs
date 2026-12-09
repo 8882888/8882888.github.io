@@ -43,6 +43,18 @@ test('All 335 exact endpoint candidates generate distinct concise source-backed 
  assert.ok(refreshed.description.includes('2026-12-02')&&refreshed.description.includes('당시 50,000원'));
  assert.equal(guide.searchMeta({full_name:'없는 지역',path:'unknown'},'daeri'),null);
 });
+test('Source markers classify independently and retain only explicit leading truck weight',()=>{
+ const classify=owner.classifySourceMarkers;
+ assert.deepEqual(classify('탁/5톤 출발지','도착지'),{service:'taksong',vehicleType:'5톤 화물차'});
+ assert.deepEqual(classify('11톤 출발지','톨포 도착지'),{service:'taksong',conditions:['통행료 포함'],vehicleType:'11톤 화물차'});
+ assert.deepEqual(classify('탁/25톤 출발지','톨포 도착지'),{service:'taksong',conditions:['통행료 포함'],vehicleType:'25톤 화물차'});
+ assert.deepEqual(classify('탁/출발지','도착지'),{service:'taksong'});
+ assert.deepEqual(classify('출발지','톨포 도착지'),{service:'taksong',conditions:['통행료 포함']});
+ assert.deepEqual(classify('출발지','도착지'),{service:'daeri'});
+ const truck=dec09Batch.records.find(x=>x.vehicleType==='1톤 화물차');
+ assert.ok(truck);
+ assert.ok(guide.list(new URLSearchParams({kind:'taksong',region:truck.departure})).body.includes('1톤 화물차 탁송'));
+});
 test('Dec 9 source contains only nine unique privacy-clean completed rides',()=>{
  assert.equal(dec09Batch.input,26);assert.equal(dec09Batch.completed,10);assert.equal(dec09Batch.eligible,9);assert.equal(dec09Batch.duplicatePublicSummary,1);
  assert.equal(dec09Batch.excludedNonCompleted,16);assert.equal(dec09Batch.records.filter(x=>x.service==='daeri').length,6);
