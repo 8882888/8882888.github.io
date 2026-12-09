@@ -1039,6 +1039,25 @@ function activityReleaseTargets(files,options={}){
  const before=read('before'),after=read('after');
  return Object.entries(activityReleaseMarkers).flatMap(([id,urls])=>!before.includes('id="'+id+'"')&&after.includes('id="'+id+'"')?urls:[]);
 }
+// Only the introduction of the December booking feature authorizes this bounded
+// release. Later renderer-only edits or weekday changes must not re-notify it.
+const seasonalBookingPaths=Object.freeze(['/','/daeri/','/service/long-distance-daeri/','/service/corporate/','/special/24-hour-service/','/daeri/seoul/gangnam-gu/','/service/long-distance-taksong/']);
+function seasonalBookingTargets(files,options={}){
+ const file='lib/year-end-long-distance-20261208.cjs';
+ if(!files.includes(file))return [];
+ const rev=process.env.INDEXNOW_DEPLOY_SHA||'HEAD';
+ if(rev!=='HEAD'&&!/^[0-9a-f]{40}$/i.test(rev))throw Error('Invalid deployed revision');
+ const read=side=>options.seasonalSource?.[side]??execFileSync('git',['show',rev+(side==='before'?'^':'')+':'+file],{cwd:root,encoding:'utf8',timeout:10000});
+ const marker='function seasonalCallNote(now=new Date()){';
+ return !read('before').includes(marker)&&read('after').includes(marker)?[...seasonalBookingPaths]:[];
+}
+function assertSeasonalBookingBody(route,html){
+ if(!seasonalBookingPaths.includes(route))return;
+ if(!html.includes('id="year-end-long-distance-20261208"')||!html.includes('href="tel:18114294"'))throw Error('December call guidance not confirmed live: '+route);
+ const focusRoutes=['/daeri/seoul/gangnam-gu/','/service/long-distance-daeri/','/service/long-distance-taksong/'];
+ if(focusRoutes.includes(route)&&(!html.includes('id="gangnam-national-distance-booking-20261209"')||!html.includes('href="/daeri/seoul/gangnam-gu/"')||!html.includes('href="/service/long-distance-daeri/"')||!html.includes('href="/service/long-distance-taksong/"')))throw Error('Priority Gangnam and national distance guidance not confirmed live: '+route);
+ if(route!=='/service/long-distance-taksong/'&&!/12월 (?:수요일 )?송년회·망년회 · 오늘 저녁·심야 대리운전 예약/.test(html))throw Error('December call guidance not confirmed live: '+route);
+}
 function changedPaths(files,manual='',options={}){
  const explicit=String(manual||'').trim().split(/[\s,]+/).filter(Boolean);
  if(explicit.length){
@@ -1160,6 +1179,7 @@ function changedPaths(files,manual='',options={}){
   }
  }
  include(activityReleaseTargets(files,options));
+ include(seasonalBookingTargets(files,options));
  const changedBlogs=blogHashtagPaths.filter(url=>input.has(url.slice(1)+'index.html'));
  include(changedBlogs);
  for(const [file,route] of Object.entries(changedServiceHtml))if(input.has(file))include([route]);
@@ -1329,6 +1349,7 @@ async function main(){
   }
  }
  const activityTargets=manual.trim()?[]:activityReleaseTargets(files);
+ const seasonalTargets=manual.trim()?[]:seasonalBookingTargets(files);
  if(activityTargets.length){
   const owners=require('../data/sitemap-url-owners.json');
   const feed='/sitemap-regional-guides.xml';
@@ -1360,6 +1381,7 @@ async function main(){
   }
   const html=await page.text();
   for(const [marker,routes] of Object.entries(activityReleaseMarkers))if(activityTargets.includes(u.pathname)&&routes.includes(u.pathname)&&!html.includes('id="'+marker+'"'))throw Error('Updated activity guide not deployed: '+u.pathname);
+  if(seasonalTargets.includes(u.pathname))assertSeasonalBookingBody(u.pathname,html);
   if(locationReferenceBatch.has(u.pathname))assertLocationReferenceBody(u.pathname,html,locationReferenceBatch.get(u.pathname));
   if(!manual.trim())assertReviewedLocalityBody(u.pathname,html,file=>{
    const revision=process.env.INDEXNOW_DEPLOY_SHA;
@@ -1383,4 +1405,4 @@ async function main(){
  console.log('Submission acknowledgement only; '+urls.length+' URLs sent in '+batches.length+' batches. Real crawler requests, URL indexing and ranking are unconfirmed.');
 }
 if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1});
-module.exports={activityReleaseTargets,editorialRecoveryTargets,locationReferenceTargets,assertLocationReferenceBody,priorityPaths,blogHashtagPaths,changedPaths,filesInRevision,verify,batchUrls,notificationRequest,manualEvidenceUrls,reviewedLocalityTargets,extendReviewedLocalities,reviewedLocalityFeedUrls,assertReviewedLocalityBody,sitemapWindow:{focusCount,sparseVillageAllowance,minimumCount,maximumCount,requiredPaths}};
+module.exports={seasonalBookingTargets,assertSeasonalBookingBody,activityReleaseTargets,editorialRecoveryTargets,locationReferenceTargets,assertLocationReferenceBody,priorityPaths,blogHashtagPaths,changedPaths,filesInRevision,verify,batchUrls,notificationRequest,manualEvidenceUrls,reviewedLocalityTargets,extendReviewedLocalities,reviewedLocalityFeedUrls,assertReviewedLocalityBody,sitemapWindow:{focusCount,sparseVillageAllowance,minimumCount,maximumCount,requiredPaths}};

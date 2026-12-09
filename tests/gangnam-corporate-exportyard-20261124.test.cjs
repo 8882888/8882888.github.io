@@ -14,8 +14,9 @@ const schemaOf=s=>JSON.parse(s.match(/<script type="application\/ld\+json">([\s\
 const gangnamPriority=JSON.parse(read('data/priority-regions.json')).pages
  .find(x=>x.region==='서울특별시 강남구'&&x.kind==='daeri');
 test('Gangnam source keeps source-backed regional topic and leads with strongest local intent',()=>{
- const t='강남대리운전 | 강남역·테헤란로 법인·후불·고급·장거리';
- const d='강남역·테헤란로 주변 야간 출발 안내. 강남역과 테헤란로 일대는 약속 장소 확인. 강남대리운전·법인·장거리 상담 1811-4294.';
+ const {title:t,description:d}=JSON.parse(read('data/seo-pages.json')).pages.find(x=>x.path==='/daeri/seoul/gangnam-gu/');
+ assert.match(t,/^강남대리운전 \| 강남역·테헤란로 법인·후불·고급·장거리/);
+ assert.ok(t.includes('송년회')&&d.includes('송년회'));
  assert.ok(gangnamSource.includes("title:'"+t+"'"));
  assert.ok(gangnamSource.includes("description:'"+d+"'"));
  assert.ok(d.includes(gangnamPriority.topic));

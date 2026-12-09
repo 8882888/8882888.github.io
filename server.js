@@ -1191,9 +1191,10 @@ function regionalHeaderConsult(canonicalUrl){
  const jeju=isT&&region.full_name.includes('제주');
  const phone=jeju?'1877-5245':'1811-4294',digits=jeju?'18775245':'18114294';
  const primaryLabel=isT?'자동차탁송 바로 전화상담':'지금 대리운전 호출';
+ const seasonalNote=isT?'':require('./lib/year-end-long-distance-20261208.cjs').seasonalCallNote();
  const primaryHint=isT?'누르면 전화 연결':'누르면 전화 연결 · 현재 위치와 목적지를 말씀해 주세요';
  const primaryStyle=isT?'':'grid-column:1/-1;min-height:88px;';
- return '<div id="regional-header-consult-20261203" role="group" aria-label="'+esc(region.full_name)+' '+service+' 바로 예약 상담" style="flex-basis:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px;align-items:center"><strong style="grid-column:1/-1;font-size:clamp(17px,4.5vw,22px);line-height:1.3;color:white">'+esc(region.full_name)+' '+service+'</strong><a href="tel:'+digits+'" aria-label="'+service+' 전화 상담 '+phone+'" style="display:flex;align-items:center;justify-content:center;min-height:64px;padding:8px;border-radius:10px;background:#ffe16b;color:#102544;font-size:clamp(26px,7vw,36px);line-height:1.2;font-weight:900;text-decoration:none;text-align:center;flex-direction:column;touch-action:manipulation;'+primaryStyle+'"><span style="font-size:17px">☎ '+primaryLabel+'</span><strong>'+phone+'</strong><span style="font-size:13px">'+primaryHint+'</span></a><a href="https://open.kakao.com/o/sGV88r7h" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:8px;border-radius:10px;background:#fee500;color:#30251a;font-weight:900;text-decoration:none;text-align:center"><span aria-hidden="true" style="width:26px;height:26px;flex:none;background:url(/assets/kakao-consult-icon.svg) center/contain no-repeat"></span>카카오톡 상담 (08:00~20:00)</a><small style="grid-column:1/-1;color:#fff;font-weight:700">'+(isT?'요금조회 입력 없이 바로 상담 · 출발지·도착지와 희망 시간을 알려주세요.':'주소 입력 없이 전화로 접수 · 음주 후 직접 운전하지 마세요.')+'</small></div>';
+ return '<div id="regional-header-consult-20261203" role="group" aria-label="'+esc(region.full_name)+' '+service+' 바로 예약 상담" style="flex-basis:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px;align-items:center"><strong style="grid-column:1/-1;font-size:clamp(17px,4.5vw,22px);line-height:1.3;color:white">'+esc(region.full_name)+' '+service+'</strong><a href="tel:'+digits+'" aria-label="'+service+' 전화 상담 '+phone+'" style="display:flex;align-items:center;justify-content:center;min-height:64px;padding:8px;border-radius:10px;background:#ffe16b;color:#102544;font-size:clamp(26px,7vw,36px);line-height:1.2;font-weight:900;text-decoration:none;text-align:center;flex-direction:column;touch-action:manipulation;'+primaryStyle+'"><span style="font-size:17px">☎ '+primaryLabel+'</span><strong>'+phone+'</strong><span style="font-size:13px">'+primaryHint+'</span></a><a href="https://open.kakao.com/o/sGV88r7h" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:8px;border-radius:10px;background:#fee500;color:#30251a;font-weight:900;text-decoration:none;text-align:center"><span aria-hidden="true" style="width:26px;height:26px;flex:none;background:url(/assets/kakao-consult-icon.svg) center/contain no-repeat"></span>카카오톡 상담 (08:00~20:00)</a><small style="grid-column:1/-1;color:#fff;font-weight:700">'+(isT?'요금조회 입력 없이 바로 상담 · 출발지·도착지와 희망 시간을 알려주세요.':'주소 입력 없이 전화로 접수 · 음주 후 직접 운전하지 마세요.')+(seasonalNote?' · '+esc(seasonalNote):'')+'</small></div>';
 }
 function regionalFooterPhone(canonicalUrl){
  try{
@@ -3395,8 +3396,21 @@ function respond(res,status,body,type='text/html; charset=utf-8'){
 
   // These three audited information pages are rendered without central SEO
   // overrides by their legacy handlers; synchronize their head and WebPage data.
-  if(['/service/long-distance-daeri/','/recruit/daeri/','/recruit/taksong/'].includes(res._smartPath||''))
+  if(['/daeri/seoul/gangnam-gu/','/service/long-distance-daeri/','/service/long-distance-taksong/','/recruit/daeri/','/recruit/taksong/'].includes(res._smartPath||''))
     html=applySeo(html,res._smartPath);
+  // Keep these three commercial WebPage identities aligned with their canonical search title.
+  if(['/daeri/seoul/gangnam-gu/','/service/long-distance-daeri/','/service/long-distance-taksong/'].includes(res._smartPath||'')){
+   const rule=seoRules.get(res._smartPath),url='https://'+(process.env.PUBLIC_HOST||'jeongukdaeri.kr')+res._smartPath;
+   html=html.replace(/(<script\b(?=[^>]*\btype=["']application\/ld\+json["'])[^>]*>)([\s\S]*?)(<\/script>)/gi,(whole,open,source,close)=>{
+    try{const doc=JSON.parse(source);let changed=false;
+     const visit=node=>{if(Array.isArray(node)){node.forEach(visit);return}if(!node||typeof node!=='object')return;
+      if([node['@type']].flat().includes('WebPage')&&(node.url===url||node['@id']===url+'#webpage')){node.name=rule.title;node.description=rule.description;changed=true;}
+      if(node['@graph'])visit(node['@graph']);
+     };visit(doc);
+     return changed?open+JSON.stringify(doc).replace(/</g,'\\u003c')+close:whole;
+    }catch{return whole;}
+   });
+  }
   // Human-reviewed descriptions are concise and unique for 16 priority canonicals.
   // Naver's 80-character guidance is advisory, not evidence of actual indexing.
   if(res._smartPath==='/service/taksong/')
@@ -3488,7 +3502,10 @@ function respond(res,status,body,type='text/html; charset=utf-8'){
     (res._smartPath==='/daeri/gangwon/gangreung-si/'?
      '강릉대리운전 | 경포·안목·교동·주문진 대리운전·법인·장거리 상담. 경포해변·안목해변의 음식점과 카페에서 심야 귀가 예약 '+PHONE:
      priorityFocus.region+' · '+priorityFocus.topic+'. '+metaFirstSentence+' 상담 '+PHONE):'';
-  body=normalizeSeoHead(stripPersonVehicleImages(keywordExpansion.enhance(html,res._smartPath||'')),
+  html=stripPersonVehicleImages(keywordExpansion.enhance(html,res._smartPath||''));
+  // Final commercial metadata takes precedence over generic keyword-card defaults.
+  if(['/daeri/seoul/gangnam-gu/','/service/long-distance-daeri/','/service/long-distance-taksong/'].includes(res._smartPath||''))html=applySeo(html,res._smartPath);
+  body=normalizeSeoHead(html,
     {xRobotsTag:res.getHeader('x-robots-tag'),preferredDescription:priorityFocus?(seoRules.get(res._smartPath)?.description||priorityMetaDescription):priorityMetaDescription,
      allowVerifiedRoute:verifiedRoutePagePaths.has(res._smartPath||''),
      // Factual page-level JSON-LD on all valid canonical HTML, including noindex.

@@ -134,6 +134,13 @@ test('Real HTTP renders Gangnam / Yulhyeon unique SEO and returns canonical keyw
    const html=await resp.text();
    assert.equal(resp.status,200,url);
    assert.ok(html.includes('<title>'+phrase),url+' missing intended page title');
+   if(url==='/daeri/seoul/gangnam-gu/'){
+    const expected=require('../data/seo-pages.json').pages.find(x=>x.path===url);
+    assert.equal(guide.searchMeta(district,'daeri').title,expected.title);
+    assert.equal(guide.searchMeta(district,'daeri').description,expected.description);
+    assert.ok(html.includes('<title>'+expected.title+'</title>'));
+    assert.ok(html.includes('id="gangnam-b2b-local-seo-20261122"'));
+   }
    assert.ok(html.includes('https://jeongukdaeri.kr'+url),url+' bad canonical');
    assert.ok(html.includes('1811-4294')&&html.includes('율현동'),url+' missing real local context');
    assert.ok(!/<meta[^>]+name="robots"[^>]+content="noindex/i.test(html));
