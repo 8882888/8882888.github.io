@@ -64,6 +64,18 @@ const meta=html=>html.match(/<meta\b[^>]*name=["']description["'][^>]*content=["
     console.log('PASS Cloudtype server.js release and four updated province snippets');
     console.log('PASS Cloudtype regional content release',expectedRegional,'active pages',expectedRegionPages);
     if(strict){
+     // Assert the public response itself, regardless of the selected layout mode.
+     // This is a simulated UA request, not a verified Naver crawler visit.
+     for(const route of ['/daeri/','/taksong/']){
+      for(const simulatedYeti of [false,true]){
+       const headers={'Cache-Control':'no-cache','x-smart24-monitor':'github-health-probe',...(simulatedYeti?{'User-Agent':'Mozilla/5.0 (compatible; Yeti/1.1; +https://naver.me/spd)'}:{})};
+       const res=await fetch(official+route,{redirect:'manual',signal:AbortSignal.timeout(16000),headers});
+       const html=await res.text();
+       const action=html.match(/<a id="national-service-primary-call-20261209"[^>]*>[\s\S]*?<\/a>/)?.[0]||'';
+       if(res.status!==200||/noindex/i.test(res.headers.get('x-robots-tag')||'')||!html.includes('rel="canonical" href="'+official+route+'"')||!action.includes('href="tel:18114294"')||!action.includes('누르면 전화 연결')||html.indexOf(action)>html.indexOf('class="smart24-intent-actions"'))throw Error(route+' public phone/canonical response mismatch, simulatedYeti='+simulatedYeti);
+       console.log('PASS public national booking action',route,'simulatedYeti',simulatedYeti);
+      }
+     }
      const {identifier}=require('../lib/published-case-feed');
      for(const p of require(regionalModule).plans){
       const route='/reviews/verified/'+identifier(p)+'/';

@@ -46,3 +46,32 @@ test('year-end booking stays on existing canonical driver hubs and connects to r
  assert.ok(corporate.indexOf('id="corporate-primary-call-20261206"')<corporate.indexOf('id="corporate-year-end-booking-20261209"'));
  assert.ok(owners['/service/corporate/']&&owners['/service/long-distance-daeri/']);
 });
+
+test('national transport hub gives a native phone action before quote form and links existing 24-hour transport canonical',()=>{
+ const legacy='<html><head><title>test</title></head><body></body></html>';
+ const html=render({legacy,kind:'taksong'});
+ const call=html.match(/<div id="national-taksong-direct-call-v2">[\s\S]*?<\/div>/)?.[0];
+ assert.ok(call&&call.includes('href="tel:18114294"'));
+ assert.ok(call.includes('주소 입력 없이')&&call.includes('장거리·새벽·심야'));
+ assert.ok(html.indexOf(call)<html.indexOf('id="national-hub-fare-v2"'));
+ assert.match(html,/#national-taksong-direct-call-v2>a\{[^}]*min-height:56px/);
+ assert.ok(owners['/special/24-hour-service/']&&html.includes('href="/special/24-hour-service/"'));
+ assert.ok(!render({legacy,kind:'daeri'}).includes('id="national-taksong-direct-call-v2"'));
+});
+
+test('shared production service-intent hero prioritizes native telephone action on legacy and compact national hubs',()=>{
+ const {enhance}=require('../lib/service-keyword-entry');
+ const legacy='<html><head><title>test</title></head><body><header><h1>test</h1></header><main><form action="/fare/"></form></main></body></html>';
+ for(const kind of ['daeri','taksong']){
+  for(const source of [legacy,render({legacy,kind})]){
+   const page=enhance(source,'/'+kind+'/');
+   const call=page.match(/<a id="national-service-primary-call-20261209"[^>]*>[\s\S]*?<\/a>/)?.[0];
+   assert.ok(call&&call.includes('href="tel:18114294"')&&call.includes('누르면 전화 연결'));
+   assert.ok(page.indexOf(call)<page.indexOf('class="smart24-intent-actions"'));
+   assert.ok(page.indexOf(call)<page.indexOf('<form'));
+   assert.equal((page.match(/id="national-service-primary-call-20261209"/g)||[]).length,1);
+   assert.equal(enhance(page,'/'+kind+'/'),page);
+  }
+ }
+ assert.ok(!enhance(legacy,'/service/golf/').includes('id="national-service-primary-call-20261209"'));
+});
