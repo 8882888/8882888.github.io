@@ -59,9 +59,15 @@ test('production national SEO release fingerprint includes compact homepage sour
  const fixed=[...source.match(/const fixed=\[([^\]]+)\]/)[1].matchAll(/'([^']+)'/g)].map(m=>m[1]);
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'compact-release-proof-'));
  try{
-  const files=[...fixed,...Array.from({length:17},(_,i)=>'data/legal-regions/'+String(i+1).padStart(2,'0')+'.json'),'data/naver-regional-focus-fixture.json'];
+  const completedBatches=['20261129','20261204','20261205','20261206','20261208','20261209'].map(date=>'data/owner-completed-rides-'+date+'.json');
+  const files=[...new Set([...fixed,...completedBatches,'lib/national-seo-release-proof.cjs','data/public-reviewed-rides-202610.json','data/published-ride-case-ids.json',...Array.from({length:17},(_,i)=>'data/legal-regions/'+String(i+1).padStart(2,'0')+'.json'),'data/naver-regional-focus-fixture.json'])];
   for(const file of files){const target=path.join(root,file);fs.mkdirSync(path.dirname(target),{recursive:true});fs.writeFileSync(target,'fixture');}
   const before=seoRelease(root);
+  const latest=path.join(root,completedBatches.at(-1));
+  fs.unlinkSync(latest);
+  assert.throws(()=>seoRelease(root),/Missing required public completed batch 20261209/);
+  fs.writeFileSync(latest,'fixture');
+  assert.deepEqual(seoRelease(root),before);
   for(const file of ["index.html","lib/homepage-v2.cjs","assets/homepage-service-layout.css","assets/kakao-consult-icon.svg","lib/national-hub-v2.cjs","lib/priority-discovery-v2.cjs","lib/regional-answer-v2.cjs"]){assert.ok(fixed.includes(file),file);const target=path.join(root,file);fs.writeFileSync(target,'updated');assert.notEqual(seoRelease(root).revision,before.revision,file);fs.writeFileSync(target,'fixture');assert.equal(seoRelease(root).revision,before.revision);}
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
