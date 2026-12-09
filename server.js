@@ -2796,7 +2796,7 @@ function nationalRideReviewLead(kind,{reverseQuote=false}={}){
   '<script type="application/ld+json">'+JSON.stringify(list).replace(/</g,'\\u003c')+'</script></section>'+ownerReview.national(kind);
 }
 const publishedCaseByRideKey=new Map(publishedCaseEntries.map(x=>[[x.rideDate,x.service,x.departure,x.destination,x.fare].map(v=>String(v??'')).join('|'),x]));
-const ownerReview=require('./lib/owner-completed-reviews-20261129.cjs').create({queue:load('data/verified-ride-publication-queue.json'),summary:load('data/owner-completed-rides-20261129.json'),latestBatch:load('data/owner-completed-rides-20261204.json'),additionalBatch:load('data/owner-completed-rides-20261205.json'),currentBatch:load('data/owner-completed-rides-20261206.json'),dec08Batch:load('data/owner-completed-rides-20261208.json'),regions:regionByFullName,routeFor:servicePath,owners:sitemapOwnerByPath,published:publishedCaseEntries,esc});
+const ownerReview=require('./lib/owner-completed-reviews-20261129.cjs').create({queue:load('data/verified-ride-publication-queue.json'),summary:load('data/owner-completed-rides-20261129.json'),latestBatch:load('data/owner-completed-rides-20261204.json'),additionalBatch:load('data/owner-completed-rides-20261205.json'),currentBatch:load('data/owner-completed-rides-20261206.json'),dec08Batch:load('data/owner-completed-rides-20261208.json'),dec09Batch:load('data/owner-completed-rides-20261209.json'),regions:regionByFullName,routeFor:servicePath,owners:sitemapOwnerByPath,published:publishedCaseEntries,esc});
 const sitemapCache=new Map();
 let villageServiceKeys;
 function localitySitemapUrls(key){
