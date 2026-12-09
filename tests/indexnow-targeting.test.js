@@ -1074,14 +1074,14 @@ assert.deepEqual(changedPaths(revision121Files,'',{previousDocuments:revision121
  console.log('PASS: seven changed lodging and golf guides only; later unrelated renderer edits excluded');
 }
 
-// New December booking content gets five existing canonical hubs, once, after deployment.
+// New December booking content gets seven existing canonical hubs, once, after deployment.
 {
  const {seasonalBookingTargets,assertSeasonalBookingBody}=require('../scripts/indexnow-notify');
  const file='lib/year-end-long-distance-20261208.cjs';
  const old='function enhance(html,route){}';
  const now='function seasonalCallNote(now=new Date()){return "";}';
  const options={seasonalSource:{before:old,after:now}};
- const expected=['/','/daeri/','/service/long-distance-daeri/','/service/corporate/','/special/24-hour-service/'];
+ const expected=['/','/daeri/','/service/long-distance-daeri/','/service/corporate/','/special/24-hour-service/','/daeri/seoul/gangnam-gu/','/service/long-distance-taksong/'];
  assert.deepEqual(seasonalBookingTargets([file],options),expected);
  assert.deepEqual(changedPaths([file,'server.js'], '',options),expected);
  assert.deepEqual(changedPaths([file], '',{seasonalSource:{before:now,after:now+' // later edit'}}),[]);
@@ -1089,6 +1089,11 @@ assert.deepEqual(changedPaths(revision121Files,'',{previousDocuments:revision121
  const owner=require('../data/sitemap-url-owners.json');
  expected.forEach(route=>assert.equal(owner[route],route==='/special/24-hour-service/'?'/sitemap.xml':'/sitemap-priority.xml'));
  const html='<section id="year-end-long-distance-20261208"><p>12월 수요일 송년회·망년회 · 오늘 저녁·심야 대리운전 예약</p><a href="tel:18114294">전화</a></section>';
+ const focus=html+'<div id="gangnam-national-distance-booking-20261209"><a href="/daeri/seoul/gangnam-gu/">강남</a><a href="/service/long-distance-daeri/">대리운전</a><a href="/service/long-distance-taksong/">탁송</a></div>';
+ assert.doesNotThrow(()=>assertSeasonalBookingBody('/daeri/seoul/gangnam-gu/',focus));
+ assert.doesNotThrow(()=>assertSeasonalBookingBody('/service/long-distance-daeri/',focus));
+ assert.doesNotThrow(()=>assertSeasonalBookingBody('/service/long-distance-taksong/',focus.replace('12월 수요일 송년회·망년회 · 오늘 저녁·심야 대리운전 예약','전국 장거리탁송')));
+ assert.throws(()=>assertSeasonalBookingBody('/daeri/seoul/gangnam-gu/',html),/not confirmed live/);
  assert.doesNotThrow(()=>assertSeasonalBookingBody('/',html));
  assert.doesNotThrow(()=>assertSeasonalBookingBody('/',html.replace('수요일 ','')));
  assert.throws(()=>assertSeasonalBookingBody('/daeri/',html.replace('오늘 저녁·심야','일반')),/not confirmed live/);
