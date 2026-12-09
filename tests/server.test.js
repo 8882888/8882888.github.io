@@ -1713,15 +1713,22 @@ async function get(p){return fetch('http://127.0.0.1:'+port+p)}
   const phoneClickAt=statsHome.indexOf('id="traffic-call-trigger"');
   const phoneClickEnd=statsHome.indexOf('</button>',phoneClickAt);
   assert.ok(headerNumberAt>=0&&phoneNumberEnd>headerNumberAt&&
-    phoneClickAt>phoneNumberEnd&&phoneClickAt<statsHome.indexOf('</aside>',phoneNumberEnd),
-    'phone click counter appears in the header traffic panel after the representative number');
+    phoneClickAt>phoneNumberEnd&&phoneClickAt<statsHome.indexOf('</aside>',statsHome.indexOf('id="traffic-stats-panel"')),
+    'phone click counter appears in the collapsed traffic panel after the representative number');
   assert.ok(phoneClickEnd>phoneClickAt &&
     statsHome.slice(phoneClickAt,phoneClickEnd).includes('id="phone-click-number"'),
     'header phone click counter opens the source details');
   const headerPhonePos=statsHome.indexOf('class="header-call"');
+  const panels=statsHome.match(/<details id="homepage-traffic-operator-details"[^>]*>[\s\S]*?<\/details>/g)||[];
+  assert.equal(panels.length,1);
+  assert.doesNotMatch(panels[0].split('>')[0],/\bopen\b/);
+  assert.ok(panels[0].includes('id="traffic-call-trigger"')&&panels[0].includes('id="exclude-my-visits"'));
+  const client=await get('/assets/home-locality.js');
+  assert.equal(client.status,200);
+  assert.match(await client.text(),/fetch\(endpoint\+params/);
   const dashboardPos=statsHome.indexOf('id="traffic-stats-panel"');
-  assert.ok(headerPhonePos>=0&&headerPhonePos<dashboardPos&&dashboardPos<statsNavPos,
-    'compact traffic panel appears after the header phone and before navigation');
+  assert.ok(headerPhonePos>=0&&headerPhonePos<statsNavPos&&statsNavPos<statsHome.indexOf('</main>')&&statsHome.indexOf('</main>')<dashboardPos&&dashboardPos<phoneClickAt,
+    'booking and navigation precede the post-main traffic panel');
   assert.ok(!statsHome.includes('id="yesterday-visit-number"')&&
     !statsHome.includes('id="total-phone-click-number"')&&
     !statsHome.includes('traffic-stats-grid'),
