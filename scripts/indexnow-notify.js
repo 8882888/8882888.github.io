@@ -1041,7 +1041,7 @@ function activityReleaseTargets(files,options={}){
 }
 // Only the introduction of the December booking feature authorizes this bounded
 // release. Later renderer-only edits or weekday changes must not re-notify it.
-const seasonalBookingPaths=Object.freeze(['/','/daeri/','/service/long-distance-daeri/','/service/corporate/','/special/24-hour-service/']);
+const seasonalBookingPaths=Object.freeze(['/','/daeri/','/service/long-distance-daeri/','/service/corporate/','/special/24-hour-service/','/daeri/seoul/gangnam-gu/','/service/long-distance-taksong/']);
 function seasonalBookingTargets(files,options={}){
  const file='lib/year-end-long-distance-20261208.cjs';
  if(!files.includes(file))return [];
@@ -1053,7 +1053,10 @@ function seasonalBookingTargets(files,options={}){
 }
 function assertSeasonalBookingBody(route,html){
  if(!seasonalBookingPaths.includes(route))return;
- if(!html.includes('id="year-end-long-distance-20261208"')||! /12월 (?:수요일 )?송년회·망년회 · 오늘 저녁·심야 대리운전 예약/.test(html)||!html.includes('href="tel:18114294"'))throw Error('December call guidance not confirmed live: '+route);
+ if(!html.includes('id="year-end-long-distance-20261208"')||!html.includes('href="tel:18114294"'))throw Error('December call guidance not confirmed live: '+route);
+ const focusRoutes=['/daeri/seoul/gangnam-gu/','/service/long-distance-daeri/','/service/long-distance-taksong/'];
+ if(focusRoutes.includes(route)&&(!html.includes('id="gangnam-national-distance-booking-20261209"')||!html.includes('href="/daeri/seoul/gangnam-gu/"')||!html.includes('href="/service/long-distance-daeri/"')||!html.includes('href="/service/long-distance-taksong/"')))throw Error('Priority Gangnam and national distance guidance not confirmed live: '+route);
+ if(route!=='/service/long-distance-taksong/'&&!/12월 (?:수요일 )?송년회·망년회 · 오늘 저녁·심야 대리운전 예약/.test(html))throw Error('December call guidance not confirmed live: '+route);
 }
 function changedPaths(files,manual='',options={}){
  const explicit=String(manual||'').trim().split(/[\s,]+/).filter(Boolean);
