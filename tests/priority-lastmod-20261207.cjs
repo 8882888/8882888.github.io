@@ -25,10 +25,10 @@ const child=spawn(process.execPath,['server.js'],{cwd:root,env:{...process.env,P
   assert.ok(html.includes('<meta property="og:title" content="'+expected.title+'">'),route+' OG');
   assert.equal((html.match(/rel="canonical"/g)||[]).length,1,route);
   assert.ok(html.includes('rel="canonical" href="'+canonical+'"'),route);
-  assert.equal((html.match(/<h1\\b/g)||[]).length,1,route);
+  assert.equal((html.match(/<h1\b/g)||[]).length,1,route);
   assert.ok(html.includes('href="tel:18114294"'),route);
   const nodes=[];const visit=x=>{if(Array.isArray(x)){x.forEach(visit);return}if(!x||typeof x!=='object')return;nodes.push(x);if(x['@graph'])visit(x['@graph'])};
-  for(const m of html.matchAll(/<script\\b[^>]*type="application\\/ld\\+json"[^>]*>([\\s\\S]*?)<\\/script>/g))visit(JSON.parse(m[1]));
+  for(const m of html.matchAll(/<script\b[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g))visit(JSON.parse(m[1]));
   const page=nodes.filter(x=>[x['@type']].flat().includes('WebPage')&&(x.url===canonical||x['@id']===canonical+'#webpage'));
   assert.equal(page.length,1,route+' WebPage identity');
   assert.equal(page[0].name,expected.title,route+' schema title');assert.equal(page[0].description,expected.description,route+' schema description');
