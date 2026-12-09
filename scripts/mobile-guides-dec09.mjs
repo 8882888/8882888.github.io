@@ -23,7 +23,7 @@ async function readSitemap(route){
   if(isIndex)await readSitemap(url.pathname);else submitted.add(url.pathname);
  }
 }
-for(const root of ['/sitemap.xml','/sitemap-all.xml','/sitemap-priority.xml','/sitemap-reviewed-routes.xml','/sitemap-published.xml','/sitemap-taksong.xml','/sitemap-daeri.xml'])await readSitemap(root);
+for(const root of ['/sitemap.xml','/sitemap-all.xml','/sitemap-priority.xml','/sitemap-reviewed-routes.xml','/sitemap-published.xml','/sitemap-taksong.xml','/sitemap-daeri.xml','/sitemap-history.xml'])await readSitemap(root);
 if(!submitted.size)throw Error('No sitemap URLs found');
 const browser=await chromium.launch();
 try{
@@ -39,18 +39,25 @@ await Promise.all([0,1].map(async()=>{
    row.status=res.status();
    row.xRobotsTag=await res.headerValue('x-robots-tag');
    row.finalPath=new URL(page.url()).pathname;
-   Object.assign(row,await page.evaluate(async()=>{
+   row.screens={};
+   for(const width of [360,320,390,430]){
+   await page.setViewportSize({width,height:640});
+   const screen=await page.evaluate(async()=>{
     await document.fonts.ready;
     const calls=[...document.querySelectorAll('a[href^="tel:"]')].map(a=>{
      const r=a.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
      return {number:a.getAttribute('href').replace(/\D/g,''),label:a.innerText.trim().slice(0,60),top:r.top,height:r.height,ok:r.top>=0&&r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight&&r.height>=44&&r.width>=44&&a.checkVisibility({opacityProperty:true,visibilityProperty:true})&&a.contains(document.elementFromPoint(x,y))};
     });
     return {calls:calls.filter(x=>x.ok),canonical:document.querySelector('link[rel=canonical]')?.href,h1:document.querySelectorAll('h1').length,title:document.title,description:document.querySelector('meta[name=description]')?.content,robots:document.querySelector('meta[name=robots]')?.content};
-   }));
+   });
+   row.screens[width]=screen.calls;
+   if(width===360)Object.assign(row,screen);
+   }
    row.noindex=/\bnoindex\b/i.test([row.robots,row.xRobotsTag].filter(Boolean).join(','));
    row.indexPolicy=row.noindex?(row.submitted?'submitted_noindex_conflict':row.level==='리'?'village_noindex_review':'other_noindex_review'):'no_noindex_directive';
    row.expected=kind==='taksong'&&region.split(' ')[0]==='제주특별자치도'?'18775245':'18114294';
-   row.pass=Boolean(row.description)&&! /^(확인된 해당 지역 운행완료 후기는|해당 지역에 확인된 완료 대리운전 후기가)/.test(row.description)&&row.status===200&&row.finalPath===url&&row.calls.some(x=>x.number===row.expected && x.top<320);
+   row.pass=Boolean(row.description)&&! /^(확인된 해당 지역 운행완료 후기는|해당 지역에 확인된 완료 대리운전 후기가)/.test(row.description)&&row.status===200&&row.finalPath===url&&row.canonical===publicOrigin+url&&row.h1===1&&Boolean(row.title)&&
+    [320,360,390,430].every(width=>row.screens[width].some(x=>x.number===row.expected && x.top<320));
   }catch(e){row.error=e.message.slice(0,160);row.pass=false}
   results.push(row);
  }
