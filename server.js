@@ -3473,6 +3473,7 @@ function respond(res,status,body,type='text/html; charset=utf-8'){
   if(html.includes('</body>')&&!/src=["']\/assets\/traffic-analytics\.js(?:\?[^"']*)?["']/.test(html)){
    html=html.replace('</body>','<script src="/assets/traffic-analytics.js?v=20261109-overnight-visit" defer></script></body>');
   }
+  if(status===200)html=ownerReview.serviceExamples(html,res._smartPath||'');
   html=overnightDiscovery(serviceKeywordEntry.enhance(html,res._smartPath||''),res._smartPath||'');
   html=require('./lib/year-end-long-distance-20261208.cjs').enhance(html,res._smartPath||'');
   // Apply only to the final HTML head; never change canonical, robots or visible content.
@@ -3484,7 +3485,9 @@ function respond(res,status,body,type='text/html; charset=utf-8'){
       ?'지역별 인수·인계 위치와 출고 시각'
       :priorityFocus.detail.split(/[.!?。]/)[0].trim().slice(0,16)):'';
   const priorityMetaDescription=priorityFocus&&res._smartPath!=='/taksong/gangwon/gangreung-si/'?
-    priorityFocus.region+' · '+priorityFocus.topic+'. '+metaFirstSentence+' 상담 '+PHONE:'';
+    (res._smartPath==='/daeri/gangwon/gangreung-si/'?
+     '강릉대리운전 | 경포·안목·교동·주문진 대리운전·법인·장거리 상담. 경포해변·안목해변의 음식점과 카페에서 심야 귀가 예약 '+PHONE:
+     priorityFocus.region+' · '+priorityFocus.topic+'. '+metaFirstSentence+' 상담 '+PHONE):'';
   body=normalizeSeoHead(stripPersonVehicleImages(keywordExpansion.enhance(html,res._smartPath||'')),
     {xRobotsTag:res.getHeader('x-robots-tag'),preferredDescription:priorityFocus?(seoRules.get(res._smartPath)?.description||priorityMetaDescription):priorityMetaDescription,
      allowVerifiedRoute:verifiedRoutePagePaths.has(res._smartPath||''),
