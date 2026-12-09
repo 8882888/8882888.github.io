@@ -57,3 +57,17 @@ test('December Wednesday seasonal copy uses Korean date and keeps existing call 
  assert.ok(src.includes("const seasonalNote=isT?'':require('./lib/year-end-long-distance-20261208.cjs').seasonalCallNote();"));
  assert.ok(src.includes("seasonalNote?' · '+esc(seasonalNote):''"));
 });
+
+ test('Gangnam and national long-distance routes have distinct booking intent and reciprocal canonical discovery links',()=>{
+ const html='<html><body><header><a href="tel:18114294">기존 전화</a></header><main></main></body></html>';
+ const date=new Date('2026-12-09T09:00:00Z');
+ const paths=['/daeri/seoul/gangnam-gu/','/service/long-distance-daeri/','/service/long-distance-taksong/'];
+ const result=paths.map(route=>enhance(html,route,date));
+ for(const out of result){assert.match(out,/id="gangnam-national-distance-booking-20261209"/);for(const route of paths)assert.ok(out.includes('href="'+route+'"'));assert.ok(out.startsWith('<html><body><header><a href="tel:18114294">기존 전화</a></header>'));}
+ assert.equal(new Set(result).size,3);
+ assert.match(result[0],/강남대리운전 · 강남역·역삼·삼성·청담·압구정/);
+ assert.match(result[1],/고객이 동승하는 편도·왕복/);
+ assert.match(result[2],/고객이 동승하지 않고 자동차만/);
+ assert.ok(!result[2].includes('12월 수요일 송년회·망년회'));
+ assert.equal(enhance(result[0],paths[0],date),result[0]);
+ });
