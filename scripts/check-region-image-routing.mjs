@@ -19,12 +19,17 @@ for (const region of regions) {
 for (const file of ['assets/service-daeri-visual.svg', 'assets/service-taksong-visual.svg']) {
   assert(existsSync(new URL(file, root)), 'Missing verified service image ' + file);
 }
-const scripts = [...page.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/g)];
+const scripts = [...page.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
+assert(scripts.some(([,script])=>script.trim()), 'Missing inline region service program');
 for (const [, script] of scripts) new vm.Script(script);
 new vm.Script(cards);
-assert(page.includes('/api/region-card-preview?'), 'Missing image candidate API');
-assert(page.includes('cardData.status===\'matched\''), 'Missing exact match requirement');
-assert(page.includes('probe.onload') && page.includes('probe.onerror'), 'Missing image load validation');
-assert(cards.includes('serviceFallback'), 'Missing card image fallback');
+// The current noindex connection page uses verified common service images.
+// Exact keyword imagery belongs to the separate card preview module.
+assert(page.includes('/api/public-region-lookup?') && page.includes('/api/legal-region-index'), 'Missing legal region lookup');
+assert(page.includes('matches.length!==1'), 'Missing exact unique region requirement');
+assert(page.includes("image.addEventListener('load'") && page.includes("image.addEventListener('error'"), 'Missing connection image load validation');
+assert(page.includes('/assets/service-daeri-visual.svg') && page.includes('/assets/service-taksong-visual.svg'), 'Missing verified service visuals');
+assert(cards.includes('/api/region-card-preview?') && cards.includes("data.status==='matched'"), 'Missing exact card match API');
+assert(cards.includes('localKeywordSvg') && cards.includes("img.addEventListener('load'") && cards.includes("img.addEventListener('error'"), 'Missing card image load validation and fallback');
 assert(page.includes('tel:18114294'), 'Missing phone link');
 console.log('PASS: ' + regions.length + ' regions, ' + unique.size + ' unique region keys, two verified service visuals, syntax and fallback checks');
