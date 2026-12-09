@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {compareOfficial,searchComparison,delta,fromDatedOwnerReport,prioritizeOwnerDocuments} from '../scripts/report-naver-official-scorecard.mjs';
+import {compareOfficial,searchComparison,delta,fromDatedOwnerReport,prioritizeOwnerDocuments,selectDatedOwnerReports} from '../scripts/report-naver-official-scorecard.mjs';
 const baseline={officialIndexBaseline:{indexed:14,collectionLimited:1,excluded:0,observedAt:'2026-11-05'}};
 const searchBase={source:'owner',period:'최근 30일',last_updated:'2026-11-05',totals:{clicks:69,impressions_approx:1800,ctr_percent:3.8}};
 test('no current owner data means no invented Naver index gains',()=>{
@@ -125,4 +125,22 @@ test('Nov 30 owner report updates diagnosis and crawl independently without inve
  assert.deepEqual(current.search,older.search);
  assert.equal(compareOfficial({officialIndexBaseline:older},current).indexDelta,0);
  assert.deepEqual([current.indexed,current.collectionLimited,current.excluded,current.seoIssues],[14,0,0,0]);
+});
+
+test('independent owner report dates select latest diagnosis even when latest search carries older index data',()=>{
+ const raw=JSON.parse(readFileSync(new URL('../data/naver-search-advisor-baseline-20261206.json',import.meta.url),'utf8'));
+ const newerSearch={...raw,reportedAt:'2026-12-09',updatedAt:'2026-12-08',diagnosis:{...raw.diagnosis,updatedAt:'2026-12-04'}};
+ const newerDiagnosis={...raw,reportedAt:'2026-12-08',updatedAt:'2026-12-06',diagnosis:{...raw.diagnosis,updatedAt:'2026-12-07',indexed:19}};
+ const result=selectDatedOwnerReports([newerSearch,raw,newerDiagnosis]);
+ assert.equal(result.latestSearch,newerSearch);
+ assert.equal(result.latestDiagnosis,newerDiagnosis);
+ assert.equal(result.previousDiagnosis,raw);
+ assert.equal(result.previousSearch.updatedAt,'2026-12-06');
+ assert.deepEqual(selectDatedOwnerReports([]),{latestSearch:null,latestDiagnosis:null,previousSearch:null,previousDiagnosis:null});
+});
+test('reject impossible calendar dates and undated owner provenance',()=>{
+ const raw=JSON.parse(readFileSync(new URL('../data/naver-search-advisor-baseline-20261206.json',import.meta.url),'utf8'));
+ assert.throws(()=>fromDatedOwnerReport({...raw,reportedAt:undefined}));
+ assert.throws(()=>fromDatedOwnerReport({...raw,diagnosis:{...raw.diagnosis,updatedAt:'2026-11-31'}}));
+ assert.throws(()=>compareOfficial(baseline,{sourceType:'owner_reported_naver_searchadvisor',observedAt:'2026-02-30',indexed:18,collectionLimited:0,excluded:0}));
 });
