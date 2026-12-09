@@ -24,6 +24,8 @@ jobs:
           ruby --version
       - name: Audit every tracked file without executing application code
         run: python3 scripts/audit-repository-source.py
+      - name: Verify repaired region image routing contracts
+        run: node scripts/check-region-image-routing.mjs
       - name: Preserve complete per-file audit and findings
         if: always()
         uses: actions/upload-artifact@v4
