@@ -81,3 +81,29 @@ test('all 17 provinces and all 2900 original region-service guides are included 
  assert(markdown.includes('17개 시·도'));
  assert(national.provinceBreakdown.every(x=>markdown.includes(x.province)));
 });
+
+test('five Gwangju source updates retain ownership and pass the national editorial rubric',()=>{
+ const oldRows=read('data/locality-remediation-baseline-dec09-gwangju-five.json');
+ const locations=read('data/locality-source-evidence-20261127.json');
+ const owners=read('data/sitemap-url-owners.json');
+ const routes={2632:'/daeri/gwangju/buk-gu/ochi-dong/',2633:'/daeri/gwangju/gwangsan-gu/sansu-dong/',2634:'/daeri/gwangju/nam-gu/seo-dong/',1835:'/daeri/gwangju/nam-gu/sa-dong/',1836:'/daeri/gwangju/dong-gu/jang-dong/'};
+ execFileSync(process.execPath,['scripts/ai-index-quality-triage.mjs'],{cwd:root,timeout:45000,stdio:'pipe'});
+ const report=read('ai-index-nationwide-coverage.json');
+ assert.equal(oldRows.length,5);
+ for(const old of oldRows){
+  const current=read(old.source).priority.find(x=>x.id===old.id);
+  assert(current);
+  for(const f of ['id','region','kind','keyword','related'])assert.equal(current[f],old[f]);
+  for(const f of ['topic','pickup','handover'])assert.notEqual(current[f],old[f]);
+  assert.equal(current.bookingBody.pickup,current.pickup);
+  assert.equal(current.bookingBody.handover,current.handover);
+  assert.equal(current.bookingBody.topic,current.region+' 대리운전 | '+current.topic);
+  const ref=locations[current.region];
+  for(const place of [...(ref.parking||[]),...(ref.bus?[ref.bus]:[])])assert.ok(current.pickup.includes(place.name),place.name);
+  assert.ok(owners[routes[old.id]]);
+  const evaluated=report.records.find(x=>x.id===old.id&&x.kind===old.kind&&x.region===old.region);
+  assert(evaluated);
+  assert.deepEqual(evaluated.issues,[],current.region);
+  assert.equal(evaluated.naverIndexed,null);
+ }
+});
