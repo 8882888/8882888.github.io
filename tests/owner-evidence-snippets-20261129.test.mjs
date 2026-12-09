@@ -15,8 +15,9 @@ const latestBatch=read('data/owner-completed-rides-20261204.json');
 const additionalBatch=read('data/owner-completed-rides-20261205.json');
 const currentBatch=read('data/owner-completed-rides-20261206.json');
 const dec08Batch=read('data/owner-completed-rides-20261208.json');
-const evidence=[...queue.filter(x=>x.ownerExport20261129===true),...latestBatch.records,...additionalBatch.records,...currentBatch.records,...dec08Batch.records];
-const guide=owner.create({queue,summary:read('data/owner-completed-rides-20261129.json'),latestBatch,additionalBatch,currentBatch,dec08Batch,regions:byFull,routeFor,owners,published:[],esc:String});
+const dec09Batch=read('data/owner-completed-rides-20261209.json');
+const evidence=[...queue.filter(x=>x.ownerExport20261129===true),...latestBatch.records,...additionalBatch.records,...currentBatch.records,...dec08Batch.records,...dec09Batch.records];
+const guide=owner.create({queue,summary:read('data/owner-completed-rides-20261129.json'),latestBatch,additionalBatch,currentBatch,dec08Batch,dec09Batch,regions:byFull,routeFor,owners,published:[],esc:String});
 test('All 335 exact endpoint candidates generate distinct concise source-backed snippets',()=>{
  assert.equal(paths.length,335);assert.equal(new Set(paths).size,335);
  const titles=new Set(),descs=new Set();
@@ -41,6 +42,19 @@ test('All 335 exact endpoint candidates generate distinct concise source-backed 
  const refreshed=guide.searchMeta(hwado,'daeri');
  assert.ok(refreshed.description.includes('2026-12-02')&&refreshed.description.includes('당시 50,000원'));
  assert.equal(guide.searchMeta({full_name:'없는 지역',path:'unknown'},'daeri'),null);
+});
+test('Dec 9 source contains only nine unique privacy-clean completed rides',()=>{
+ assert.equal(dec09Batch.input,26);assert.equal(dec09Batch.completed,10);assert.equal(dec09Batch.eligible,9);assert.equal(dec09Batch.duplicatePublicSummary,1);
+ assert.equal(dec09Batch.excludedNonCompleted,16);assert.equal(dec09Batch.records.filter(x=>x.service==='daeri').length,6);
+ assert.equal(dec09Batch.records.filter(x=>x.service==='taksong').length,3);
+ assert.deepEqual(Object.keys(dec09Batch.nonCompleted).sort(),['inquiry','publication','reserved']);
+ for(const x of dec09Batch.records){
+  assert.ok(byFull.has(x.departure)&&byFull.has(x.destination));
+  assert.equal(x.status,'completed');assert.equal(x.verified,true);
+  assert.ok(Object.keys(x).every(k=>['date','service','departure','destination','fare','status','verified','recordedDistanceKm','conditions','vehicleType'].includes(k)));
+  assert.equal(evidence.filter(y=>['date','service','departure','destination','fare'].every(k=>x[k]===y[k])).length,1);
+  assert.ok(guide.list(new URLSearchParams({kind:x.service,region:x.departure})).body.includes(x.destination));
+ }
 });
 test('Inspect every candidate HTML: applied evidence snippets match actual record and preserve indexability',{timeout:360000},async()=>{
  const port=39876,host='http://127.0.0.1:'+port;

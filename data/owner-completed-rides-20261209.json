@@ -1,0 +1,122 @@
+{
+  "sourceStart": "2026-12-08",
+  "sourceEnd": "2026-12-09",
+  "input": 26,
+  "selected": 23,
+  "completed": 10,
+  "excludedNonCompleted": 16,
+  "excludedCancelled": 1,
+  "excludedDispatched": 2,
+  "duplicatePublicSummary": 1,
+  "eligible": 9,
+  "eligibleDaeri": 6,
+  "eligibleTaksong": 3,
+  "method": "Only source status 종료. 탁 departure and 톨포 destination identify transport; explicit toll included marker only. Date, legal administrative regions, recorded fare and distance; one clearly marked 1-ton vehicle. No raw spreadsheet, raw notes, personal identifiers, exact addresses, timestamps or noncompleted routes. Duplicate Dec 8 transport omitted.",
+  "records": [
+    {
+      "date": "2026-12-09",
+      "service": "taksong",
+      "departure": "서울특별시 종로구 신문로1가",
+      "destination": "경기도 시흥시 월곶동",
+      "fare": "40,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 30.7,
+      "conditions": [
+        "통행료 포함"
+      ]
+    },
+    {
+      "date": "2026-12-09",
+      "service": "taksong",
+      "departure": "경기도 양주시 광적면",
+      "destination": "서울특별시 용산구 갈월동",
+      "fare": "70,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 38.8,
+      "conditions": [
+        "통행료 포함"
+      ]
+    },
+    {
+      "date": "2026-12-09",
+      "service": "daeri",
+      "departure": "서울특별시 광진구 능동",
+      "destination": "경기도 성남시 중원구 상대원동",
+      "fare": "35,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 16.2
+    },
+    {
+      "date": "2026-12-08",
+      "service": "daeri",
+      "departure": "경기도 오산시 세교동",
+      "destination": "경기도 부천시 오정구 고강동",
+      "fare": "50,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 49.7
+    },
+    {
+      "date": "2026-12-08",
+      "service": "daeri",
+      "departure": "경기도 화성시 병점구 진안동",
+      "destination": "경기도 화성시 동탄구 영천동",
+      "fare": "20,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 8.7
+    },
+    {
+      "date": "2026-12-08",
+      "service": "daeri",
+      "departure": "전라남도 순천시 해룡면",
+      "destination": "전라남도 여수시 안산동",
+      "fare": "40,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 24.8
+    },
+    {
+      "date": "2026-12-08",
+      "service": "daeri",
+      "departure": "경기도 용인시 처인구 포곡읍",
+      "destination": "경기도 광주시 곤지암읍",
+      "fare": "35,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 26.5
+    },
+    {
+      "date": "2026-12-08",
+      "service": "daeri",
+      "departure": "충청남도 서산시 운산면",
+      "destination": "충청남도 홍성군 홍북읍",
+      "fare": "55,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 27.2
+    },
+    {
+      "date": "2026-12-08",
+      "service": "taksong",
+      "departure": "경기도 의정부시 산곡동",
+      "destination": "경기도 양주시 산북동",
+      "fare": "20,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 14.1,
+      "conditions": [
+        "통행료 포함"
+      ],
+      "vehicleType": "1톤 화물차"
+    }
+  ],
+  "nonCompleted": {
+    "publication": "aggregate counts only",
+    "reserved": 3,
+    "inquiry": 10
+  }
+}
