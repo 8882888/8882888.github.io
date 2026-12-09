@@ -46,3 +46,15 @@ test('year-end booking stays on existing canonical driver hubs and connects to r
  assert.ok(corporate.indexOf('id="corporate-primary-call-20261206"')<corporate.indexOf('id="corporate-year-end-booking-20261209"'));
  assert.ok(owners['/service/corporate/']&&owners['/service/long-distance-daeri/']);
 });
+
+test('national transport hub gives a native phone action before quote form and links existing 24-hour transport canonical',()=>{
+ const legacy='<html><head><title>test</title></head><body></body></html>';
+ const html=render({legacy,kind:'taksong'});
+ const call=html.match(/<div id="national-taksong-direct-call-v2">[\s\S]*?<\/div>/)?.[0];
+ assert.ok(call&&call.includes('href="tel:18114294"'));
+ assert.ok(call.includes('주소 입력 없이')&&call.includes('장거리·새벽·심야'));
+ assert.ok(html.indexOf(call)<html.indexOf('id="national-hub-fare-v2"'));
+ assert.match(html,/#national-taksong-direct-call-v2>a\{[^}]*min-height:56px/);
+ assert.ok(owners['/special/24-hour-service/']&&html.includes('href="/special/24-hour-service/"'));
+ assert.ok(!render({legacy,kind:'daeri'}).includes('id="national-taksong-direct-call-v2"'));
+});
