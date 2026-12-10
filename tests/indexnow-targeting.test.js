@@ -241,9 +241,9 @@ console.log('PASS: published bookingBody changes and explicit evidence sitemap U
 
 const {reviewedLocalityTargets,extendReviewedLocalities,reviewedLocalityFeedUrls,assertReviewedLocalityBody}=require('../scripts/indexnow-notify');
 const approvedLocalMap=extendReviewedLocalities(new Map(),owners);
-assert.equal(approvedLocalMap.size,284);
-assert.equal(new Set(reviewedLocalityTargets.map(x=>x[0])).size,284,'unique reviewed identities');
-assert.equal(new Set(reviewedLocalityTargets.map(x=>x[1])).size,284,'unique reviewed canonical URLs');
+assert.equal(approvedLocalMap.size,289);
+assert.equal(new Set(reviewedLocalityTargets.map(x=>x[0])).size,289,'unique reviewed identities');
+assert.equal(new Set(reviewedLocalityTargets.map(x=>x[1])).size,289,'unique reviewed canonical URLs');
 const dec2File='data/naver-regional-focus-fourteenth-daeri-100.json';
 const dec2Current=require('../'+dec2File);
 const dec2ChangedIds=new Set([1474,1475,1483,1488,1489]);
@@ -298,7 +298,7 @@ for(const feed of ['/sitemap-daeri.xml','/sitemap-taksong.xml','/sitemap-localit
  assert.throws(()=>reviewedLocalityFeedUrls(four,owners,feed,'<urlset/>'),/missing from live sitemap/);
  assert.throws(()=>reviewedLocalityFeedUrls(four,owners,feed,xml.replace('</urlset>','<url><loc>'+expected[0]+'</loc></url></urlset>')),/duplicate/);
 }
-console.log('PASS: 284 individually reviewed non-priority locality mappings, bounded per revision, unchanged and off-sitemap candidates excluded, current booking body verified');
+console.log('PASS: 289 individually reviewed non-priority locality mappings, bounded per revision, unchanged and off-sitemap candidates excluded, current booking body verified');
 
 // Revision 110: exactly three changed booking bodies; unchanged siblings excluded.
 const revision110File='data/naver-regional-focus-next-50.json';
@@ -1248,4 +1248,19 @@ assert.deepEqual(changedPaths(revision121Files,'',{previousDocuments:revision121
  for(const e of entries){assert.equal(owners[e[1]],e[4]);assert.ok(reviewedLocalityTargets.some(x=>JSON.stringify(x)===JSON.stringify(e)));}
  assert.deepEqual(changedPaths(files,'',{currentDocuments,previousDocuments,priorityHrefMap:approvedLocalMap}).sort(),entries.map(e=>e[1]).sort());
  assert.deepEqual(changedPaths(files,'',{currentDocuments,previousDocuments:currentDocuments,priorityHrefMap:approvedLocalMap}),[]);
+}
+
+// Dec 10 recovery: five deployed PR #1002 edits skipped by earlier notifier.
+{
+ const manifest=require('../data/indexnow-editorial-recovery-20261210-02.json');
+ const entries=[["daeri|경기도 성남시 분당구 금곡동","/daeri/gyeonggi/seongnam-si/bundang-gu/geumgok-dong/","data/naver-regional-focus-seventeenth-daeri-100.json",2049,"/sitemap-locality-evidence.xml"],["daeri|경기도 오산시 탑동","/daeri/gyeonggi/osan-si/tap-dong/","data/naver-regional-focus-seventeenth-daeri-100.json",2059,"/sitemap-locality-evidence.xml"],["daeri|경기도 양주시 백석읍","/daeri/gyeonggi/yangju-si/baekseok-eup/","data/naver-regional-focus-eighteenth-daeri-100.json",2225,"/sitemap-locality-evidence.xml"],["daeri|경기도 양주시 은현면","/daeri/gyeonggi/yangju-si/eunhyeon-myeon/","data/naver-regional-focus-nineteenth-daeri-100.json",2460,"/sitemap-locality-evidence.xml"],["daeri|경기도 시흥시 계수동","/daeri/gyeonggi/siheung-si/gyesu-dong/","data/naver-regional-focus-twentieth-daeri-100.json",2659,"/sitemap-locality-evidence.xml"]];
+ const {editorialRecoveryTargets}=require('../scripts/indexnow-notify');
+ const files=[...new Set(entries.map(e=>e[2]))];
+ const docs=Object.fromEntries(files.map(f=>[f,require('../'+f)]));
+ const before=Object.fromEntries(files.map(f=>[f,{...docs[f],priority:docs[f].priority.map(row=>entries.some(e=>e[2]===f&&e[3]===row.id)?{...row,bookingBody:{...row.bookingBody,pickup:'previous guidance'}}:row)}]));
+ const load=(f,side)=>side==='before'?before[f]:docs[f];
+ const recovered=editorialRecoveryTargets(manifest,load,owners);
+ assert.deepEqual([...recovered.keys()],entries.map(e=>e[1]));
+ assert.deepEqual(changedPaths(['data/indexnow-editorial-recovery-20261210-02.json'],'',{editorialRecovery:recovered}),entries.map(e=>e[1]));
+ assert.throws(()=>editorialRecoveryTargets(manifest,f=>docs[f],owners),/unchanged, missing or stale/);
 }
