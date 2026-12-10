@@ -967,6 +967,9 @@ const reviewedLocalityTargets=Object.freeze([
   ["taksong|대전광역시 동구 가양동","/taksong/daejeon/dong-gu/gayang-dong/","data/naver-regional-focus-seventeenth-taksong-100.json",1939,"/sitemap-taksong.xml"],
   ["taksong|대전광역시 중구 금동","/taksong/daejeon/jung-gu/geum-dong/","data/naver-regional-focus-nineteenth-taksong-100.json",2338,"/sitemap-locality-evidence.xml"],
   ["taksong|대전광역시 중구 중촌동","/taksong/daejeon/jung-gu/jungchon-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1739,"/sitemap-locality-evidence.xml"],
+  // Dec 10 two reviewed Gunwi designated-driver booking changes.
+  ["daeri|대구광역시 군위군 소보면","/daeri/daegu/gunwi-gun/sobo-myeon/","data/naver-regional-focus-twenty-first-daeri-100.json",2841,"/sitemap-daeri.xml"],
+  ["daeri|대구광역시 군위군 효령면","/daeri/daegu/gunwi-gun/hyoryeong-myeon/","data/naver-regional-focus-twenty-first-daeri-100.json",2842,"/sitemap-daeri.xml"],
   // Dec 10 eight reviewed Gwangju transport booking changes.
   ["taksong|광주광역시 북구 오치동","/taksong/gwangju/buk-gu/ochi-dong/","data/naver-regional-focus-twentieth-taksong-100.json",2532,"/sitemap-locality-evidence.xml"],
   ["taksong|광주광역시 동구 금동","/taksong/gwangju/dong-gu/geum-dong/","data/naver-regional-focus-nineteenth-taksong-100.json",2333,"/sitemap-locality-evidence.xml"],
