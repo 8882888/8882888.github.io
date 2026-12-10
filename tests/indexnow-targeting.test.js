@@ -241,9 +241,9 @@ console.log('PASS: published bookingBody changes and explicit evidence sitemap U
 
 const {reviewedLocalityTargets,extendReviewedLocalities,reviewedLocalityFeedUrls,assertReviewedLocalityBody}=require('../scripts/indexnow-notify');
 const approvedLocalMap=extendReviewedLocalities(new Map(),owners);
-assert.equal(approvedLocalMap.size,305);
-assert.equal(new Set(reviewedLocalityTargets.map(x=>x[0])).size,305,'unique reviewed identities');
-assert.equal(new Set(reviewedLocalityTargets.map(x=>x[1])).size,305,'unique reviewed canonical URLs');
+assert.equal(approvedLocalMap.size,313);
+assert.equal(new Set(reviewedLocalityTargets.map(x=>x[0])).size,313,'unique reviewed identities');
+assert.equal(new Set(reviewedLocalityTargets.map(x=>x[1])).size,313,'unique reviewed canonical URLs');
 const dec2File='data/naver-regional-focus-fourteenth-daeri-100.json';
 const dec2Current=require('../'+dec2File);
 const dec2ChangedIds=new Set([1474,1475,1483,1488,1489]);
@@ -298,7 +298,7 @@ for(const feed of ['/sitemap-daeri.xml','/sitemap-taksong.xml','/sitemap-localit
  assert.throws(()=>reviewedLocalityFeedUrls(four,owners,feed,'<urlset/>'),/missing from live sitemap/);
  assert.throws(()=>reviewedLocalityFeedUrls(four,owners,feed,xml.replace('</urlset>','<url><loc>'+expected[0]+'</loc></url></urlset>')),/duplicate/);
 }
-console.log('PASS: 305 individually reviewed non-priority locality mappings, bounded per revision, unchanged and off-sitemap candidates excluded, current booking body verified');
+console.log('PASS: 313 individually reviewed non-priority locality mappings, bounded per revision, unchanged and off-sitemap candidates excluded, current booking body verified');
 
 // Revision 110: exactly three changed booking bodies; unchanged siblings excluded.
 const revision110File='data/naver-regional-focus-next-50.json';
@@ -1309,4 +1309,15 @@ assert.deepEqual(changedPaths(revision121Files,'',{previousDocuments:revision121
   assert.throws(()=>assertReviewedLocalityBody(route,'<p>'+pickup+'</p>',load),/body not deployed/);
   assert.throws(()=>assertReviewedLocalityBody(route,'<p>'+handover+'</p>',load),/body not deployed/);
  }
+}
+
+// Dec 10: eight changed owned capital-area distance transport canonicals only.
+{
+ const entries=[["taksong|경기도 양평군 서종면","/taksong/gyeonggi/yangpyeong-gun/seojong-myeon/","data/naver-regional-focus-fifteenth-taksong-100.json",1563,"/sitemap-locality-evidence.xml"],["taksong|서울특별시 광진구 능동","/taksong/seoul/gwangjin-gu/neung-dong/","data/naver-regional-focus-fifteenth-taksong-100.json",1510,"/sitemap-locality-evidence.xml"],["taksong|경기도 시흥시 화정동","/taksong/gyeonggi/siheung-si/hwajeong-dong/","data/naver-regional-focus-fifteenth-taksong-100.json",1560,"/sitemap-locality-evidence.xml"],["taksong|경기도 과천시 관문동","/taksong/gyeonggi/gwacheon-si/gwanmun-dong/","data/naver-regional-focus-fifteenth-taksong-100.json",1570,"/sitemap-locality-evidence.xml"],["taksong|경기도 안산시 단원구 화정동","/taksong/gyeonggi/ansan-si/danwon-gu/hwajeong-dong/","data/naver-regional-focus-fifteenth-taksong-100.json",1561,"/sitemap-locality-evidence.xml"],["taksong|서울특별시 서대문구 홍제동","/taksong/seoul/seodaemun-gu/hongje-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1706,"/sitemap-locality-evidence.xml"],["taksong|서울특별시 동작구 신대방동","/taksong/seoul/dongjak-gu/sindaebang-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1708,"/sitemap-locality-evidence.xml"],["taksong|서울특별시 중구 초동","/taksong/seoul/jung-gu/cho-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1710,"/sitemap-locality-evidence.xml"]];
+ const files=[...new Set(entries.map(e=>e[2]))];
+ const currentDocuments=Object.fromEntries(files.map(f=>[f,require('../'+f)]));
+ const previousDocuments=Object.fromEntries(files.map(f=>[f,{...currentDocuments[f],priority:currentDocuments[f].priority.map(row=>entries.some(e=>e[2]===f&&e[3]===row.id)?{...row,bookingBody:{...row.bookingBody,pickup:'prior booking guidance'}}:row)}]));
+ for(const e of entries){assert.equal(owners[e[1]],e[4]);assert.ok(reviewedLocalityTargets.some(x=>JSON.stringify(x)===JSON.stringify(e)));}
+ assert.deepEqual(changedPaths(files,'',{currentDocuments,previousDocuments,priorityHrefMap:approvedLocalMap}).sort(),entries.map(e=>e[1]).sort());
+ assert.deepEqual(changedPaths(files,'',{currentDocuments,previousDocuments:currentDocuments,priorityHrefMap:approvedLocalMap}),[]);
 }
