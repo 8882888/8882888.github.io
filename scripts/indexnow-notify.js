@@ -1211,7 +1211,8 @@ function changedPaths(files,manual='',options={}){
  }
  include(activityReleaseTargets(files,options));
  include(seasonalBookingTargets(files,options));
- include(cardDaeriTargets(files,options));
+ const cardTargets=cardDaeriTargets(files,options);
+ include(cardTargets);
  const changedBlogs=blogHashtagPaths.filter(url=>input.has(url.slice(1)+'index.html'));
  include(changedBlogs);
  for(const [file,route] of Object.entries(changedServiceHtml))if(input.has(file))include([route]);
@@ -1227,7 +1228,15 @@ function changedPaths(files,manual='',options={}){
  }
  if(input.has('blog/posts.json'))include(['/blog/','/blog/archive/']);
  if([...input].some(p=>/^(data\/ride-history\.json|data\/public-reviewed-rides-202610\.json)$/.test(p)))include(['/reviews/history/','/reviews/taksong/']);
- if(selected.size>10)throw Error('More than ten genuine changed URLs; batch explicitly after deployment, never truncate');
+ // A single immutable recovery manifest may accompany the two new card guides.
+ // Keep each independently verified batch at <=10; never widen ordinary targeting.
+ if(selected.size>10){
+  const recovery=options.editorialRecovery;
+  const permitted=input.has('data/indexnow-editorial-recovery-20261210-01.json')&&recovery instanceof Map&&recovery.size===10&&
+   cardTargets.length===2&&selected.size===12&&newlyAdvertised.length===0&&
+   [...selected].every(p=>recovery.has(p)||cardTargets.includes(p))&&cardTargets.every(p=>!recovery.has(p));
+  if(!permitted)throw Error('More than ten genuine changed URLs; batch explicitly after deployment, never truncate');
+ }
  return [...new Set([...selected,...newlyAdvertised])];
 }
 function filesInRevision(){
