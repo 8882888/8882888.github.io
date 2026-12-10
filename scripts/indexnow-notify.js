@@ -843,7 +843,18 @@ const reviewedLocalityTargets=Object.freeze([
   ["taksong|울산광역시 동구 방어동","/taksong/ulsan/dong-gu/bangeo-dong/","data/naver-regional-focus-fifteenth-taksong-100.json",1545,"/sitemap-taksong.xml"],
   ["daeri|울산광역시 북구 염포동","/daeri/ulsan/buk-gu/yeompo-dong/","data/naver-regional-focus-nineteenth-daeri-100.json",2441,"/sitemap-daeri.xml"],
   ["daeri|경상남도 김해시 내동","/daeri/gyeongnam/gimhae-si/nae-dong/","data/naver-regional-focus-fifteenth-daeri-100.json",1695,"/sitemap-daeri.xml"],
-  ["taksong|경상남도 김해시 내동","/taksong/gyeongnam/gimhae-si/nae-dong/","data/naver-regional-focus-fifteenth-taksong-100.json",1595,"/sitemap-taksong.xml"]
+  ["taksong|경상남도 김해시 내동","/taksong/gyeongnam/gimhae-si/nae-dong/","data/naver-regional-focus-fifteenth-taksong-100.json",1595,"/sitemap-taksong.xml"],
+  // Exact existing sitemap owners from deployed PR #995.
+  ["daeri|경기도 남양주시 화도읍","/daeri/gyeonggi/namyangju-si/hwado-eup/","data/naver-regional-focus-eighteenth-daeri-100.json",2221,"/sitemap-locality-evidence.xml"],
+  ["daeri|경기도 성남시 수정구 시흥동","/daeri/gyeonggi/seongnam-si/sujeong-gu/siheung-dong/","data/naver-regional-focus-eighteenth-daeri-100.json",2222,"/sitemap-locality-evidence.xml"],
+  ["daeri|경기도 남양주시 오남읍","/daeri/gyeonggi/namyangju-si/onam-eup/","data/naver-regional-focus-fifteenth-daeri-100.json",1662,"/sitemap-locality-evidence.xml"],
+  ["daeri|경기도 하남시 선동","/daeri/gyeonggi/hanam-si/seon-dong/","data/naver-regional-focus-fifteenth-daeri-100.json",1669,"/sitemap-locality-evidence.xml"],
+  ["daeri|경기도 이천시 율면","/daeri/gyeonggi/icheon-si/yul-myeon/","data/naver-regional-focus-nineteenth-daeri-100.json",2456,"/sitemap-locality-evidence.xml"],
+  ["daeri|경기도 광주시 남종면","/daeri/gyeonggi/gwangju-si/namjong-myeon/","data/naver-regional-focus-nineteenth-daeri-100.json",2457,"/sitemap-locality-evidence.xml"],
+  ["daeri|경기도 파주시 탄현면","/daeri/gyeonggi/paju-si/tanhyeon-myeon/","data/naver-regional-focus-sixteenth-daeri-100.json",1849,"/sitemap-locality-evidence.xml"],
+  ["daeri|경기도 성남시 분당구 구미동","/daeri/gyeonggi/seongnam-si/bundang-gu/gumi-dong/","data/naver-regional-focus-sixteenth-daeri-100.json",1852,"/sitemap-locality-evidence.xml"],
+  ["daeri|경기도 오산시 서동","/daeri/gyeonggi/osan-si/seo-dong/","data/naver-regional-focus-sixteenth-daeri-100.json",1866,"/sitemap-locality-evidence.xml"],
+  ["daeri|경기도 광주시 목동","/daeri/gyeonggi/gwangju-si/mok-dong/","data/naver-regional-focus-twentieth-daeri-100.json",2653,"/sitemap-locality-evidence.xml"]
 ]);
 function extendReviewedLocalities(map,owners){
  for(const [identity,route,,,owner] of reviewedLocalityTargets){
@@ -1059,6 +1070,21 @@ function assertSeasonalBookingBody(route,html){
  if(focusRoutes.includes(route)&&(!html.includes('id="gangnam-national-distance-booking-20261209"')||!html.includes('href="/daeri/seoul/gangnam-gu/"')||!html.includes('href="/service/long-distance-daeri/"')||!html.includes('href="/service/long-distance-taksong/"')))throw Error('Priority Gangnam and national distance guidance not confirmed live: '+route);
  if(route!=='/service/long-distance-taksong/'&&!/12월 (?:수요일 )?송년회·망년회 · 오늘 저녁·심야 대리운전 예약/.test(html))throw Error('December call guidance not confirmed live: '+route);
 }
+function cardDaeriTargets(files,options={}){
+ const sources=[['lib/service-keyword-entry.js','national-card-daeri-20261210','/daeri/'],['service/corporate/index.html','corporate-card-daeri-20261210','/service/corporate/']];
+ if(!sources.every(([file])=>files.includes(file)))return [];
+ const rev=process.env.INDEXNOW_DEPLOY_SHA||'HEAD';
+ if(rev!=='HEAD'&&!/^[0-9a-f]{40}$/i.test(rev))throw Error('Invalid deployed revision');
+ return sources.filter(([file,marker])=>{
+  const read=side=>options.cardSources?.[file]?.[side]??execFileSync('git',['show',rev+(side==='before'?'^':'')+':'+file],{cwd:root,encoding:'utf8',timeout:10000});
+  return !read('before').includes(marker)&&read('after').includes(marker);
+ }).map(([, ,route])=>route);
+}
+function assertCardDaeriBody(route,html){
+ const id=route==='/daeri/'?'national-card-daeri-20261210':'corporate-card-daeri-20261210';
+ const other=route==='/daeri/'?'/service/corporate/#corporate-card-daeri-20261210':'/daeri/#national-card-daeri-20261210';
+ if(!html.includes('id="'+id+'"')||!html.includes('href="'+other+'"')||!html.includes('href="tel:18114294"'))throw Error('Card driver payment guide not confirmed live: '+route);
+}
 function assertNationalDaeriBookingBody(html){
  const nav=html.match(/<nav id="national-daeri-booking-intents-20261210"[\s\S]*?<\/nav>/)?.[0]||'';
  if(!nav||!html.includes('href="tel:18114294"')||!['/daeri/seoul/gangnam-gu/','/daeri/gyeonggi/','/service/long-distance-daeri/','/service/corporate/'].every(route=>nav.includes('href="'+route+'"')))throw Error('National daeri booking discovery not confirmed live');
@@ -1185,6 +1211,8 @@ function changedPaths(files,manual='',options={}){
  }
  include(activityReleaseTargets(files,options));
  include(seasonalBookingTargets(files,options));
+ const cardTargets=cardDaeriTargets(files,options);
+ include(cardTargets);
  const changedBlogs=blogHashtagPaths.filter(url=>input.has(url.slice(1)+'index.html'));
  include(changedBlogs);
  for(const [file,route] of Object.entries(changedServiceHtml))if(input.has(file))include([route]);
@@ -1200,7 +1228,15 @@ function changedPaths(files,manual='',options={}){
  }
  if(input.has('blog/posts.json'))include(['/blog/','/blog/archive/']);
  if([...input].some(p=>/^(data\/ride-history\.json|data\/public-reviewed-rides-202610\.json)$/.test(p)))include(['/reviews/history/','/reviews/taksong/']);
- if(selected.size>10)throw Error('More than ten genuine changed URLs; batch explicitly after deployment, never truncate');
+ // A single immutable recovery manifest may accompany the two new card guides.
+ // Keep each independently verified batch at <=10; never widen ordinary targeting.
+ if(selected.size>10){
+  const recovery=options.editorialRecovery;
+  const permitted=input.has('data/indexnow-editorial-recovery-20261210-01.json')&&recovery instanceof Map&&recovery.size===10&&
+   cardTargets.length===2&&selected.size===12&&newlyAdvertised.length===0&&
+   [...selected].every(p=>recovery.has(p)||cardTargets.includes(p))&&cardTargets.every(p=>!recovery.has(p));
+  if(!permitted)throw Error('More than ten genuine changed URLs; batch explicitly after deployment, never truncate');
+ }
  return [...new Set([...selected,...newlyAdvertised])];
 }
 function filesInRevision(){
@@ -1355,6 +1391,7 @@ async function main(){
  }
  const activityTargets=manual.trim()?[]:activityReleaseTargets(files);
  const seasonalTargets=manual.trim()?[]:seasonalBookingTargets(files);
+ const cardTargets=manual.trim()?[]:cardDaeriTargets(files);
  if(activityTargets.length){
   const owners=require('../data/sitemap-url-owners.json');
   const feed='/sitemap-regional-guides.xml';
@@ -1387,6 +1424,7 @@ async function main(){
   const html=await page.text();
   for(const [marker,routes] of Object.entries(activityReleaseMarkers))if(activityTargets.includes(u.pathname)&&routes.includes(u.pathname)&&!html.includes('id="'+marker+'"'))throw Error('Updated activity guide not deployed: '+u.pathname);
   if(seasonalTargets.includes(u.pathname))assertSeasonalBookingBody(u.pathname,html);
+  if(cardTargets.includes(u.pathname))assertCardDaeriBody(u.pathname,html);
   if(!manual.trim()&&u.pathname==='/daeri/'&&files.includes('lib/service-keyword-entry.js')&&files.includes('data/seo-pages.json'))assertNationalDaeriBookingBody(html);
   if(locationReferenceBatch.has(u.pathname))assertLocationReferenceBody(u.pathname,html,locationReferenceBatch.get(u.pathname));
   if(!manual.trim())assertReviewedLocalityBody(u.pathname,html,file=>{
@@ -1420,4 +1458,4 @@ async function main(){
  console.log('Submission acknowledgement only; '+urls.length+' URLs sent in '+batches.length+' batches. Real crawler requests, URL indexing and ranking are unconfirmed.');
 }
 if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1});
-module.exports={assertNationalDaeriBookingBody,seasonalBookingTargets,assertSeasonalBookingBody,activityReleaseTargets,editorialRecoveryTargets,locationReferenceTargets,assertLocationReferenceBody,priorityPaths,blogHashtagPaths,changedPaths,filesInRevision,verify,batchUrls,notificationRequest,manualEvidenceUrls,reviewedLocalityTargets,extendReviewedLocalities,reviewedLocalityFeedUrls,assertReviewedLocalityBody,sitemapWindow:{focusCount,sparseVillageAllowance,minimumCount,maximumCount,requiredPaths}};
+module.exports={cardDaeriTargets,assertCardDaeriBody,assertNationalDaeriBookingBody,seasonalBookingTargets,assertSeasonalBookingBody,activityReleaseTargets,editorialRecoveryTargets,locationReferenceTargets,assertLocationReferenceBody,priorityPaths,blogHashtagPaths,changedPaths,filesInRevision,verify,batchUrls,notificationRequest,manualEvidenceUrls,reviewedLocalityTargets,extendReviewedLocalities,reviewedLocalityFeedUrls,assertReviewedLocalityBody,sitemapWindow:{focusCount,sparseVillageAllowance,minimumCount,maximumCount,requiredPaths}};
