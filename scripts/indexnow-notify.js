@@ -1455,6 +1455,10 @@ async function main(){
   if(seasonalTargets.includes(u.pathname))assertSeasonalBookingBody(u.pathname,html);
   if(cardTargets.includes(u.pathname))assertCardDaeriBody(u.pathname,html);
   if(dec10Targets.includes(u.pathname))assertDec10CompletedBody(u.pathname,html);
+  if(!manual.trim()&&files.includes('lib/gangneung-booking-intents-20261210.cjs')&&['/daeri/gangwon/gangreung-si/','/taksong/gangwon/gangreung-si/'].includes(u.pathname)){
+   const rule=require('../data/seo-pages.json').pages.find(p=>p.path===u.pathname);
+   if(!rule||!html.includes('<title>'+rule.title+'</title>')||!html.includes(rule.description)||!html.includes('id="gangneung-booking-intents-20261210"')||!html.includes('href="tel:18114294"'))throw Error('Gangneung current booking content not deployed: '+u.pathname);
+  }
   if(!manual.trim()&&u.pathname==='/daeri/'&&files.includes('lib/service-keyword-entry.js')&&files.includes('data/seo-pages.json'))assertNationalDaeriBookingBody(html);
   if(locationReferenceBatch.has(u.pathname))assertLocationReferenceBody(u.pathname,html,locationReferenceBatch.get(u.pathname));
   if(!manual.trim())assertReviewedLocalityBody(u.pathname,html,file=>{

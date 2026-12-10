@@ -1205,3 +1205,22 @@ assert.deepEqual(changedPaths(revision121Files,'',{previousDocuments:revision121
   assert.throws(()=>assertReviewedLocalityBody(route,'stale HTML',f=>currentDocuments[f]),/not deployed/);
  }
 }
+
+{
+ const {enhance,routes,marker}=require('../lib/gangneung-booking-intents-20261210.cjs');
+ const owners=require('../data/sitemap-url-owners.json'),file='data/seo-pages.json',current=require('../'+file);
+ const before={...current,pages:current.pages.filter(x=>!routes.includes(x.path))};
+ assert.deepEqual(changedPaths([file,'lib/gangneung-booking-intents-20261210.cjs','server.js'],'',{previousDocuments:{[file]:before},currentDocuments:{[file]:current}}).sort(),[...routes].sort());
+ const html='<html><head><title>existing</title></head><body><main><a href="tel:18114294">전화</a></main></body></html>';
+ for(const route of routes){
+  const out=enhance(html,route),rule=current.pages.find(x=>x.path===route);
+  assert.equal(owners[route],'/sitemap-priority.xml');
+  assert.ok(rule&&[...rule.description].length<=80);
+  assert.ok(out.includes('id="'+marker+'"')&&out.includes('href="tel:18114294"')&&out.includes('/fare/?service='+route.split('/')[1]));
+  assert.ok(out.includes('href="'+routes.find(x=>x!==route)+'"'));
+  assert.equal(enhance(out,route),out);
+ }
+ assert.ok(enhance(html,routes[0]).includes('법인카드·개인카드'));
+ assert.ok(enhance(html,routes[1]).includes('강릉역 KTX'));
+ assert.equal(enhance(html,'/daeri/'),html);
+}
