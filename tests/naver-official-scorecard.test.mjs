@@ -144,3 +144,16 @@ test('reject impossible calendar dates and undated owner provenance',()=>{
  assert.throws(()=>fromDatedOwnerReport({...raw,diagnosis:{...raw.diagnosis,updatedAt:'2026-11-31'}}));
  assert.throws(()=>compareOfficial(baseline,{sourceType:'owner_reported_naver_searchadvisor',observedAt:'2026-02-30',indexed:18,collectionLimited:0,excluded:0}));
 });
+
+test('December 9 search data and December 8 official diagnosis remain separate and preserve original display precision',()=>{
+ const raw=JSON.parse(readFileSync(new URL('../data/naver-search-advisor-baseline-20261209.json',import.meta.url),'utf8'));
+ const current=fromDatedOwnerReport(raw);
+ assert.equal(current.observedAt,'2026-12-08');
+ assert.equal(current.search.updatedAt,'2026-12-09');
+ assert.deepEqual([current.indexed,current.collectionLimited,current.excluded,current.seoIssues],[14,0,0,0]);
+ assert.deepEqual([current.search.clicks,current.search.impressions,current.search.displayedAverageCtrPercent],[170,13000,1.3]);
+ assert.equal(current.crawl.completed,null);
+ assert.equal(raw.diagnosis.indexedUrls,null);
+ assert.equal(compareOfficial({officialIndexBaseline:{indexed:14,collectionLimited:0,excluded:0,observedAt:'2026-12-05'}},current).status,'OFFICIAL_UNCHANGED');
+ assert.equal(prioritizeOwnerDocuments(raw)[0].path,'/daeri/gangwon/gangreung-si/');
+});

@@ -182,6 +182,12 @@ const korean='https://jeongukdaeri.kr/'+encodeURIComponent('설악산탁송')+'/
 assert.equal(new URL(notificationRequest([korean]).url).searchParams.get('url'),korean);
 const multi=notificationRequest(['https://jeongukdaeri.kr/','https://jeongukdaeri.kr/daeri/']);
 assert.equal(multi.options.method,'POST');
+const shared=notificationRequest(['https://jeongukdaeri.kr/','https://jeongukdaeri.kr/daeri/'],'global');
+assert.equal(new URL(shared.url).origin,'https://api.indexnow.org');
+assert.equal(shared.options.method,'POST');
+assert.equal(shared.options.body,multi.options.body);
+assert.throws(()=>notificationRequest(['https://jeongukdaeri.kr/'],'other'),/Invalid IndexNow endpoint/);
+assert.equal(new URL(notificationRequest(['https://jeongukdaeri.kr/'],'global').url).origin,'https://api.indexnow.org');
 assert.equal(JSON.parse(multi.options.body).host,'jeongukdaeri.kr');
 assert.deepEqual(JSON.parse(multi.options.body).urlList,['https://jeongukdaeri.kr/','https://jeongukdaeri.kr/daeri/']);
 for(const bad of ['http://jeongukdaeri.kr/','https://www.jeongukdaeri.kr/','https://other.example/','https://jeongukdaeri.kr/?q=1'])assert.throws(()=>notificationRequest([bad]),/Invalid official canonical URL/);
@@ -1098,4 +1104,18 @@ assert.deepEqual(changedPaths(revision121Files,'',{previousDocuments:revision121
  assert.doesNotThrow(()=>assertSeasonalBookingBody('/',html.replace('수요일 ','')));
  assert.throws(()=>assertSeasonalBookingBody('/daeri/',html.replace('오늘 저녁·심야','일반')),/not confirmed live/);
  assert.throws(()=>assertSeasonalBookingBody('/daeri/',html.replace('tel:18114294','/fare/')),/not confirmed live/);
+}
+
+// National driver changes select exactly the canonical whose search metadata changed.
+{
+ const {assertNationalDaeriBookingBody}=require('../scripts/indexnow-notify');
+ const current=require('../data/seo-pages.json');
+ const previous={...current,pages:current.pages.map(x=>x.path==='/daeri/'?{...x,title:x.title.replace('·24시','')}:x)};
+ const file='data/seo-pages.json',lib='lib/service-keyword-entry.js';
+ assert.deepEqual(changedPaths([file,lib],'',{previousDocuments:{[file]:previous},currentDocuments:{[file]:current}}),['/daeri/']);
+ const entry=require('../lib/service-keyword-entry');
+ const html=entry.intro('daeri');
+ assert.doesNotThrow(()=>assertNationalDaeriBookingBody(html));
+ assert.throws(()=>assertNationalDaeriBookingBody(entry.intro('taksong')),/not confirmed live/);
+ assert.ok(html.indexOf('id="national-service-primary-call-20261209"')<html.indexOf('id="national-daeri-booking-intents-20261210"'));
 }

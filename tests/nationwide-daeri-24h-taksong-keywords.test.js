@@ -15,7 +15,7 @@ for(const slug of ['/','/daeri/','/taksong/']){
  assert(item.title.length<85,'Search title must remain concise: '+slug);
 }
 assert(pages.get('/').title.startsWith('전국대리운전 실제 운행후기·24시탁송'),'National homepage target missing');
-assert.equal(pages.get('/daeri/').title,'전국대리운전 요금조회·예약 | 심야·장거리·골프장·법인','Designated-driver page must retain approved fare, booking and service search intent');
+assert.equal(pages.get('/daeri/').title,'전국대리운전 요금조회·예약 | 심야·장거리·골프장·법인·24시','Designated-driver title must retain every approved booking intent and add 24-hour search intent');
 assert.match(pages.get('/daeri/').description,/출발·도착지별 예상요금/);
 assert.ok([...pages.get('/daeri/').description].length<=80,'Concise national driver search snippet');
 // The approved national title focuses on actual route evidence and fare intent.
