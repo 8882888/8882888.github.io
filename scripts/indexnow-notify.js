@@ -869,6 +869,17 @@ const reviewedLocalityTargets=Object.freeze([
   ["daeri|경상남도 밀양시 상동면","/daeri/gyeongnam/milyang-si/sangdong-myeon/","data/naver-regional-focus-seventeenth-daeri-100.json",2092,"/sitemap-locality-evidence.xml"],
   ["daeri|경상남도 통영시 중앙동","/daeri/gyeongnam/tongyeong-si/jungang-dong/","data/naver-regional-focus-sixteenth-daeri-100.json",1892,"/sitemap-locality-evidence.xml"],
   ["daeri|경상남도 양산시 동면","/daeri/gyeongnam/yangsan-si/dong-myeon/","data/naver-regional-focus-nineteenth-daeri-100.json",2489,"/sitemap-locality-evidence.xml"],
+  // Dec 10 ten reviewed Incheon driver booking changes.
+  ["daeri|인천광역시 부평구 일신동","/daeri/incheon/bupyeong-gu/ilsin-dong/","data/naver-regional-focus-sixteenth-daeri-100.json",1831,"/sitemap-locality-evidence.xml"],
+  ["daeri|인천광역시 검단구 불로동","/daeri/incheon/geomdan-gu/bulro-dong/","data/naver-regional-focus-seventeenth-daeri-100.json",2028,"/sitemap-daeri.xml"],
+  ["daeri|인천광역시 검단구 오류동","/daeri/incheon/geomdan-gu/oryu-dong/","data/naver-regional-focus-eighteenth-daeri-100.json",2211,"/sitemap-daeri.xml"],
+  ["daeri|인천광역시 계양구 박촌동","/daeri/incheon/gyeyang-gu/bakchon-dong/","data/naver-regional-focus-nineteenth-daeri-100.json",2425,"/sitemap-daeri.xml"],
+  ["daeri|인천광역시 남동구 도림동","/daeri/incheon/namdong-gu/dorim-dong/","data/naver-regional-focus-nineteenth-daeri-100.json",2427,"/sitemap-locality-evidence.xml"],
+  ["daeri|인천광역시 제물포구 경동","/daeri/incheon/jemulpo-gu/gyeong-dong/","data/naver-regional-focus-nineteenth-daeri-100.json",2428,"/sitemap-locality-evidence.xml"],
+  ["daeri|인천광역시 미추홀구 문학동","/daeri/incheon/michuhol-gu/munhak-dong/","data/naver-regional-focus-nineteenth-daeri-100.json",2429,"/sitemap-locality-evidence.xml"],
+  ["daeri|인천광역시 제물포구 송림동","/daeri/incheon/jemulpo-gu/songrim-dong/","data/naver-regional-focus-twentieth-daeri-100.json",2626,"/sitemap-locality-evidence.xml"],
+  ["daeri|인천광역시 계양구 갈현동","/daeri/incheon/gyeyang-gu/galhyeon-dong/","data/naver-regional-focus-twentieth-daeri-100.json",2627,"/sitemap-daeri.xml"],
+  ["daeri|인천광역시 남동구 수산동","/daeri/incheon/namdong-gu/susan-dong/","data/naver-regional-focus-twentieth-daeri-100.json",2628,"/sitemap-locality-evidence.xml"],
   // Individually verified Seoul/Incheon canonical transport guides.
   ["taksong|서울특별시 노원구 상계동","/taksong/seoul/nowon-gu/sanggye-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1702,"/sitemap-locality-evidence.xml"],
   ["taksong|서울특별시 강북구 수유동","/taksong/seoul/gangbuk-gu/suyu-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1704,"/sitemap-locality-evidence.xml"],
