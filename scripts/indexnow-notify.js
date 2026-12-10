@@ -854,7 +854,18 @@ const reviewedLocalityTargets=Object.freeze([
   ["daeri|경기도 파주시 탄현면","/daeri/gyeonggi/paju-si/tanhyeon-myeon/","data/naver-regional-focus-sixteenth-daeri-100.json",1849,"/sitemap-locality-evidence.xml"],
   ["daeri|경기도 성남시 분당구 구미동","/daeri/gyeonggi/seongnam-si/bundang-gu/gumi-dong/","data/naver-regional-focus-sixteenth-daeri-100.json",1852,"/sitemap-locality-evidence.xml"],
   ["daeri|경기도 오산시 서동","/daeri/gyeonggi/osan-si/seo-dong/","data/naver-regional-focus-sixteenth-daeri-100.json",1866,"/sitemap-locality-evidence.xml"],
-  ["daeri|경기도 광주시 목동","/daeri/gyeonggi/gwangju-si/mok-dong/","data/naver-regional-focus-twentieth-daeri-100.json",2653,"/sitemap-locality-evidence.xml"]
+  ["daeri|경기도 광주시 목동","/daeri/gyeonggi/gwangju-si/mok-dong/","data/naver-regional-focus-twentieth-daeri-100.json",2653,"/sitemap-locality-evidence.xml"],
+  // Individually verified Seoul/Incheon canonical transport guides.
+  ["taksong|서울특별시 노원구 상계동","/taksong/seoul/nowon-gu/sanggye-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1702,"/sitemap-locality-evidence.xml"],
+  ["taksong|서울특별시 강북구 수유동","/taksong/seoul/gangbuk-gu/suyu-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1704,"/sitemap-locality-evidence.xml"],
+  ["taksong|서울특별시 도봉구 방학동","/taksong/seoul/dobong-gu/banghak-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1705,"/sitemap-locality-evidence.xml"],
+  ["taksong|서울특별시 구로구 궁동","/taksong/seoul/guro-gu/gung-dong/","data/naver-regional-focus-seventeenth-taksong-100.json",1907,"/sitemap-locality-evidence.xml"],
+  ["taksong|서울특별시 동작구 본동","/taksong/seoul/dongjak-gu/bon-dong/","data/naver-regional-focus-seventeenth-taksong-100.json",1909,"/sitemap-locality-evidence.xml"],
+  ["taksong|서울특별시 강동구 천호동","/taksong/seoul/gangdong-gu/cheonho-dong/","data/naver-regional-focus-eighteenth-taksong-100.json",2102,"/sitemap-taksong.xml"],
+  ["taksong|서울특별시 도봉구 쌍문동","/taksong/seoul/dobong-gu/ssangmun-dong/","data/naver-regional-focus-eighteenth-taksong-100.json",2103,"/sitemap-locality-evidence.xml"],
+  ["taksong|인천광역시 검단구 오류동","/taksong/incheon/geomdan-gu/oryu-dong/","data/naver-regional-focus-eighteenth-taksong-100.json",2111,"/sitemap-taksong.xml"],
+  ["taksong|인천광역시 계양구 박촌동","/taksong/incheon/gyeyang-gu/bakchon-dong/","data/naver-regional-focus-nineteenth-taksong-100.json",2325,"/sitemap-taksong.xml"],
+  ["taksong|서울특별시 마포구 대흥동","/taksong/seoul/mapo-gu/daeheung-dong/","data/naver-regional-focus-twentieth-taksong-100.json",2502,"/sitemap-locality-evidence.xml"]
 ]);
 function extendReviewedLocalities(map,owners){
  for(const [identity,route,,,owner] of reviewedLocalityTargets){
