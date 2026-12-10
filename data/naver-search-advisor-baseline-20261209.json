@@ -1,0 +1,185 @@
+{
+  "schemaVersion": 1,
+  "sourceType": "owner_reported_naver_searchadvisor",
+  "source": "2026-12-10 사용자 제공 NAVER Search Advisor 공식 화면 텍스트",
+  "site": "https://jeongukdaeri.kr",
+  "reportedAt": "2026-12-10",
+  "updatedAt": "2026-12-09",
+  "window": "최근 30일",
+  "devices": "PC + Mobile",
+  "scope": "WEB_SEARCH_ONLY",
+  "siteMetrics": {
+    "clicksApprox": 170,
+    "impressionsApprox": 13000,
+    "displayedAverageCtrPercent": 1.3,
+    "clicksRawLabel": "1.7백",
+    "impressionsRawLabel": "1.3만",
+    "previousMonthComparisons": {
+      "clicksPercentShown": 102.4,
+      "impressionsPercentShown": 392.7,
+      "averageCtrChangeAsDisplayed": "-1.9%"
+    }
+  },
+  "diagnosis": {
+    "updatedAt": "2026-12-08",
+    "window": "최근 90일",
+    "indexed": 14,
+    "collectionLimited": 0,
+    "excluded": 0,
+    "seoIssues": 0,
+    "indexedUrls": null
+  },
+  "crawl": {
+    "updatedAt": "2026-12-10",
+    "completed": null,
+    "limited": null,
+    "downloadSize": null,
+    "downloadTime": null,
+    "note": "제공된 그래프의 수치 없음"
+  },
+  "topQueries": [
+    {
+      "query": "설악산탁송",
+      "clicks": 9,
+      "impressions": 30,
+      "ctrPercent": 30
+    },
+    {
+      "query": "자동차 탁송 비용 조회",
+      "clicks": 5,
+      "impressions": 228,
+      "ctrPercent": 2.2
+    },
+    {
+      "query": "낙동강 자전거길종주탁송",
+      "clicks": 4,
+      "impressions": 6,
+      "ctrPercent": 66.7
+    },
+    {
+      "query": "강원랜드대리운전",
+      "clicks": 4,
+      "impressions": 5,
+      "ctrPercent": 80
+    },
+    {
+      "query": "차량 탁송 비용 조회",
+      "clicks": 3,
+      "impressions": 142,
+      "ctrPercent": 2.1
+    },
+    {
+      "query": "섬진강자전거길종주탁송",
+      "clicks": 3,
+      "impressions": 6,
+      "ctrPercent": 50
+    },
+    {
+      "query": "1811-4294",
+      "clicks": 3,
+      "impressions": 6,
+      "ctrPercent": 50
+    },
+    {
+      "query": "백두대간 자전거 종주방법",
+      "clicks": 2,
+      "impressions": 27,
+      "ctrPercent": 7.4
+    },
+    {
+      "query": "장거리 대리",
+      "clicks": 2,
+      "impressions": 12,
+      "ctrPercent": 16.7
+    },
+    {
+      "query": "시외대리운전",
+      "clicks": 2,
+      "impressions": 9,
+      "ctrPercent": 22.2
+    }
+  ],
+  "topDocuments": [
+    {
+      "path": "/daeri/",
+      "clicks": 40,
+      "impressions": 2132,
+      "ctrPercent": 1.9
+    },
+    {
+      "path": "/taksong/",
+      "clicks": 31,
+      "impressions": 1310,
+      "ctrPercent": 2.4
+    },
+    {
+      "path": "/route-taksong/",
+      "clicks": 23,
+      "impressions": 1255,
+      "ctrPercent": 1.8
+    },
+    {
+      "path": "/",
+      "clicks": 19,
+      "impressions": 1444,
+      "ctrPercent": 1.3
+    },
+    {
+      "path": "/service/taksong/",
+      "clicks": 18,
+      "impressions": 1307,
+      "ctrPercent": 1.4
+    },
+    {
+      "path": "/service/long-distance-taksong/",
+      "clicks": 11,
+      "impressions": 390,
+      "ctrPercent": 2.8
+    },
+    {
+      "path": "/daeri/gangwon/gangreung-si/",
+      "clicks": 10,
+      "impressions": 2575,
+      "ctrPercent": 0.4
+    },
+    {
+      "path": "/service/long-distance-daeri/",
+      "clicks": 9,
+      "impressions": 711,
+      "ctrPercent": 1.3
+    },
+    {
+      "path": "/service/corporate/",
+      "clicks": 5,
+      "impressions": 575,
+      "ctrPercent": 0.9
+    },
+    {
+      "path": "/taksong/gangwon/gangreung-si/",
+      "clicks": 4,
+      "impressions": 879,
+      "ctrPercent": 0.5
+    }
+  ],
+  "limitations": [
+    "사용자 제공 화면이며 직접 로그인 검증 아님",
+    "리포트 업데이트 날짜 상이",
+    "TOP 30 첫 10행만 제공; 검색어별 URL 및 순위 미확인",
+    "롤링 기간 중복으로 변경 효과 단정 금지",
+    "공식 표시 수치 보존; TOP 행 합산으로 전체 실적 추정 금지",
+    "수집·전화연결·실제 예약 건수 미제공"
+  ],
+  "priorityReview": {
+    "paths": [
+      "/daeri/",
+      "/daeri/gangwon/gangreung-si/",
+      "/taksong/gangwon/gangreung-si/",
+      "/service/long-distance-daeri/",
+      "/service/long-distance-taksong/",
+      "/service/corporate/"
+    ],
+    "firstPathReason": "전국대리운전 클릭 40회로 제공된 웹문서 중 1위; 출발지역 탐색과 24시 상담 안내 강화",
+    "technicalCrawlabilityIsNotOfficialIndexing": true,
+    "preserveHighPerformingMountainRoutes": true
+  }
+}
