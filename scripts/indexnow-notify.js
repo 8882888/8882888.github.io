@@ -855,6 +855,20 @@ const reviewedLocalityTargets=Object.freeze([
   ["daeri|경기도 성남시 분당구 구미동","/daeri/gyeonggi/seongnam-si/bundang-gu/gumi-dong/","data/naver-regional-focus-sixteenth-daeri-100.json",1852,"/sitemap-locality-evidence.xml"],
   ["daeri|경기도 오산시 서동","/daeri/gyeonggi/osan-si/seo-dong/","data/naver-regional-focus-sixteenth-daeri-100.json",1866,"/sitemap-locality-evidence.xml"],
   ["daeri|경기도 광주시 목동","/daeri/gyeonggi/gwangju-si/mok-dong/","data/naver-regional-focus-twentieth-daeri-100.json",2653,"/sitemap-locality-evidence.xml"],
+  // Dec 10 six reviewed Gyeonggi driver booking changes.
+  ["daeri|경기도 양평군 서종면","/daeri/gyeonggi/yangpyeong-gun/seojong-myeon/","data/naver-regional-focus-fifteenth-daeri-100.json",1663,"/sitemap-locality-evidence.xml"],
+  ["daeri|경기도 양평군 강하면","/daeri/gyeonggi/yangpyeong-gun/gangha-myeon/","data/naver-regional-focus-eighteenth-daeri-100.json",2220,"/sitemap-locality-evidence.xml"],
+  ["daeri|경기도 여주시 강천면","/daeri/gyeonggi/yeoju-si/gangcheon-myeon/","data/naver-regional-focus-nineteenth-daeri-100.json",2461,"/sitemap-locality-evidence.xml"],
+  ["daeri|경기도 여주시 교동","/daeri/gyeonggi/yeoju-si/gyo-dong/","data/naver-regional-focus-twentieth-daeri-100.json",2654,"/sitemap-locality-evidence.xml"],
+  ["daeri|경기도 연천군 중면","/daeri/gyeonggi/yeoncheon-gun/jung-myeon/","data/naver-regional-focus-seventeenth-daeri-100.json",2058,"/sitemap-locality-evidence.xml"],
+  ["daeri|경기도 연천군 연천읍","/daeri/gyeonggi/yeoncheon-gun/yeoncheon-eup/","data/naver-regional-focus-eighteenth-daeri-100.json",2226,"/sitemap-locality-evidence.xml"],
+  // Dec 10 six reviewed Gyeongnam driver booking changes.
+  ["daeri|경상남도 창원시 의창구 북면","/daeri/gyeongnam/changwon-si/uichang-gu/buk-myeon/","data/naver-regional-focus-nineteenth-daeri-100.json",2490,"/sitemap-locality-evidence.xml"],
+  ["daeri|경상남도 김해시 한림면","/daeri/gyeongnam/gimhae-si/hanrim-myeon/","data/naver-regional-focus-twentieth-daeri-100.json",2694,"/sitemap-locality-evidence.xml"],
+  ["daeri|경상남도 김해시 이동","/daeri/gyeongnam/gimhae-si/i-dong/","data/naver-regional-focus-sixteenth-daeri-100.json",1894,"/sitemap-daeri.xml"],
+  ["daeri|경상남도 밀양시 상동면","/daeri/gyeongnam/milyang-si/sangdong-myeon/","data/naver-regional-focus-seventeenth-daeri-100.json",2092,"/sitemap-locality-evidence.xml"],
+  ["daeri|경상남도 통영시 중앙동","/daeri/gyeongnam/tongyeong-si/jungang-dong/","data/naver-regional-focus-sixteenth-daeri-100.json",1892,"/sitemap-locality-evidence.xml"],
+  ["daeri|경상남도 양산시 동면","/daeri/gyeongnam/yangsan-si/dong-myeon/","data/naver-regional-focus-nineteenth-daeri-100.json",2489,"/sitemap-locality-evidence.xml"],
   // Individually verified Seoul/Incheon canonical transport guides.
   ["taksong|서울특별시 노원구 상계동","/taksong/seoul/nowon-gu/sanggye-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1702,"/sitemap-locality-evidence.xml"],
   ["taksong|서울특별시 강북구 수유동","/taksong/seoul/gangbuk-gu/suyu-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1704,"/sitemap-locality-evidence.xml"],
