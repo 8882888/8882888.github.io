@@ -241,9 +241,9 @@ console.log('PASS: published bookingBody changes and explicit evidence sitemap U
 
 const {reviewedLocalityTargets,extendReviewedLocalities,reviewedLocalityFeedUrls,assertReviewedLocalityBody}=require('../scripts/indexnow-notify');
 const approvedLocalMap=extendReviewedLocalities(new Map(),owners);
-assert.equal(approvedLocalMap.size,274);
-assert.equal(new Set(reviewedLocalityTargets.map(x=>x[0])).size,274,'unique reviewed identities');
-assert.equal(new Set(reviewedLocalityTargets.map(x=>x[1])).size,274,'unique reviewed canonical URLs');
+assert.equal(approvedLocalMap.size,284);
+assert.equal(new Set(reviewedLocalityTargets.map(x=>x[0])).size,284,'unique reviewed identities');
+assert.equal(new Set(reviewedLocalityTargets.map(x=>x[1])).size,284,'unique reviewed canonical URLs');
 const dec2File='data/naver-regional-focus-fourteenth-daeri-100.json';
 const dec2Current=require('../'+dec2File);
 const dec2ChangedIds=new Set([1474,1475,1483,1488,1489]);
@@ -298,7 +298,7 @@ for(const feed of ['/sitemap-daeri.xml','/sitemap-taksong.xml','/sitemap-localit
  assert.throws(()=>reviewedLocalityFeedUrls(four,owners,feed,'<urlset/>'),/missing from live sitemap/);
  assert.throws(()=>reviewedLocalityFeedUrls(four,owners,feed,xml.replace('</urlset>','<url><loc>'+expected[0]+'</loc></url></urlset>')),/duplicate/);
 }
-console.log('PASS: 274 individually reviewed non-priority locality mappings, bounded per revision, unchanged and off-sitemap candidates excluded, current booking body verified');
+console.log('PASS: 284 individually reviewed non-priority locality mappings, bounded per revision, unchanged and off-sitemap candidates excluded, current booking body verified');
 
 // Revision 110: exactly three changed booking bodies; unchanged siblings excluded.
 const revision110File='data/naver-regional-focus-next-50.json';
@@ -1231,6 +1231,17 @@ assert.deepEqual(changedPaths(revision121Files,'',{previousDocuments:revision121
 // Dec 10: ten changed owned Incheon driver canonicals only.
 {
  const entries=[["daeri|인천광역시 부평구 일신동","/daeri/incheon/bupyeong-gu/ilsin-dong/","data/naver-regional-focus-sixteenth-daeri-100.json",1831,"/sitemap-locality-evidence.xml"],["daeri|인천광역시 검단구 불로동","/daeri/incheon/geomdan-gu/bulro-dong/","data/naver-regional-focus-seventeenth-daeri-100.json",2028,"/sitemap-daeri.xml"],["daeri|인천광역시 검단구 오류동","/daeri/incheon/geomdan-gu/oryu-dong/","data/naver-regional-focus-eighteenth-daeri-100.json",2211,"/sitemap-daeri.xml"],["daeri|인천광역시 계양구 박촌동","/daeri/incheon/gyeyang-gu/bakchon-dong/","data/naver-regional-focus-nineteenth-daeri-100.json",2425,"/sitemap-daeri.xml"],["daeri|인천광역시 남동구 도림동","/daeri/incheon/namdong-gu/dorim-dong/","data/naver-regional-focus-nineteenth-daeri-100.json",2427,"/sitemap-locality-evidence.xml"],["daeri|인천광역시 제물포구 경동","/daeri/incheon/jemulpo-gu/gyeong-dong/","data/naver-regional-focus-nineteenth-daeri-100.json",2428,"/sitemap-locality-evidence.xml"],["daeri|인천광역시 미추홀구 문학동","/daeri/incheon/michuhol-gu/munhak-dong/","data/naver-regional-focus-nineteenth-daeri-100.json",2429,"/sitemap-locality-evidence.xml"],["daeri|인천광역시 제물포구 송림동","/daeri/incheon/jemulpo-gu/songrim-dong/","data/naver-regional-focus-twentieth-daeri-100.json",2626,"/sitemap-locality-evidence.xml"],["daeri|인천광역시 계양구 갈현동","/daeri/incheon/gyeyang-gu/galhyeon-dong/","data/naver-regional-focus-twentieth-daeri-100.json",2627,"/sitemap-daeri.xml"],["daeri|인천광역시 남동구 수산동","/daeri/incheon/namdong-gu/susan-dong/","data/naver-regional-focus-twentieth-daeri-100.json",2628,"/sitemap-locality-evidence.xml"]];
+ const files=[...new Set(entries.map(e=>e[2]))];
+ const currentDocuments=Object.fromEntries(files.map(f=>[f,require('../'+f)]));
+ const previousDocuments=Object.fromEntries(files.map(f=>[f,{...currentDocuments[f],priority:currentDocuments[f].priority.map(row=>entries.some(e=>e[2]===f&&e[3]===row.id)?{...row,bookingBody:{...row.bookingBody,pickup:'prior booking guidance'}}:row)}]));
+ for(const e of entries){assert.equal(owners[e[1]],e[4]);assert.ok(reviewedLocalityTargets.some(x=>JSON.stringify(x)===JSON.stringify(e)));}
+ assert.deepEqual(changedPaths(files,'',{currentDocuments,previousDocuments,priorityHrefMap:approvedLocalMap}).sort(),entries.map(e=>e[1]).sort());
+ assert.deepEqual(changedPaths(files,'',{currentDocuments,previousDocuments:currentDocuments,priorityHrefMap:approvedLocalMap}),[]);
+}
+
+// Dec 10: ten changed owned Jeju and Jeonbuk driver canonicals only.
+{
+ const entries=[["daeri|제주특별자치도 제주시 오등동","/daeri/jeju/jeju-si/odeung-dong/","data/naver-regional-focus-sixteenth-daeri-100.json",1900,"/sitemap-locality-evidence.xml"],["daeri|제주특별자치도 제주시 영평동","/daeri/jeju/jeju-si/yeongpyeong-dong/","data/naver-regional-focus-seventeenth-daeri-100.json",2100,"/sitemap-locality-evidence.xml"],["daeri|제주특별자치도 제주시 용강동","/daeri/jeju/jeju-si/yonggang-dong/","data/naver-regional-focus-fifteenth-daeri-100.json",1699,"/sitemap-daeri.xml"],["daeri|제주특별자치도 서귀포시 안덕면","/daeri/jeju/seogwipo-si/andeok-myeon/","data/naver-regional-focus-sixteenth-daeri-100.json",1899,"/sitemap-daeri.xml"],["daeri|제주특별자치도 서귀포시 남원읍","/daeri/jeju/seogwipo-si/namwon-eup/","data/naver-regional-focus-sixteenth-daeri-100.json",1898,"/sitemap-daeri.xml"],["daeri|전북특별자치도 김제시 검산동","/daeri/jeonbuk/gimje-si/geomsan-dong/","data/naver-regional-focus-sixteenth-daeri-100.json",1883,"/sitemap-daeri.xml"],["daeri|전북특별자치도 고창군 고창읍","/daeri/jeonbuk/gochang-gun/gochang-eup/","data/naver-regional-focus-eighteenth-daeri-100.json",2237,"/sitemap-daeri.xml"],["daeri|전북특별자치도 고창군 무장면","/daeri/jeonbuk/gochang-gun/mujang-myeon/","data/naver-regional-focus-twentieth-daeri-100.json",2683,"/sitemap-daeri.xml"],["daeri|전북특별자치도 임실군 임실읍","/daeri/jeonbuk/imsil-gun/imsil-eup/","data/naver-regional-focus-nineteenth-daeri-100.json",2480,"/sitemap-locality-evidence.xml"],["daeri|전북특별자치도 진안군 주천면","/daeri/jeonbuk/jinan-gun/jucheon-myeon/","data/naver-regional-focus-nineteenth-daeri-100.json",2482,"/sitemap-locality-evidence.xml"]];
  const files=[...new Set(entries.map(e=>e[2]))];
  const currentDocuments=Object.fromEntries(files.map(f=>[f,require('../'+f)]));
  const previousDocuments=Object.fromEntries(files.map(f=>[f,{...currentDocuments[f],priority:currentDocuments[f].priority.map(row=>entries.some(e=>e[2]===f&&e[3]===row.id)?{...row,bookingBody:{...row.bookingBody,pickup:'prior booking guidance'}}:row)}]));
