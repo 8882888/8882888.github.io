@@ -967,6 +967,15 @@ const reviewedLocalityTargets=Object.freeze([
   ["taksong|대전광역시 동구 가양동","/taksong/daejeon/dong-gu/gayang-dong/","data/naver-regional-focus-seventeenth-taksong-100.json",1939,"/sitemap-taksong.xml"],
   ["taksong|대전광역시 중구 금동","/taksong/daejeon/jung-gu/geum-dong/","data/naver-regional-focus-nineteenth-taksong-100.json",2338,"/sitemap-locality-evidence.xml"],
   ["taksong|대전광역시 중구 중촌동","/taksong/daejeon/jung-gu/jungchon-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1739,"/sitemap-locality-evidence.xml"],
+  // Dec 10 eight reviewed Gwangju transport booking changes.
+  ["taksong|광주광역시 북구 오치동","/taksong/gwangju/buk-gu/ochi-dong/","data/naver-regional-focus-twentieth-taksong-100.json",2532,"/sitemap-locality-evidence.xml"],
+  ["taksong|광주광역시 동구 금동","/taksong/gwangju/dong-gu/geum-dong/","data/naver-regional-focus-nineteenth-taksong-100.json",2333,"/sitemap-locality-evidence.xml"],
+  ["taksong|광주광역시 동구 궁동","/taksong/gwangju/dong-gu/gung-dong/","data/naver-regional-focus-fifteenth-taksong-100.json",1538,"/sitemap-taksong.xml"],
+  ["taksong|광주광역시 동구 장동","/taksong/gwangju/dong-gu/jang-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1736,"/sitemap-taksong.xml"],
+  ["taksong|광주광역시 광산구 장덕동","/taksong/gwangju/gwangsan-gu/jangdeok-dong/","data/naver-regional-focus-nineteenth-taksong-100.json",2331,"/sitemap-taksong.xml"],
+  ["taksong|광주광역시 남구 구동","/taksong/gwangju/nam-gu/gu-dong/","data/naver-regional-focus-seventeenth-taksong-100.json",1936,"/sitemap-taksong.xml"],
+  ["taksong|광주광역시 남구 진월동","/taksong/gwangju/nam-gu/jinwol-dong/","data/naver-regional-focus-fifteenth-taksong-100.json",1537,"/sitemap-taksong.xml"],
+  ["taksong|광주광역시 남구 주월동","/taksong/gwangju/nam-gu/juwol-dong/","data/naver-regional-focus-nineteenth-taksong-100.json",2332,"/sitemap-taksong.xml"],
   // Dec 10 eight reviewed Gangwon and Gwangju transport booking changes.
   ["taksong|강원특별자치도 삼척시 정상동","/taksong/gangwon/samcheok-si/jeongsang-dong/","data/naver-regional-focus-seventeenth-taksong-100.json",1969,"/sitemap-locality-evidence.xml"],
   ["taksong|강원특별자치도 삼척시 원덕읍","/taksong/gangwon/samcheok-si/wondeok-eup/","data/naver-regional-focus-nineteenth-taksong-100.json",2367,"/sitemap-locality-evidence.xml"],
