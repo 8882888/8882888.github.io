@@ -228,6 +228,6 @@ test('December 10 owner export publishes only 20 privacy-safe unique completed r
  const freight=merged.serviceExamples('<main></main>','/taksong/types/');assert.ok(freight.includes('1톤탁송 후기')&&freight.includes('5톤탁송 후기'));
  const long=merged.serviceExamples('<main></main>','/service/long-distance-taksong/');assert.ok(long.includes('466.1km')&&long.includes('147.5km'));
  assert.throws(()=>create({...params,dec10Batch:{...dec10Batch,records:[{...dec10Batch.records[0],phone:'forbidden'},...dec10Batch.records.slice(1)]}}),/Invalid Dec 10 public completed record/);
- assert.throws(()=>create({...params,dec10Batch:{...dec10Batch,records:[...dec10Batch.records.slice(0,-1),dec09Batch.records[0]]}}),/Duplicate combined completed record/);
+ assert.throws(()=>create({...params,dec10Batch:{...dec10Batch,records:[...dec10Batch.records.slice(0,-1),dec09Batch.records.find(x=>x.service===dec10Batch.records.at(-1).service&&x.date==='2026-12-09')]}}),/Duplicate combined completed record/);
  assert.ok(fs.readFileSync(path.join(root,'server.js'),'utf8').includes("dec10Batch:load('data/owner-completed-rides-20261210.json')"));
 });
