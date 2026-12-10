@@ -967,6 +967,15 @@ const reviewedLocalityTargets=Object.freeze([
   ["taksong|대전광역시 동구 가양동","/taksong/daejeon/dong-gu/gayang-dong/","data/naver-regional-focus-seventeenth-taksong-100.json",1939,"/sitemap-taksong.xml"],
   ["taksong|대전광역시 중구 금동","/taksong/daejeon/jung-gu/geum-dong/","data/naver-regional-focus-nineteenth-taksong-100.json",2338,"/sitemap-locality-evidence.xml"],
   ["taksong|대전광역시 중구 중촌동","/taksong/daejeon/jung-gu/jungchon-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1739,"/sitemap-locality-evidence.xml"],
+  // Dec 10 eight reviewed Gangwon and Gwangju transport booking changes.
+  ["taksong|강원특별자치도 삼척시 정상동","/taksong/gangwon/samcheok-si/jeongsang-dong/","data/naver-regional-focus-seventeenth-taksong-100.json",1969,"/sitemap-locality-evidence.xml"],
+  ["taksong|강원특별자치도 삼척시 원덕읍","/taksong/gangwon/samcheok-si/wondeok-eup/","data/naver-regional-focus-nineteenth-taksong-100.json",2367,"/sitemap-locality-evidence.xml"],
+  ["taksong|강원특별자치도 양구군 동면","/taksong/gangwon/yanggu-gun/dong-myeon/","data/naver-regional-focus-seventeenth-taksong-100.json",1973,"/sitemap-locality-evidence.xml"],
+  ["taksong|강원특별자치도 양구군 양구읍","/taksong/gangwon/yanggu-gun/yanggu-eup/","data/naver-regional-focus-nineteenth-taksong-100.json",2369,"/sitemap-locality-evidence.xml"],
+  ["taksong|강원특별자치도 양양군 서면","/taksong/gangwon/yangyang-gun/seo-myeon/","data/naver-regional-focus-seventeenth-taksong-100.json",1971,"/sitemap-locality-evidence.xml"],
+  ["taksong|강원특별자치도 영월군 상동읍","/taksong/gangwon/yeongwol-gun/sangdong-eup/","data/naver-regional-focus-nineteenth-taksong-100.json",2370,"/sitemap-locality-evidence.xml"],
+  ["taksong|광주광역시 북구 북동","/taksong/gwangju/buk-gu/buk-dong/","data/naver-regional-focus-nineteenth-taksong-100.json",2334,"/sitemap-locality-evidence.xml"],
+  ["taksong|광주광역시 북구 두암동","/taksong/gwangju/buk-gu/duam-dong/","data/naver-regional-focus-eighteenth-taksong-100.json",2113,"/sitemap-locality-evidence.xml"],
   // Dec 10 eight reviewed Gangwon transport booking changes.
   ["taksong|강원특별자치도 강릉시 강문동","/taksong/gangwon/gangreung-si/gangmun-dong/","data/naver-regional-focus-seventeenth-taksong-100.json",1968,"/sitemap-taksong.xml"],
   ["taksong|강원특별자치도 강릉시 학동","/taksong/gangwon/gangreung-si/hak-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1774,"/sitemap-taksong.xml"],
