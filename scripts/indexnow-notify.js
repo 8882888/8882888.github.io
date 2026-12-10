@@ -967,6 +967,15 @@ const reviewedLocalityTargets=Object.freeze([
   ["taksong|대전광역시 동구 가양동","/taksong/daejeon/dong-gu/gayang-dong/","data/naver-regional-focus-seventeenth-taksong-100.json",1939,"/sitemap-taksong.xml"],
   ["taksong|대전광역시 중구 금동","/taksong/daejeon/jung-gu/geum-dong/","data/naver-regional-focus-nineteenth-taksong-100.json",2338,"/sitemap-locality-evidence.xml"],
   ["taksong|대전광역시 중구 중촌동","/taksong/daejeon/jung-gu/jungchon-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1739,"/sitemap-locality-evidence.xml"],
+  // Dec 10 eight more reviewed corporate and long-distance designated-driver booking changes.
+  ["daeri|강원특별자치도 강릉시 남문동","/daeri/gangwon/gangreung-si/nammun-dong/","data/naver-regional-focus-twenty-first-daeri-100.json",2863,"/sitemap-daeri.xml"],
+  ["daeri|광주광역시 광산구 신촌동","/daeri/gwangju/gwangsan-gu/sinchon-dong/","data/naver-regional-focus-twenty-first-daeri-100.json",2862,"/sitemap-daeri.xml"],
+  ["daeri|광주광역시 광산구 도산동","/daeri/gwangju/gwangsan-gu/dosan-dong/","data/naver-regional-focus-twenty-first-daeri-100.json",2860,"/sitemap-daeri.xml"],
+  ["daeri|경상남도 거제시 장승포동","/daeri/gyeongnam/geoje-si/jangseungpo-dong/","data/naver-regional-focus-twenty-first-daeri-100.json",2872,"/sitemap-daeri.xml"],
+  ["daeri|경상남도 거제시 두모동","/daeri/gyeongnam/geoje-si/dumo-dong/","data/naver-regional-focus-twenty-first-daeri-100.json",2873,"/sitemap-daeri.xml"],
+  ["daeri|경상북도 경산시 삼남동","/daeri/gyeongbuk/gyeongsan-si/samnam-dong/","data/naver-regional-focus-twenty-first-daeri-100.json",2880,"/sitemap-daeri.xml"],
+  ["daeri|경상북도 경산시 신교동","/daeri/gyeongbuk/gyeongsan-si/singyo-dong/","data/naver-regional-focus-twenty-first-daeri-100.json",2883,"/sitemap-daeri.xml"],
+  ["daeri|전북특별자치도 군산시 해망동","/daeri/jeonbuk/gunsan-si/haemang-dong/","data/naver-regional-focus-twenty-first-daeri-100.json",2893,"/sitemap-daeri.xml"],
   // Dec 10 eight reviewed corporate and night designated-driver booking changes.
   ["daeri|대구광역시 달서구 파호동","/daeri/daegu/dalseo-gu/paho-dong/","data/naver-regional-focus-twenty-first-daeri-100.json",2843,"/sitemap-daeri.xml"],
   ["daeri|대구광역시 달서구 호림동","/daeri/daegu/dalseo-gu/horim-dong/","data/naver-regional-focus-twenty-first-daeri-100.json",2844,"/sitemap-daeri.xml"],
