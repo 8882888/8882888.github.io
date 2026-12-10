@@ -958,6 +958,15 @@ const reviewedLocalityTargets=Object.freeze([
   ["taksong|충청남도 서산시 장동","/taksong/chungnam/seosan-si/jang-dong/","data/naver-regional-focus-fifteenth-taksong-100.json",1583,"/sitemap-locality-evidence.xml"],
   ["taksong|충청남도 예산군 예산읍","/taksong/chungnam/yesan-gun/yesan-eup/","data/naver-regional-focus-nineteenth-taksong-100.json",2377,"/sitemap-locality-evidence.xml"],
   ["taksong|대전광역시 대덕구 법동","/taksong/daejeon/daedeok-gu/beop-dong/","data/naver-regional-focus-eighteenth-taksong-100.json",2115,"/sitemap-taksong.xml"],
+  // Dec 10 eight reviewed Daejeon transport booking changes.
+  ["taksong|대전광역시 대덕구 대화동","/taksong/daejeon/daedeok-gu/daehwa-dong/","data/naver-regional-focus-fifteenth-taksong-100.json",1541,"/sitemap-taksong.xml"],
+  ["taksong|대전광역시 대덕구 오정동","/taksong/daejeon/daedeok-gu/ojeong-dong/","data/naver-regional-focus-seventeenth-taksong-100.json",1940,"/sitemap-taksong.xml"],
+  ["taksong|대전광역시 대덕구 신탄진동","/taksong/daejeon/daedeok-gu/sintanjin-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1740,"/sitemap-taksong.xml"],
+  ["taksong|대전광역시 동구 대동","/taksong/daejeon/dong-gu/dae-dong/","data/naver-regional-focus-eighteenth-taksong-100.json",2116,"/sitemap-taksong.xml"],
+  ["taksong|대전광역시 동구 가오동","/taksong/daejeon/dong-gu/gao-dong/","data/naver-regional-focus-nineteenth-taksong-100.json",2337,"/sitemap-taksong.xml"],
+  ["taksong|대전광역시 동구 가양동","/taksong/daejeon/dong-gu/gayang-dong/","data/naver-regional-focus-seventeenth-taksong-100.json",1939,"/sitemap-taksong.xml"],
+  ["taksong|대전광역시 중구 금동","/taksong/daejeon/jung-gu/geum-dong/","data/naver-regional-focus-nineteenth-taksong-100.json",2338,"/sitemap-locality-evidence.xml"],
+  ["taksong|대전광역시 중구 중촌동","/taksong/daejeon/jung-gu/jungchon-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1739,"/sitemap-locality-evidence.xml"],
   // Individually verified Seoul/Incheon canonical transport guides.
   ["taksong|서울특별시 노원구 상계동","/taksong/seoul/nowon-gu/sanggye-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1702,"/sitemap-locality-evidence.xml"],
   ["taksong|서울특별시 강북구 수유동","/taksong/seoul/gangbuk-gu/suyu-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1704,"/sitemap-locality-evidence.xml"],
