@@ -967,6 +967,15 @@ const reviewedLocalityTargets=Object.freeze([
   ["taksong|대전광역시 동구 가양동","/taksong/daejeon/dong-gu/gayang-dong/","data/naver-regional-focus-seventeenth-taksong-100.json",1939,"/sitemap-taksong.xml"],
   ["taksong|대전광역시 중구 금동","/taksong/daejeon/jung-gu/geum-dong/","data/naver-regional-focus-nineteenth-taksong-100.json",2338,"/sitemap-locality-evidence.xml"],
   ["taksong|대전광역시 중구 중촌동","/taksong/daejeon/jung-gu/jungchon-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1739,"/sitemap-locality-evidence.xml"],
+  // Dec 10 eight reviewed Gwangju, Gyeongju and Anseong transport booking changes.
+  ["taksong|광주광역시 남구 사동","/taksong/gwangju/nam-gu/sa-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1735,"/sitemap-taksong.xml"],
+  ["taksong|광주광역시 남구 서동","/taksong/gwangju/nam-gu/seo-dong/","data/naver-regional-focus-twentieth-taksong-100.json",2534,"/sitemap-taksong.xml"],
+  ["taksong|경상북도 경주시 교동","/taksong/gyeongbuk/gyeongju-si/gyo-dong/","data/naver-regional-focus-fifteenth-taksong-100.json",1592,"/sitemap-taksong.xml"],
+  ["taksong|경상북도 경주시 내남면","/taksong/gyeongbuk/gyeongju-si/naenam-myeon/","data/naver-regional-focus-seventeenth-taksong-100.json",1988,"/sitemap-locality-evidence.xml"],
+  ["taksong|경상북도 경주시 탑동","/taksong/gyeongbuk/gyeongju-si/tap-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1790,"/sitemap-taksong.xml"],
+  ["taksong|경기도 안성시 고삼면","/taksong/gyeonggi/anseong-si/gosam-myeon/","data/naver-regional-focus-nineteenth-taksong-100.json",2359,"/sitemap-locality-evidence.xml"],
+  ["taksong|경기도 안성시 계동","/taksong/gyeonggi/anseong-si/gye-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1764,"/sitemap-locality-evidence.xml"],
+  ["taksong|경기도 안성시 숭인동","/taksong/gyeonggi/anseong-si/sungin-dong/","data/naver-regional-focus-seventeenth-taksong-100.json",1967,"/sitemap-locality-evidence.xml"],
   // Dec 10 two reviewed Gunwi designated-driver booking changes.
   ["daeri|대구광역시 군위군 소보면","/daeri/daegu/gunwi-gun/sobo-myeon/","data/naver-regional-focus-twenty-first-daeri-100.json",2841,"/sitemap-daeri.xml"],
   ["daeri|대구광역시 군위군 효령면","/daeri/daegu/gunwi-gun/hyoryeong-myeon/","data/naver-regional-focus-twenty-first-daeri-100.json",2842,"/sitemap-daeri.xml"],
