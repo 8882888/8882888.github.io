@@ -967,6 +967,15 @@ const reviewedLocalityTargets=Object.freeze([
   ["taksong|대전광역시 동구 가양동","/taksong/daejeon/dong-gu/gayang-dong/","data/naver-regional-focus-seventeenth-taksong-100.json",1939,"/sitemap-taksong.xml"],
   ["taksong|대전광역시 중구 금동","/taksong/daejeon/jung-gu/geum-dong/","data/naver-regional-focus-nineteenth-taksong-100.json",2338,"/sitemap-locality-evidence.xml"],
   ["taksong|대전광역시 중구 중촌동","/taksong/daejeon/jung-gu/jungchon-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1739,"/sitemap-locality-evidence.xml"],
+  // Dec 10 eight reviewed Gyeonggi and Changwon transport booking changes.
+  ["taksong|경기도 양주시 백석읍","/taksong/gyeonggi/yangju-si/baekseok-eup/","data/naver-regional-focus-eighteenth-taksong-100.json",2125,"/sitemap-locality-evidence.xml"],
+  ["taksong|경기도 양주시 은현면","/taksong/gyeonggi/yangju-si/eunhyeon-myeon/","data/naver-regional-focus-nineteenth-taksong-100.json",2360,"/sitemap-verified-regions.xml"],
+  ["taksong|경기도 양평군 강하면","/taksong/gyeonggi/yangpyeong-gun/gangha-myeon/","data/naver-regional-focus-eighteenth-taksong-100.json",2120,"/sitemap-locality-evidence.xml"],
+  ["taksong|경기도 여주시 교동","/taksong/gyeonggi/yeoju-si/gyo-dong/","data/naver-regional-focus-twentieth-taksong-100.json",2554,"/sitemap-locality-evidence.xml"],
+  ["taksong|경기도 연천군 중면","/taksong/gyeonggi/yeoncheon-gun/jung-myeon/","data/naver-regional-focus-seventeenth-taksong-100.json",1958,"/sitemap-locality-evidence.xml"],
+  ["taksong|경기도 연천군 연천읍","/taksong/gyeonggi/yeoncheon-gun/yeoncheon-eup/","data/naver-regional-focus-eighteenth-taksong-100.json",2126,"/sitemap-locality-evidence.xml"],
+  ["taksong|경기도 용인시 처인구 남사읍","/taksong/gyeonggi/yongin-si/cheoin-gu/namsa-eup/","data/naver-regional-focus-eighteenth-taksong-100.json",2128,"/sitemap-locality-evidence.xml"],
+  ["taksong|경상남도 창원시 의창구 북면","/taksong/gyeongnam/changwon-si/uichang-gu/buk-myeon/","data/naver-regional-focus-nineteenth-taksong-100.json",2390,"/sitemap-locality-evidence.xml"],
   // Dec 10 eight more reviewed corporate and long-distance designated-driver booking changes.
   ["daeri|강원특별자치도 강릉시 남문동","/daeri/gangwon/gangreung-si/nammun-dong/","data/naver-regional-focus-twenty-first-daeri-100.json",2863,"/sitemap-daeri.xml"],
   ["daeri|광주광역시 광산구 신촌동","/daeri/gwangju/gwangsan-gu/sinchon-dong/","data/naver-regional-focus-twenty-first-daeri-100.json",2862,"/sitemap-daeri.xml"],
