@@ -967,6 +967,15 @@ const reviewedLocalityTargets=Object.freeze([
   ["taksong|대전광역시 동구 가양동","/taksong/daejeon/dong-gu/gayang-dong/","data/naver-regional-focus-seventeenth-taksong-100.json",1939,"/sitemap-taksong.xml"],
   ["taksong|대전광역시 중구 금동","/taksong/daejeon/jung-gu/geum-dong/","data/naver-regional-focus-nineteenth-taksong-100.json",2338,"/sitemap-locality-evidence.xml"],
   ["taksong|대전광역시 중구 중촌동","/taksong/daejeon/jung-gu/jungchon-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1739,"/sitemap-locality-evidence.xml"],
+  // Dec 10 eight reviewed airport, auction and corporate booking changes.
+  ["taksong|경상남도 밀양시 상동면","/taksong/gyeongnam/milyang-si/sangdong-myeon/","data/naver-regional-focus-seventeenth-taksong-100.json",1992,"/sitemap-locality-evidence.xml"],
+  ["taksong|경상남도 양산시 동면","/taksong/gyeongnam/yangsan-si/dong-myeon/","data/naver-regional-focus-nineteenth-taksong-100.json",2389,"/sitemap-locality-evidence.xml"],
+  ["taksong|인천광역시 검단구 불로동","/taksong/incheon/geomdan-gu/bulro-dong/","data/naver-regional-focus-seventeenth-taksong-100.json",1928,"/sitemap-taksong.xml"],
+  ["taksong|인천광역시 계양구 평동","/taksong/incheon/gyeyang-gu/pyeong-dong/","data/naver-regional-focus-fifteenth-taksong-100.json",1528,"/sitemap-taksong.xml"],
+  ["taksong|인천광역시 제물포구 경동","/taksong/incheon/jemulpo-gu/gyeong-dong/","data/naver-regional-focus-nineteenth-taksong-100.json",2328,"/sitemap-locality-evidence.xml"],
+  ["taksong|인천광역시 영종구 무의동","/taksong/incheon/yeongjong-gu/muui-dong/","data/naver-regional-focus-seventeenth-taksong-100.json",1932,"/sitemap-locality-evidence.xml"],
+  ["daeri|경상북도 경산시 서상동","/daeri/gyeongbuk/gyeongsan-si/seosang-dong/","data/naver-regional-focus-twenty-first-daeri-100.json",2882,"/sitemap-daeri.xml"],
+  ["daeri|충청북도 괴산군 감물면","/daeri/chungbuk/goesan-gun/gammul-myeon/","data/naver-regional-focus-twenty-first-daeri-100.json",2898,"/sitemap-daeri.xml"],
   // Dec 10 eight reviewed Gyeonggi and Changwon transport booking changes.
   ["taksong|경기도 양주시 백석읍","/taksong/gyeonggi/yangju-si/baekseok-eup/","data/naver-regional-focus-eighteenth-taksong-100.json",2125,"/sitemap-locality-evidence.xml"],
   ["taksong|경기도 양주시 은현면","/taksong/gyeonggi/yangju-si/eunhyeon-myeon/","data/naver-regional-focus-nineteenth-taksong-100.json",2360,"/sitemap-verified-regions.xml"],
