@@ -843,7 +843,18 @@ const reviewedLocalityTargets=Object.freeze([
   ["taksong|울산광역시 동구 방어동","/taksong/ulsan/dong-gu/bangeo-dong/","data/naver-regional-focus-fifteenth-taksong-100.json",1545,"/sitemap-taksong.xml"],
   ["daeri|울산광역시 북구 염포동","/daeri/ulsan/buk-gu/yeompo-dong/","data/naver-regional-focus-nineteenth-daeri-100.json",2441,"/sitemap-daeri.xml"],
   ["daeri|경상남도 김해시 내동","/daeri/gyeongnam/gimhae-si/nae-dong/","data/naver-regional-focus-fifteenth-daeri-100.json",1695,"/sitemap-daeri.xml"],
-  ["taksong|경상남도 김해시 내동","/taksong/gyeongnam/gimhae-si/nae-dong/","data/naver-regional-focus-fifteenth-taksong-100.json",1595,"/sitemap-taksong.xml"]
+  ["taksong|경상남도 김해시 내동","/taksong/gyeongnam/gimhae-si/nae-dong/","data/naver-regional-focus-fifteenth-taksong-100.json",1595,"/sitemap-taksong.xml"],
+  // Exact existing sitemap owners from deployed PR #995.
+  ["daeri|경기도 남양주시 화도읍","/daeri/gyeonggi/namyangju-si/hwado-eup/","data/naver-regional-focus-eighteenth-daeri-100.json",2221,"/sitemap-locality-evidence.xml"],
+  ["daeri|경기도 성남시 수정구 시흥동","/daeri/gyeonggi/seongnam-si/sujeong-gu/siheung-dong/","data/naver-regional-focus-eighteenth-daeri-100.json",2222,"/sitemap-locality-evidence.xml"],
+  ["daeri|경기도 남양주시 오남읍","/daeri/gyeonggi/namyangju-si/onam-eup/","data/naver-regional-focus-fifteenth-daeri-100.json",1662,"/sitemap-locality-evidence.xml"],
+  ["daeri|경기도 하남시 선동","/daeri/gyeonggi/hanam-si/seon-dong/","data/naver-regional-focus-fifteenth-daeri-100.json",1669,"/sitemap-locality-evidence.xml"],
+  ["daeri|경기도 이천시 율면","/daeri/gyeonggi/icheon-si/yul-myeon/","data/naver-regional-focus-nineteenth-daeri-100.json",2456,"/sitemap-locality-evidence.xml"],
+  ["daeri|경기도 광주시 남종면","/daeri/gyeonggi/gwangju-si/namjong-myeon/","data/naver-regional-focus-nineteenth-daeri-100.json",2457,"/sitemap-locality-evidence.xml"],
+  ["daeri|경기도 파주시 탄현면","/daeri/gyeonggi/paju-si/tanhyeon-myeon/","data/naver-regional-focus-sixteenth-daeri-100.json",1849,"/sitemap-locality-evidence.xml"],
+  ["daeri|경기도 성남시 분당구 구미동","/daeri/gyeonggi/seongnam-si/bundang-gu/gumi-dong/","data/naver-regional-focus-sixteenth-daeri-100.json",1852,"/sitemap-locality-evidence.xml"],
+  ["daeri|경기도 오산시 서동","/daeri/gyeonggi/osan-si/seo-dong/","data/naver-regional-focus-sixteenth-daeri-100.json",1866,"/sitemap-locality-evidence.xml"],
+  ["daeri|경기도 광주시 목동","/daeri/gyeonggi/gwangju-si/mok-dong/","data/naver-regional-focus-twentieth-daeri-100.json",2653,"/sitemap-locality-evidence.xml"]
 ]);
 function extendReviewedLocalities(map,owners){
  for(const [identity,route,,,owner] of reviewedLocalityTargets){
