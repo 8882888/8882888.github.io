@@ -897,6 +897,17 @@ const reviewedLocalityTargets=Object.freeze([
   ["daeri|경기도 양주시 백석읍","/daeri/gyeonggi/yangju-si/baekseok-eup/","data/naver-regional-focus-eighteenth-daeri-100.json",2225,"/sitemap-locality-evidence.xml"],
   ["daeri|경기도 양주시 은현면","/daeri/gyeonggi/yangju-si/eunhyeon-myeon/","data/naver-regional-focus-nineteenth-daeri-100.json",2460,"/sitemap-locality-evidence.xml"],
   ["daeri|경기도 시흥시 계수동","/daeri/gyeonggi/siheung-si/gyesu-dong/","data/naver-regional-focus-twentieth-daeri-100.json",2659,"/sitemap-locality-evidence.xml"],
+  // Dec 10 ten reviewed southern and Seoul driver booking changes.
+  ["daeri|전북특별자치도 남원시 도통동","/daeri/jeonbuk/namwon-si/dotong-dong/","data/naver-regional-focus-sixteenth-daeri-100.json",1884,"/sitemap-daeri.xml"],
+  ["daeri|전북특별자치도 남원시 산내면","/daeri/jeonbuk/namwon-si/sannae-myeon/","data/naver-regional-focus-twentieth-daeri-100.json",2682,"/sitemap-daeri.xml"],
+  ["daeri|전북특별자치도 남원시 운봉읍","/daeri/jeonbuk/namwon-si/unbong-eup/","data/naver-regional-focus-eighteenth-daeri-100.json",2238,"/sitemap-daeri.xml"],
+  ["daeri|전라남도 담양군 담양읍","/daeri/jeonnam/damyang-gun/damyang-eup/","data/naver-regional-focus-seventeenth-daeri-100.json",2087,"/sitemap-daeri.xml"],
+  ["daeri|전라남도 목포시 양동","/daeri/jeonnam/mokpo-si/yang-dong/","data/naver-regional-focus-sixteenth-daeri-100.json",1887,"/sitemap-locality-evidence.xml"],
+  ["daeri|서울특별시 동작구 신대방동","/daeri/seoul/dongjak-gu/sindaebang-dong/","data/naver-regional-focus-sixteenth-daeri-100.json",1808,"/sitemap-locality-evidence.xml"],
+  ["daeri|서울특별시 은평구 역촌동","/daeri/seoul/eunpyeong-gu/yeokchon-dong/","data/naver-regional-focus-sixteenth-daeri-100.json",1807,"/sitemap-locality-evidence.xml"],
+  ["daeri|서울특별시 강북구 수유동","/daeri/seoul/gangbuk-gu/suyu-dong/","data/naver-regional-focus-sixteenth-daeri-100.json",1804,"/sitemap-daeri.xml"],
+  ["daeri|서울특별시 강동구 상일동","/daeri/seoul/gangdong-gu/sangil-dong/","data/naver-regional-focus-twentieth-daeri-100.json",2605,"/sitemap-daeri.xml"],
+  ["daeri|서울특별시 구로구 궁동","/daeri/seoul/guro-gu/gung-dong/","data/naver-regional-focus-seventeenth-daeri-100.json",2007,"/sitemap-locality-evidence.xml"],
   // Individually verified Seoul/Incheon canonical transport guides.
   ["taksong|서울특별시 노원구 상계동","/taksong/seoul/nowon-gu/sanggye-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1702,"/sitemap-locality-evidence.xml"],
   ["taksong|서울특별시 강북구 수유동","/taksong/seoul/gangbuk-gu/suyu-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1704,"/sitemap-locality-evidence.xml"],
