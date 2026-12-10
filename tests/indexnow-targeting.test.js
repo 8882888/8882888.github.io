@@ -1137,3 +1137,21 @@ assert.deepEqual(changedPaths(revision121Files,'',{previousDocuments:revision121
  assert.throws(()=>editorialRecoveryTargets(manifest,load,{...owners,[entries[0][1]]:'/sitemap-priority.xml'}),/unique reviewed sitemap owner/);
  for(const e of entries)assert.throws(()=>assertReviewedLocalityBody(e[1],'<html>unchanged body</html>',f=>docs[f]),/not deployed/);
 }
+
+{
+ const {cardDaeriTargets,assertCardDaeriBody}=require('../scripts/indexnow-notify');
+ const lib='lib/service-keyword-entry.js',corp='service/corporate/index.html';
+ const files=[lib,corp];const read=f=>require('fs').readFileSync(require('path').join(__dirname,'..',f),'utf8');
+ const opts={cardSources:{[lib]:{before:'old guide',after:read(lib)},[corp]:{before:'old guide',after:read(corp)}}};
+ assert.deepEqual(cardDaeriTargets(files,opts),['/daeri/','/service/corporate/']);
+ assert.deepEqual(changedPaths(files,'',opts),['/daeri/','/service/corporate/']);
+ assert.deepEqual(cardDaeriTargets(files,{cardSources:{[lib]:{before:read(lib),after:read(lib)},[corp]:{before:read(corp),after:read(corp)}}}),[]);
+ const html=require('../lib/service-keyword-entry').enhance('<html><head></head><body><header></header></body></html>','/daeri/');
+ assert.doesNotThrow(()=>assertCardDaeriBody('/daeri/',html));assert.doesNotThrow(()=>assertCardDaeriBody('/service/corporate/',read(corp)));
+ assert.throws(()=>assertCardDaeriBody('/daeri/','<html>stale</html>'),/not confirmed live/);
+ const resolver=require('../lib/keyword-card-expansion');
+ for(const q of ['카드대리운전','전국카드대리운전','카드결제대리운전','대리운전카드결제','신용카드대리운전'])assert.equal(resolver.resolve(q).url,'/daeri/');
+ for(const q of ['법인카드대리운전','법인카드결제대리운전','부산법인카드대리운전'])assert.equal(resolver.resolve(q).url,'/service/corporate/');
+ const catalog=require('../data/seo-keywords.json');assert.equal(catalog.total,catalog.keywords.length);assert.equal(new Set(catalog.keywords.map(x=>x.keyword)).size,catalog.total);
+ assert.ok(html.indexOf('national-service-primary-call-20261209')<html.indexOf('national-card-daeri-20261210'));
+}
