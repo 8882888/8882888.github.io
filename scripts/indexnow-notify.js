@@ -967,6 +967,15 @@ const reviewedLocalityTargets=Object.freeze([
   ["taksong|대전광역시 동구 가양동","/taksong/daejeon/dong-gu/gayang-dong/","data/naver-regional-focus-seventeenth-taksong-100.json",1939,"/sitemap-taksong.xml"],
   ["taksong|대전광역시 중구 금동","/taksong/daejeon/jung-gu/geum-dong/","data/naver-regional-focus-nineteenth-taksong-100.json",2338,"/sitemap-locality-evidence.xml"],
   ["taksong|대전광역시 중구 중촌동","/taksong/daejeon/jung-gu/jungchon-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1739,"/sitemap-locality-evidence.xml"],
+  // Dec 10 eight reviewed Hwaseong, Hanam and Icheon transport booking changes.
+  ["taksong|경기도 하남시 미사동","/taksong/gyeonggi/hanam-si/misa-dong/","data/naver-regional-focus-twentieth-taksong-100.json",2549,"/sitemap-locality-evidence.xml"],
+  ["taksong|경기도 화성시 병점구 송산동","/taksong/gyeonggi/hwaseong-si/byeongjeom-gu/songsan-dong/","data/naver-regional-focus-fifteenth-taksong-100.json",1559,"/sitemap-locality-evidence.xml"],
+  ["taksong|경기도 화성시 동탄구 금곡동","/taksong/gyeonggi/hwaseong-si/dongtan-gu/geumgok-dong/","data/naver-regional-focus-seventeenth-taksong-100.json",1950,"/sitemap-locality-evidence.xml"],
+  ["taksong|경기도 화성시 동탄구 석우동","/taksong/gyeonggi/hwaseong-si/dongtan-gu/seoku-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1758,"/sitemap-locality-evidence.xml"],
+  ["taksong|경기도 화성시 효행구 배양동","/taksong/gyeonggi/hwaseong-si/hyohaeng-gu/baeyang-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1756,"/sitemap-locality-evidence.xml"],
+  ["taksong|경기도 화성시 효행구 매송면","/taksong/gyeonggi/hwaseong-si/hyohaeng-gu/maesong-myeon/","data/naver-regional-focus-nineteenth-taksong-100.json",2362,"/sitemap-locality-evidence.xml"],
+  ["taksong|경기도 화성시 만세구 향남읍","/taksong/gyeonggi/hwaseong-si/manse-gu/hyangnam-eup/","data/naver-regional-focus-nineteenth-taksong-100.json",2348,"/sitemap-verified-regions.xml"],
+  ["taksong|경기도 이천시 율면","/taksong/gyeonggi/icheon-si/yul-myeon/","data/naver-regional-focus-nineteenth-taksong-100.json",2356,"/sitemap-locality-evidence.xml"],
   // Dec 10 eight reviewed Gyeonggi transport booking changes.
   ["taksong|경기도 가평군 상면","/taksong/gyeonggi/gapyeong-gun/sang-myeon/","data/naver-regional-focus-seventeenth-taksong-100.json",1956,"/sitemap-taksong.xml"],
   ["taksong|경기도 김포시 감정동","/taksong/gyeonggi/gimpo-si/gamjeong-dong/","data/naver-regional-focus-twentieth-taksong-100.json",2558,"/sitemap-locality-evidence.xml"],
