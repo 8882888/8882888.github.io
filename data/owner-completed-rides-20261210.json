@@ -1,0 +1,240 @@
+{
+  "sourceStart": "2026-12-09",
+  "sourceEnd": "2026-12-10",
+  "input": 41,
+  "completed": 22,
+  "excludedNonCompleted": 19,
+  "duplicatePublicSummary": 1,
+  "excludedUnresolvedRegion": 1,
+  "eligible": 20,
+  "eligibleDaeri": 13,
+  "eligibleTaksong": 7,
+  "method": "Owner-provided privacy-cleaned workbook. Only 종료 rows. 탁 or 톨포 identifies transport; toll inclusion only on marked records. Four explicit truck tonnages. One previously published route omitted and one unresolved legal-locality record withheld; no personal fields, exact addresses, timestamps or noncompleted routes.",
+  "records": [
+    {
+      "date": "2026-12-10",
+      "service": "taksong",
+      "departure": "부산광역시 해운대구 중동",
+      "destination": "경상남도 김해시 화목동",
+      "fare": "50,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 34.7,
+      "conditions": [
+        "통행료 포함"
+      ],
+      "vehicleType": "1톤 화물차"
+    },
+    {
+      "date": "2026-12-09",
+      "service": "taksong",
+      "departure": "인천광역시 부평구 부개동",
+      "destination": "경기도 양주시 산북동",
+      "fare": "40,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 54.3,
+      "conditions": [
+        "통행료 포함"
+      ],
+      "vehicleType": "1톤 화물차"
+    },
+    {
+      "date": "2026-12-09",
+      "service": "taksong",
+      "departure": "강원특별자치도 정선군 남면",
+      "destination": "전라남도 해남군 화원면",
+      "fare": "180,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 466.1,
+      "conditions": [
+        "통행료 포함"
+      ],
+      "vehicleType": "1톤 화물차"
+    },
+    {
+      "date": "2026-12-09",
+      "service": "taksong",
+      "departure": "충청남도 당진시 수청동",
+      "destination": "강원특별자치도 원주시 문막읍",
+      "fare": "150,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 147.5,
+      "conditions": [
+        "통행료 포함"
+      ],
+      "vehicleType": "5톤 화물차"
+    },
+    {
+      "date": "2026-12-09",
+      "service": "taksong",
+      "departure": "경기도 양주시 옥정동",
+      "destination": "경기도 고양시 일산동구 식사동",
+      "fare": "40,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 41.8,
+      "conditions": [
+        "통행료 포함"
+      ]
+    },
+    {
+      "date": "2026-12-09",
+      "service": "taksong",
+      "departure": "경상남도 창녕군 창녕읍",
+      "destination": "경상남도 사천시 사남면",
+      "fare": "70,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 87.2,
+      "conditions": [
+        "통행료 포함"
+      ]
+    },
+    {
+      "date": "2026-12-09",
+      "service": "taksong",
+      "departure": "경기도 평택시 팽성읍",
+      "destination": "서울특별시 도봉구 방학동",
+      "fare": "60,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 94.7,
+      "conditions": [
+        "통행료 포함"
+      ]
+    },
+    {
+      "date": "2026-12-10",
+      "service": "daeri",
+      "departure": "경기도 부천시 소사구 심곡본동",
+      "destination": "인천광역시 검단구 당하동",
+      "fare": "30,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 21.2
+    },
+    {
+      "date": "2026-12-10",
+      "service": "daeri",
+      "departure": "경기도 김포시 구래동",
+      "destination": "경기도 김포시 통진읍",
+      "fare": "20,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 6.4
+    },
+    {
+      "date": "2026-12-10",
+      "service": "daeri",
+      "departure": "경기도 김포시 월곶면",
+      "destination": "경기도 김포시 양촌읍",
+      "fare": "25,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 10.9
+    },
+    {
+      "date": "2026-12-10",
+      "service": "daeri",
+      "departure": "경기도 김포시 장기동",
+      "destination": "경기도 파주시 아동동",
+      "fare": "55,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 42.7
+    },
+    {
+      "date": "2026-12-09",
+      "service": "daeri",
+      "departure": "인천광역시 부평구 갈산동",
+      "destination": "인천광역시 검단구 왕길동",
+      "fare": "30,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 15.1
+    },
+    {
+      "date": "2026-12-09",
+      "service": "daeri",
+      "departure": "경기도 용인시 처인구 포곡읍",
+      "destination": "경기도 광주시 초월읍",
+      "fare": "35,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 27.8
+    },
+    {
+      "date": "2026-12-09",
+      "service": "daeri",
+      "departure": "인천광역시 강화군 선원면",
+      "destination": "경기도 고양시 일산동구 백석동",
+      "fare": "45,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 35.4
+    },
+    {
+      "date": "2026-12-09",
+      "service": "daeri",
+      "departure": "인천광역시 강화군 선원면",
+      "destination": "인천광역시 강화군 강화읍",
+      "fare": "20,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 3.7
+    },
+    {
+      "date": "2026-12-09",
+      "service": "daeri",
+      "departure": "서울특별시 동작구 대방동",
+      "destination": "경기도 김포시 구래동",
+      "fare": "50,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 42.6
+    },
+    {
+      "date": "2026-12-09",
+      "service": "daeri",
+      "departure": "경상북도 구미시 옥계동",
+      "destination": "경상북도 구미시 황상동",
+      "fare": "15,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 6
+    },
+    {
+      "date": "2026-12-09",
+      "service": "daeri",
+      "departure": "경기도 김포시 사우동",
+      "destination": "경기도 고양시 일산서구 덕이동",
+      "fare": "30,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 11
+    },
+    {
+      "date": "2026-12-09",
+      "service": "daeri",
+      "departure": "경기도 김포시 사우동",
+      "destination": "경기도 김포시 통진읍",
+      "fare": "25,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 14.3
+    },
+    {
+      "date": "2026-12-09",
+      "service": "daeri",
+      "departure": "경기도 김포시 대곶면",
+      "destination": "경기도 김포시 대곶면",
+      "fare": "25,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 5.9
+    }
+  ]
+}

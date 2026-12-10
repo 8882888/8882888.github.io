@@ -207,3 +207,27 @@ test('Regional fare navigation labels only routes with exact completed records a
  assert.equal(routes.regionSection({slug:'unknown'}),'');
  console.log('REGIONAL_FARE_EVIDENCE_LABELS '+JSON.stringify({checked,labeled,unlabeled:checked-labeled,scope:'fixture origins from legal names; not production inventory'}));
 });
+
+test('December 10 owner export publishes only 20 privacy-safe unique completed records with verified tonnage-first headings',()=>{
+ const latestBatch=read('data/owner-completed-rides-20261204.json'),additionalBatch=read('data/owner-completed-rides-20261205.json'),currentBatch=read('data/owner-completed-rides-20261206.json'),dec08Batch=read('data/owner-completed-rides-20261208.json'),dec09Batch=read('data/owner-completed-rides-20261209.json'),dec10Batch=read('data/owner-completed-rides-20261210.json');
+ const params={queue,summary,latestBatch,additionalBatch,currentBatch,dec08Batch,dec09Batch,dec10Batch,regions,routeFor,owners,published,esc};
+ const prior=create({...params,dec10Batch:null}),merged=create(params);
+ assert.equal(dec10Batch.input,41);assert.equal(dec10Batch.completed,22);assert.equal(dec10Batch.excludedNonCompleted,19);assert.equal(dec10Batch.duplicatePublicSummary,1);assert.equal(dec10Batch.excludedUnresolvedRegion,1);assert.equal(merged.rows,prior.rows+20);
+ assert.equal(dec10Batch.records.filter(x=>x.service==='daeri').length,13);assert.equal(dec10Batch.records.filter(x=>x.service==='taksong').length,7);
+ assert.equal(dec10Batch.records.filter(x=>x.vehicleType==='1톤 화물차').length,3);assert.equal(dec10Batch.records.filter(x=>x.vehicleType==='5톤 화물차').length,1);
+ for(const x of dec10Batch.records){
+  assert.ok(regions.has(x.departure)&&regions.has(x.destination));assert.equal(x.status,'completed');assert.equal(x.verified,true);
+  assert.ok(Object.keys(x).every(k=>['date','service','departure','destination','fare','status','verified','recordedDistanceKm','conditions','vehicleType'].includes(k)));
+  const id=identifier(x);assert.equal(prior.detail(id),null);
+  const d=merged.detail(id);assert.ok(d&&!d.redirect&&d.body.includes(x.date)&&d.body.includes(x.fare)&&d.body.includes(String(x.recordedDistanceKm)+'km'));
+  assert.equal(d.body.includes('포함 표기'),x.service==='taksong');
+  if(x.vehicleType){assert.ok(d.title.startsWith(x.vehicleType.replace(' 화물차','')+'탁송 후기 | '+x.departure));}
+  for(const name of [x.departure,x.destination])assert.ok(merged.list(new URLSearchParams({kind:x.service,region:name})).body.includes(id));
+ }
+ assert.ok(merged.national('daeri').includes('2026-12-10'));assert.ok(merged.national('taksong').includes('1톤탁송 후기'));
+ const freight=merged.serviceExamples('<main></main>','/taksong/types/');assert.ok(freight.includes('1톤탁송 후기')&&freight.includes('5톤탁송 후기'));
+ const long=merged.serviceExamples('<main></main>','/service/long-distance-taksong/');assert.ok(long.includes('466.1km')&&long.includes('147.5km'));
+ assert.throws(()=>create({...params,dec10Batch:{...dec10Batch,records:[{...dec10Batch.records[0],phone:'forbidden'},...dec10Batch.records.slice(1)]}}),/Invalid Dec 10 public completed record/);
+ assert.throws(()=>create({...params,dec10Batch:{...dec10Batch,records:[...dec10Batch.records.slice(0,-1),dec09Batch.records.find(x=>x.service===dec10Batch.records.at(-1).service&&x.date==='2026-12-09')]}}),/Duplicate combined completed record/);
+ assert.ok(fs.readFileSync(path.join(root,'server.js'),'utf8').includes("dec10Batch:load('data/owner-completed-rides-20261210.json')"));
+});

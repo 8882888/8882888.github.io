@@ -1168,3 +1168,19 @@ assert.deepEqual(changedPaths(revision121Files,'',{previousDocuments:revision121
  assert.deepEqual(batchUrls(targets).map(batch=>batch.length),[10,2]);
  assert.throws(()=>changedPaths([manifestFile,lib,corp,'service/golf/index.html'],'',opts),/More than ten genuine changed URLs/);
 }
+
+{
+ const {dec10CompletedTargets,assertDec10CompletedBody}=require('../scripts/indexnow-notify');
+ const files=['data/owner-completed-rides-20261210.json','lib/owner-completed-reviews-20261129.cjs','server.js'];
+ const expected=['/daeri/','/taksong/','/taksong/types/','/service/long-distance-taksong/'];
+ assert.deepEqual(dec10CompletedTargets(files,{dec10NewFile:true}),expected);
+ assert.deepEqual(changedPaths(files,'',{dec10NewFile:true}),expected);
+ assert.deepEqual(dec10CompletedTargets(files,{dec10NewFile:false}),[]);
+ assert.deepEqual(dec10CompletedTargets(files.slice(0,1),{dec10NewFile:true}),[]);
+ const phone='<a href="tel:18114294">예약</a>';
+ const sample=(id,body)=>'<section id="'+id+'">'+body+'</section>'+phone;
+ assert.doesNotThrow(()=>assertDec10CompletedBody('/daeri/',sample('owner-completed-daeri-20261129','2026-12-10')));
+ assert.doesNotThrow(()=>assertDec10CompletedBody('/taksong/',sample('owner-completed-taksong-20261129','2026-12-10 1톤탁송 후기')));
+ for(const p of expected.slice(2))assert.doesNotThrow(()=>assertDec10CompletedBody(p,sample('service-completed-examples','1톤탁송 후기 466.1km 5톤탁송 후기 147.5km')));
+ for(const p of expected)assert.throws(()=>assertDec10CompletedBody(p,'<html>stale</html>'),/not confirmed live/);
+}
