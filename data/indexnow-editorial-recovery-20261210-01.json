@@ -1,0 +1,16 @@
+{
+  "sourceRevision": "24408ff3599b7482fa0e61a60fcb60de737e8446",
+  "identities": [
+    "daeri|경기도 남양주시 화도읍",
+    "daeri|경기도 성남시 수정구 시흥동",
+    "daeri|경기도 남양주시 오남읍",
+    "daeri|경기도 하남시 선동",
+    "daeri|경기도 이천시 율면",
+    "daeri|경기도 광주시 남종면",
+    "daeri|경기도 파주시 탄현면",
+    "daeri|경기도 성남시 분당구 구미동",
+    "daeri|경기도 오산시 서동",
+    "daeri|경기도 광주시 목동"
+  ],
+  "reason": "Recover ten genuine deployed PR #995 changes missed by URL selection; no unrelated resubmissions."
+}
