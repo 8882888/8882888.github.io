@@ -967,6 +967,15 @@ const reviewedLocalityTargets=Object.freeze([
   ["taksong|대전광역시 동구 가양동","/taksong/daejeon/dong-gu/gayang-dong/","data/naver-regional-focus-seventeenth-taksong-100.json",1939,"/sitemap-taksong.xml"],
   ["taksong|대전광역시 중구 금동","/taksong/daejeon/jung-gu/geum-dong/","data/naver-regional-focus-nineteenth-taksong-100.json",2338,"/sitemap-locality-evidence.xml"],
   ["taksong|대전광역시 중구 중촌동","/taksong/daejeon/jung-gu/jungchon-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1739,"/sitemap-locality-evidence.xml"],
+  // Dec 10 eight reviewed Incheon and Jeju transport booking changes.
+  ["taksong|인천광역시 부평구 일신동","/taksong/incheon/bupyeong-gu/ilsin-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1731,"/sitemap-locality-evidence.xml"],
+  ["taksong|인천광역시 미추홀구 문학동","/taksong/incheon/michuhol-gu/munhak-dong/","data/naver-regional-focus-nineteenth-taksong-100.json",2329,"/sitemap-locality-evidence.xml"],
+  ["taksong|인천광역시 남동구 수산동","/taksong/incheon/namdong-gu/susan-dong/","data/naver-regional-focus-twentieth-taksong-100.json",2528,"/sitemap-locality-evidence.xml"],
+  ["taksong|제주특별자치도 제주시 봉개동","/taksong/jeju/jeju-si/bonggae-dong/","data/naver-regional-focus-fifteenth-taksong-100.json",1598,"/sitemap-taksong.xml"],
+  ["taksong|제주특별자치도 제주시 오등동","/taksong/jeju/jeju-si/odeung-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1800,"/sitemap-locality-evidence.xml"],
+  ["taksong|제주특별자치도 제주시 영평동","/taksong/jeju/jeju-si/yeongpyeong-dong/","data/naver-regional-focus-seventeenth-taksong-100.json",2000,"/sitemap-locality-evidence.xml"],
+  ["taksong|제주특별자치도 서귀포시 안덕면","/taksong/jeju/seogwipo-si/andeok-myeon/","data/naver-regional-focus-sixteenth-taksong-100.json",1799,"/sitemap-taksong.xml"],
+  ["taksong|제주특별자치도 서귀포시 표선면","/taksong/jeju/seogwipo-si/pyoseon-myeon/","data/naver-regional-focus-fifteenth-taksong-100.json",1597,"/sitemap-taksong.xml"],
   // Dec 10 eight reviewed airport, auction and corporate booking changes.
   ["taksong|경상남도 밀양시 상동면","/taksong/gyeongnam/milyang-si/sangdong-myeon/","data/naver-regional-focus-seventeenth-taksong-100.json",1992,"/sitemap-locality-evidence.xml"],
   ["taksong|경상남도 양산시 동면","/taksong/gyeongnam/yangsan-si/dong-myeon/","data/naver-regional-focus-nineteenth-taksong-100.json",2389,"/sitemap-locality-evidence.xml"],
