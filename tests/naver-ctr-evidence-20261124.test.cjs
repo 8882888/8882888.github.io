@@ -70,7 +70,7 @@ test('Gangneung new search title preserves the priority region detail and verifi
 });
 test('National driver hub new CTR experiment preserves the transport hub and historical control',()=>{
  const byPath=new Map(coreRules.map(p=>[p.path,p]));
- assert.equal(byPath.get('/daeri/').title,'전국대리운전 요금조회·예약 | 심야·장거리·골프장·법인');
+ assert.equal(byPath.get('/daeri/').title,'전국대리운전 요금조회·예약 | 심야·장거리·골프장·법인·24시');
  assert.match(byPath.get('/daeri/').description,/^전국대리운전 요금조회·예약/);
  assert.ok([...byPath.get('/daeri/').description].length<=80);
  const current=JSON.parse(read('data/naver-search-advisor-baseline-20261130.json'));
@@ -136,3 +136,14 @@ test('Corporate native primary call is before the booking explanation and remain
  assert.match(c,/1811-4294/);
  assert.match(nav,/후불 이용은 계약 및 심사·협의 후 가능 여부가 결정됩니다/);
 });
+
+ test('December 9 Naver snapshot retains national driver evidence without inventing indexed URLs or calls',()=>{
+ const s=JSON.parse(read('data/naver-search-advisor-baseline-20261209.json'));
+ assert.equal(s.updatedAt,'2026-12-09');assert.equal(s.diagnosis.updatedAt,'2026-12-08');assert.equal(s.crawl.updatedAt,'2026-12-10');
+ assert.deepEqual([s.siteMetrics.clicksRawLabel,s.siteMetrics.impressionsRawLabel,s.siteMetrics.displayedAverageCtrPercent],['1.7백','1.3만',1.3]);
+ assert.deepEqual([s.diagnosis.indexed,s.diagnosis.collectionLimited,s.diagnosis.excluded,s.diagnosis.seoIssues],[14,0,0,0]);
+ assert.equal(s.diagnosis.indexedUrls,null);for(const k of ['completed','limited','downloadSize','downloadTime'])assert.equal(s.crawl[k],null);
+ assert.equal(s.topDocuments.length,10);assert.equal(s.topQueries.length,10);
+ const driver=s.topDocuments.find(x=>x.path==='/daeri/');assert.deepEqual([driver.clicks,driver.impressions,driver.ctrPercent],[40,2132,1.9]);
+ assert.equal(s.priorityReview.technicalCrawlabilityIsNotOfficialIndexing,true);
+ });
