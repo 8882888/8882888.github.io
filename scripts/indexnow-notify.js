@@ -909,14 +909,15 @@ function batchUrls(urls,size=10){
  return batches;
 }
 // Naver documents GET for one URL and JSON POST for multiple URLs.
-function notificationRequest(batch){
+function notificationRequest(batch,endpointType='naver'){
+ if(!['naver','global'].includes(endpointType))throw Error('Invalid IndexNow endpoint');
  if(!Array.isArray(batch)||batch.length<1||batch.length>10)throw Error('Invalid IndexNow batch');
  for(const value of batch){
   const u=new URL(value);
   if(u.origin!=='https://jeongukdaeri.kr'||u.username||u.password||u.search||u.hash||u.href!==value)
    throw Error('Invalid official canonical URL: '+value);
  }
- const endpoint=new URL('https://searchadvisor.naver.com/indexnow');
+ const endpoint=new URL(endpointType==='global'?'https://api.indexnow.org/indexnow':'https://searchadvisor.naver.com/indexnow');
  const headers={'user-agent':'Smart24-IndexNow-Notifier/2.0'};
  const options={headers,signal:AbortSignal.timeout(20000),redirect:'manual'};
  if(batch.length===1){
@@ -1401,10 +1402,19 @@ async function main(){
  for(let i=0;i<batches.length;i++){
   const batch=batches[i];
   const request=notificationRequest(batch);
-  const response=await fetch(request.url,request.options);
-  const message=(await response.text()).slice(0,300);
+  let response=await fetch(request.url,request.options);
+  let message=(await response.text()).slice(0,300);
   console.log('Naver IndexNow response HTTP '+response.status+'; batch '+(i+1)+'/'+batches.length+' submitted '+batch.length+' changed URLs: '+batch.join(' ')+(message?' ; '+message:''));
-  if(![200,202].includes(response.status))throw Error('Naver IndexNow refused batch '+(i+1)+' of '+batches.length);
+  // A definitive rejection is not a successful submission. Only in this case
+  // use the documented shared IndexNow endpoint once, after the same live checks.
+  // Never retry a successful, pending, rate-limited or ambiguous request.
+  if(response.status===403){
+   const fallback=notificationRequest(batch,'global');
+   response=await fetch(fallback.url,fallback.options);
+   message=(await response.text()).slice(0,300);
+   console.log('Global IndexNow response HTTP '+response.status+'; previously rejected batch '+(i+1)+'/'+batches.length+'; '+batch.length+' changed URLs: '+batch.join(' ')+(message?' ; '+message:''));
+  }
+  if(![200,202].includes(response.status))throw Error('IndexNow refused batch '+(i+1)+' of '+batches.length);
   if(i+1<batches.length)await pause(1500);
  }
  console.log('Submission acknowledgement only; '+urls.length+' URLs sent in '+batches.length+' batches. Real crawler requests, URL indexing and ranking are unconfirmed.');
