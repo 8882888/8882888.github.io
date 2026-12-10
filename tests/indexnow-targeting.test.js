@@ -241,9 +241,9 @@ console.log('PASS: published bookingBody changes and explicit evidence sitemap U
 
 const {reviewedLocalityTargets,extendReviewedLocalities,reviewedLocalityFeedUrls,assertReviewedLocalityBody}=require('../scripts/indexnow-notify');
 const approvedLocalMap=extendReviewedLocalities(new Map(),owners);
-assert.equal(approvedLocalMap.size,242);
-assert.equal(new Set(reviewedLocalityTargets.map(x=>x[0])).size,242,'unique reviewed identities');
-assert.equal(new Set(reviewedLocalityTargets.map(x=>x[1])).size,242,'unique reviewed canonical URLs');
+assert.equal(approvedLocalMap.size,252);
+assert.equal(new Set(reviewedLocalityTargets.map(x=>x[0])).size,252,'unique reviewed identities');
+assert.equal(new Set(reviewedLocalityTargets.map(x=>x[1])).size,252,'unique reviewed canonical URLs');
 const dec2File='data/naver-regional-focus-fourteenth-daeri-100.json';
 const dec2Current=require('../'+dec2File);
 const dec2ChangedIds=new Set([1474,1475,1483,1488,1489]);
@@ -298,7 +298,7 @@ for(const feed of ['/sitemap-daeri.xml','/sitemap-taksong.xml','/sitemap-localit
  assert.throws(()=>reviewedLocalityFeedUrls(four,owners,feed,'<urlset/>'),/missing from live sitemap/);
  assert.throws(()=>reviewedLocalityFeedUrls(four,owners,feed,xml.replace('</urlset>','<url><loc>'+expected[0]+'</loc></url></urlset>')),/duplicate/);
 }
-console.log('PASS: 242 individually reviewed non-priority locality mappings, bounded per revision, unchanged and off-sitemap candidates excluded, current booking body verified');
+console.log('PASS: 252 individually reviewed non-priority locality mappings, bounded per revision, unchanged and off-sitemap candidates excluded, current booking body verified');
 
 // Revision 110: exactly three changed booking bodies; unchanged siblings excluded.
 const revision110File='data/naver-regional-focus-next-50.json';
@@ -1183,4 +1183,25 @@ assert.deepEqual(changedPaths(revision121Files,'',{previousDocuments:revision121
  assert.doesNotThrow(()=>assertDec10CompletedBody('/taksong/',sample('owner-completed-taksong-20261129','2026-12-10 1톤탁송 후기')));
  for(const p of expected.slice(2))assert.doesNotThrow(()=>assertDec10CompletedBody(p,sample('service-completed-examples','1톤탁송 후기 466.1km 5톤탁송 후기 147.5km')));
  for(const p of expected)assert.throws(()=>assertDec10CompletedBody(p,'<html>stale</html>'),/not confirmed live/);
+}
+
+{
+ const {reviewedLocalityTargets,extendReviewedLocalities,assertReviewedLocalityBody}=require('../scripts/indexnow-notify');
+ const owners=require('../data/sitemap-url-owners.json');
+ const targets=reviewedLocalityTargets.slice(-10);
+ assert.equal(targets.length,10);
+ assert.equal(targets.filter(e=>e[4]==='/sitemap-locality-evidence.xml').length,7);
+ assert.equal(targets.filter(e=>e[4]==='/sitemap-taksong.xml').length,3);
+ const currentDocuments=Object.fromEntries([...new Set(targets.map(e=>e[2]))].map(f=>[f,require('../'+f)]));
+ const previousDocuments=Object.fromEntries(Object.entries(currentDocuments).map(([f,d])=>[f,{...d,priority:d.priority.map(x=>targets.some(e=>e[2]===f&&e[3]===x.id)?{...x,bookingBody:{...x.bookingBody,pickup:'previous reviewed guide'}}:x)}]));
+ const opts={currentDocuments,previousDocuments,priorityHrefMap:extendReviewedLocalities(new Map(),owners)};
+ assert.deepEqual(changedPaths(Object.keys(currentDocuments),'',opts).sort(),targets.map(e=>e[1]).sort());
+ assert.deepEqual(changedPaths(Object.keys(currentDocuments),'',{...opts,previousDocuments:currentDocuments}),[]);
+ for(const [identity,route,file,id,owner] of targets){
+  assert.equal(owners[route],owner);
+  const row=currentDocuments[file].priority.find(x=>x.id===id&&x.kind+'|'+x.region===identity);
+  assert.equal(row.pickup,row.bookingBody.pickup);assert.equal(row.handover,row.bookingBody.handover);
+  assert.doesNotThrow(()=>assertReviewedLocalityBody(route,row.pickup+row.handover,f=>currentDocuments[f]));
+  assert.throws(()=>assertReviewedLocalityBody(route,'stale HTML',f=>currentDocuments[f]),/not deployed/);
+ }
 }
