@@ -1119,3 +1119,21 @@ assert.deepEqual(changedPaths(revision121Files,'',{previousDocuments:revision121
  assert.throws(()=>assertNationalDaeriBookingBody(entry.intro('taksong')),/not confirmed live/);
  assert.ok(html.indexOf('id="national-service-primary-call-20261209"')<html.indexOf('id="national-daeri-booking-intents-20261210"'));
 }
+
+// Ten missed, already deployed Gyeonggi regional changes: no off-sitemap URL or repeated unchanged source.
+{
+ const manifest=require('../data/indexnow-editorial-recovery-20261210-01.json');
+ const {editorialRecoveryTargets,reviewedLocalityTargets,assertReviewedLocalityBody}=require('../scripts/indexnow-notify');
+ const owners=require('../data/sitemap-url-owners.json');
+ const entries=manifest.identities.map(id=>reviewedLocalityTargets.find(x=>x[0]===id));
+ assert.equal(entries.length,10);assert(entries.every(Boolean));
+ const docs=Object.fromEntries([...new Set(entries.map(e=>e[2]))].map(f=>[f,require('../'+f)]));
+ const previous=Object.fromEntries(Object.entries(docs).map(([f,d])=>[f,{...d,priority:d.priority.map(row=>entries.some(e=>e[2]===f&&e[3]===row.id)?{...row,topic:'previous guidance',bookingBody:undefined}:row)}]));
+ const load=(f,side)=>side==='before'?previous[f]:docs[f];
+ const recovered=editorialRecoveryTargets(manifest,load,owners);
+ assert.deepEqual([...recovered.keys()],entries.map(e=>e[1]));
+ assert.deepEqual(changedPaths(['data/indexnow-editorial-recovery-20261210-01.json'],'',{editorialRecovery:recovered}),entries.map(e=>e[1]));
+ assert.throws(()=>editorialRecoveryTargets(manifest,f=>docs[f],owners),/unchanged, missing or stale/);
+ assert.throws(()=>editorialRecoveryTargets(manifest,load,{...owners,[entries[0][1]]:'/sitemap-priority.xml'}),/unique reviewed sitemap owner/);
+ for(const e of entries)assert.throws(()=>assertReviewedLocalityBody(e[1],'<html>unchanged body</html>',f=>docs[f]),/not deployed/);
+}
