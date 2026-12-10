@@ -967,6 +967,15 @@ const reviewedLocalityTargets=Object.freeze([
   ["taksong|대전광역시 동구 가양동","/taksong/daejeon/dong-gu/gayang-dong/","data/naver-regional-focus-seventeenth-taksong-100.json",1939,"/sitemap-taksong.xml"],
   ["taksong|대전광역시 중구 금동","/taksong/daejeon/jung-gu/geum-dong/","data/naver-regional-focus-nineteenth-taksong-100.json",2338,"/sitemap-locality-evidence.xml"],
   ["taksong|대전광역시 중구 중촌동","/taksong/daejeon/jung-gu/jungchon-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1739,"/sitemap-locality-evidence.xml"],
+  // Dec 10 eight reviewed Gyeonggi transport booking changes.
+  ["taksong|경기도 가평군 상면","/taksong/gyeonggi/gapyeong-gun/sang-myeon/","data/naver-regional-focus-seventeenth-taksong-100.json",1956,"/sitemap-taksong.xml"],
+  ["taksong|경기도 김포시 감정동","/taksong/gyeonggi/gimpo-si/gamjeong-dong/","data/naver-regional-focus-twentieth-taksong-100.json",2558,"/sitemap-locality-evidence.xml"],
+  ["taksong|경기도 구리시 갈매동","/taksong/gyeonggi/guri-si/galmae-dong/","data/naver-regional-focus-seventeenth-taksong-100.json",1963,"/sitemap-locality-evidence.xml"],
+  ["taksong|경기도 광주시 직동","/taksong/gyeonggi/gwangju-si/jik-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1762,"/sitemap-locality-evidence.xml"],
+  ["taksong|경기도 광주시 목동","/taksong/gyeonggi/gwangju-si/mok-dong/","data/naver-regional-focus-twentieth-taksong-100.json",2553,"/sitemap-locality-evidence.xml"],
+  ["taksong|경기도 광주시 남종면","/taksong/gyeonggi/gwangju-si/namjong-myeon/","data/naver-regional-focus-nineteenth-taksong-100.json",2357,"/sitemap-locality-evidence.xml"],
+  ["taksong|경기도 광명시 광명동","/taksong/gyeonggi/gwangmyeong-si/gwangmyeong-dong/","data/naver-regional-focus-fifteenth-taksong-100.json",1571,"/sitemap-locality-evidence.xml"],
+  ["taksong|경기도 하남시 감일동","/taksong/gyeonggi/hanam-si/gamil-dong/","data/naver-regional-focus-eighteenth-taksong-100.json",2123,"/sitemap-locality-evidence.xml"],
   // Dec 10 eight reviewed Gwangju, Gyeongju and Anseong transport booking changes.
   ["taksong|광주광역시 남구 사동","/taksong/gwangju/nam-gu/sa-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1735,"/sitemap-taksong.xml"],
   ["taksong|광주광역시 남구 서동","/taksong/gwangju/nam-gu/seo-dong/","data/naver-regional-focus-twentieth-taksong-100.json",2534,"/sitemap-taksong.xml"],
