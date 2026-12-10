@@ -924,6 +924,13 @@ const reviewedLocalityTargets=Object.freeze([
   ["taksong|서울특별시 서대문구 홍제동","/taksong/seoul/seodaemun-gu/hongje-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1706,"/sitemap-locality-evidence.xml"],
   ["taksong|서울특별시 동작구 신대방동","/taksong/seoul/dongjak-gu/sindaebang-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1708,"/sitemap-locality-evidence.xml"],
   ["taksong|서울특별시 중구 초동","/taksong/seoul/jung-gu/cho-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1710,"/sitemap-locality-evidence.xml"],
+  // Dec 10 six reviewed Ulsan driver booking changes.
+  ["daeri|울산광역시 북구 명촌동","/daeri/ulsan/buk-gu/myeongchon-dong/","data/naver-regional-focus-seventeenth-daeri-100.json",2043,"/sitemap-daeri.xml"],
+  ["daeri|울산광역시 북구 연암동","/daeri/ulsan/buk-gu/yeonam-dong/","data/naver-regional-focus-sixteenth-daeri-100.json",1843,"/sitemap-daeri.xml"],
+  ["daeri|울산광역시 중구 성안동","/daeri/ulsan/jung-gu/seongan-dong/","data/naver-regional-focus-seventeenth-daeri-100.json",2042,"/sitemap-locality-evidence.xml"],
+  ["daeri|울산광역시 울주군 온양읍","/daeri/ulsan/ulju-gun/onyang-eup/","data/naver-regional-focus-sixteenth-daeri-100.json",1842,"/sitemap-locality-evidence.xml"],
+  ["daeri|울산광역시 울주군 삼남읍","/daeri/ulsan/ulju-gun/samnam-eup/","data/naver-regional-focus-seventeenth-daeri-100.json",2041,"/sitemap-locality-evidence.xml"],
+  ["daeri|울산광역시 울주군 서생면","/daeri/ulsan/ulju-gun/seosaeng-myeon/","data/naver-regional-focus-twentieth-daeri-100.json",2640,"/sitemap-locality-evidence.xml"],
   // Individually verified Seoul/Incheon canonical transport guides.
   ["taksong|서울특별시 노원구 상계동","/taksong/seoul/nowon-gu/sanggye-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1702,"/sitemap-locality-evidence.xml"],
   ["taksong|서울특별시 강북구 수유동","/taksong/seoul/gangbuk-gu/suyu-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1704,"/sitemap-locality-evidence.xml"],
