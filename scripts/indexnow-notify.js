@@ -891,6 +891,12 @@ const reviewedLocalityTargets=Object.freeze([
   ["daeri|전북특별자치도 고창군 무장면","/daeri/jeonbuk/gochang-gun/mujang-myeon/","data/naver-regional-focus-twentieth-daeri-100.json",2683,"/sitemap-daeri.xml"],
   ["daeri|전북특별자치도 임실군 임실읍","/daeri/jeonbuk/imsil-gun/imsil-eup/","data/naver-regional-focus-nineteenth-daeri-100.json",2480,"/sitemap-locality-evidence.xml"],
   ["daeri|전북특별자치도 진안군 주천면","/daeri/jeonbuk/jinan-gun/jucheon-myeon/","data/naver-regional-focus-nineteenth-daeri-100.json",2482,"/sitemap-locality-evidence.xml"],
+  // Dec 10 five already deployed, missed PR #1002 canonical changes.
+  ["daeri|경기도 성남시 분당구 금곡동","/daeri/gyeonggi/seongnam-si/bundang-gu/geumgok-dong/","data/naver-regional-focus-seventeenth-daeri-100.json",2049,"/sitemap-locality-evidence.xml"],
+  ["daeri|경기도 오산시 탑동","/daeri/gyeonggi/osan-si/tap-dong/","data/naver-regional-focus-seventeenth-daeri-100.json",2059,"/sitemap-locality-evidence.xml"],
+  ["daeri|경기도 양주시 백석읍","/daeri/gyeonggi/yangju-si/baekseok-eup/","data/naver-regional-focus-eighteenth-daeri-100.json",2225,"/sitemap-locality-evidence.xml"],
+  ["daeri|경기도 양주시 은현면","/daeri/gyeonggi/yangju-si/eunhyeon-myeon/","data/naver-regional-focus-nineteenth-daeri-100.json",2460,"/sitemap-locality-evidence.xml"],
+  ["daeri|경기도 시흥시 계수동","/daeri/gyeonggi/siheung-si/gyesu-dong/","data/naver-regional-focus-twentieth-daeri-100.json",2659,"/sitemap-locality-evidence.xml"],
   // Individually verified Seoul/Incheon canonical transport guides.
   ["taksong|서울특별시 노원구 상계동","/taksong/seoul/nowon-gu/sanggye-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1702,"/sitemap-locality-evidence.xml"],
   ["taksong|서울특별시 강북구 수유동","/taksong/seoul/gangbuk-gu/suyu-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1704,"/sitemap-locality-evidence.xml"],
