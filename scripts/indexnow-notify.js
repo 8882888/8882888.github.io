@@ -908,6 +908,13 @@ const reviewedLocalityTargets=Object.freeze([
   ["daeri|서울특별시 강북구 수유동","/daeri/seoul/gangbuk-gu/suyu-dong/","data/naver-regional-focus-sixteenth-daeri-100.json",1804,"/sitemap-daeri.xml"],
   ["daeri|서울특별시 강동구 상일동","/daeri/seoul/gangdong-gu/sangil-dong/","data/naver-regional-focus-twentieth-daeri-100.json",2605,"/sitemap-daeri.xml"],
   ["daeri|서울특별시 구로구 궁동","/daeri/seoul/guro-gu/gung-dong/","data/naver-regional-focus-seventeenth-daeri-100.json",2007,"/sitemap-locality-evidence.xml"],
+  // Dec 10 six reviewed capital-area transport booking changes.
+  ["taksong|서울특별시 양천구 신정동","/taksong/seoul/yangcheon-gu/sinjeong-dong/","data/naver-regional-focus-fifteenth-taksong-100.json",1507,"/sitemap-locality-evidence.xml"],
+  ["taksong|서울특별시 강북구 미아동","/taksong/seoul/gangbuk-gu/mia-dong/","data/naver-regional-focus-fifteenth-taksong-100.json",1508,"/sitemap-taksong.xml"],
+  ["taksong|인천광역시 부평구 부개동","/taksong/incheon/bupyeong-gu/bugae-dong/","data/naver-regional-focus-fifteenth-taksong-100.json",1530,"/sitemap-verified-regions.xml"],
+  ["taksong|서울특별시 용산구 이촌동","/taksong/seoul/yongsan-gu/ichon-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1709,"/sitemap-locality-evidence.xml"],
+  ["taksong|인천광역시 검단구 마전동","/taksong/incheon/geomdan-gu/majeon-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1728,"/sitemap-taksong.xml"],
+  ["taksong|인천광역시 남동구 운연동","/taksong/incheon/namdong-gu/unyeon-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1730,"/sitemap-locality-evidence.xml"],
   // Individually verified Seoul/Incheon canonical transport guides.
   ["taksong|서울특별시 노원구 상계동","/taksong/seoul/nowon-gu/sanggye-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1702,"/sitemap-locality-evidence.xml"],
   ["taksong|서울특별시 강북구 수유동","/taksong/seoul/gangbuk-gu/suyu-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1704,"/sitemap-locality-evidence.xml"],

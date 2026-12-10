@@ -241,9 +241,9 @@ console.log('PASS: published bookingBody changes and explicit evidence sitemap U
 
 const {reviewedLocalityTargets,extendReviewedLocalities,reviewedLocalityFeedUrls,assertReviewedLocalityBody}=require('../scripts/indexnow-notify');
 const approvedLocalMap=extendReviewedLocalities(new Map(),owners);
-assert.equal(approvedLocalMap.size,299);
-assert.equal(new Set(reviewedLocalityTargets.map(x=>x[0])).size,299,'unique reviewed identities');
-assert.equal(new Set(reviewedLocalityTargets.map(x=>x[1])).size,299,'unique reviewed canonical URLs');
+assert.equal(approvedLocalMap.size,305);
+assert.equal(new Set(reviewedLocalityTargets.map(x=>x[0])).size,305,'unique reviewed identities');
+assert.equal(new Set(reviewedLocalityTargets.map(x=>x[1])).size,305,'unique reviewed canonical URLs');
 const dec2File='data/naver-regional-focus-fourteenth-daeri-100.json';
 const dec2Current=require('../'+dec2File);
 const dec2ChangedIds=new Set([1474,1475,1483,1488,1489]);
@@ -298,7 +298,7 @@ for(const feed of ['/sitemap-daeri.xml','/sitemap-taksong.xml','/sitemap-localit
  assert.throws(()=>reviewedLocalityFeedUrls(four,owners,feed,'<urlset/>'),/missing from live sitemap/);
  assert.throws(()=>reviewedLocalityFeedUrls(four,owners,feed,xml.replace('</urlset>','<url><loc>'+expected[0]+'</loc></url></urlset>')),/duplicate/);
 }
-console.log('PASS: 299 individually reviewed non-priority locality mappings, bounded per revision, unchanged and off-sitemap candidates excluded, current booking body verified');
+console.log('PASS: 305 individually reviewed non-priority locality mappings, bounded per revision, unchanged and off-sitemap candidates excluded, current booking body verified');
 
 // Revision 110: exactly three changed booking bodies; unchanged siblings excluded.
 const revision110File='data/naver-regional-focus-next-50.json';
@@ -1274,4 +1274,39 @@ assert.deepEqual(changedPaths(revision121Files,'',{previousDocuments:revision121
  for(const e of entries){assert.equal(owners[e[1]],e[4]);assert.ok(reviewedLocalityTargets.some(x=>JSON.stringify(x)===JSON.stringify(e)));}
  assert.deepEqual(changedPaths(files,'',{currentDocuments,previousDocuments,priorityHrefMap:approvedLocalMap}).sort(),entries.map(e=>e[1]).sort());
  assert.deepEqual(changedPaths(files,'',{currentDocuments,previousDocuments:currentDocuments,priorityHrefMap:approvedLocalMap}),[]);
+}
+
+// Dec 10: six changed owned capital-area transport canonicals only.
+{
+ const entries=[["taksong|서울특별시 양천구 신정동","/taksong/seoul/yangcheon-gu/sinjeong-dong/","data/naver-regional-focus-fifteenth-taksong-100.json",1507,"/sitemap-locality-evidence.xml"],["taksong|서울특별시 강북구 미아동","/taksong/seoul/gangbuk-gu/mia-dong/","data/naver-regional-focus-fifteenth-taksong-100.json",1508,"/sitemap-taksong.xml"],["taksong|인천광역시 부평구 부개동","/taksong/incheon/bupyeong-gu/bugae-dong/","data/naver-regional-focus-fifteenth-taksong-100.json",1530,"/sitemap-verified-regions.xml"],["taksong|서울특별시 용산구 이촌동","/taksong/seoul/yongsan-gu/ichon-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1709,"/sitemap-locality-evidence.xml"],["taksong|인천광역시 검단구 마전동","/taksong/incheon/geomdan-gu/majeon-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1728,"/sitemap-taksong.xml"],["taksong|인천광역시 남동구 운연동","/taksong/incheon/namdong-gu/unyeon-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1730,"/sitemap-locality-evidence.xml"]];
+ const files=[...new Set(entries.map(e=>e[2]))];
+ const currentDocuments=Object.fromEntries(files.map(f=>[f,require('../'+f)]));
+ const previousDocuments=Object.fromEntries(files.map(f=>[f,{...currentDocuments[f],priority:currentDocuments[f].priority.map(row=>entries.some(e=>e[2]===f&&e[3]===row.id)?{...row,bookingBody:{...row.bookingBody,pickup:'prior booking guidance'}}:row)}]));
+ for(const e of entries){assert.equal(owners[e[1]],e[4]);assert.ok(reviewedLocalityTargets.some(x=>JSON.stringify(x)===JSON.stringify(e)));}
+ assert.deepEqual(changedPaths(files,'',{currentDocuments,previousDocuments,priorityHrefMap:approvedLocalMap}).sort(),entries.map(e=>e[1]).sort());
+ assert.deepEqual(changedPaths(files,'',{currentDocuments,previousDocuments:currentDocuments,priorityHrefMap:approvedLocalMap}),[]);
+}
+
+// Require exact transport identity, owner and BOTH live booking paragraphs.
+{
+ const {assertReviewedLocalityBody,reviewedLocalityFeedUrls}=require('../scripts/indexnow-notify');
+ const ids=new Set([1507,1508,1530,1709,1728,1730]);
+ const entries=reviewedLocalityTargets.filter(([identity,,file,id])=>identity.startsWith('taksong|')&&ids.has(id)&&/-(fifteenth|sixteenth)-taksong-100\.json$/.test(file));
+ assert.equal(entries.length,6);
+ const load=file=>require('../'+file);
+ const escape=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+ for(const [identity,route,file,id,owner] of entries){
+  const row=load(file).priority.find(x=>x.id===id&&x.kind+'|'+x.region===identity);
+  assert.ok(row?.bookingBody?.pickup&&row.bookingBody.handover);
+  assert.equal(owners[route],owner);
+  assert.equal(row.pickup,row.bookingBody.pickup);
+  assert.equal(row.handover,row.bookingBody.handover);
+  const url='https://jeongukdaeri.kr'+route;
+  assert.deepEqual(reviewedLocalityFeedUrls([route],owners,owner,'<urlset><url><loc>'+url+'</loc></url></urlset>'),[url]);
+  assert.throws(()=>reviewedLocalityFeedUrls([route],owners,owner,'<urlset></urlset>'),/missing from live sitemap/);
+  const pickup=escape(row.bookingBody.pickup),handover=escape(row.bookingBody.handover);
+  assert.doesNotThrow(()=>assertReviewedLocalityBody(route,'<p>'+pickup+'</p><p>'+handover+'</p>',load));
+  assert.throws(()=>assertReviewedLocalityBody(route,'<p>'+pickup+'</p>',load),/body not deployed/);
+  assert.throws(()=>assertReviewedLocalityBody(route,'<p>'+handover+'</p>',load),/body not deployed/);
+ }
 }
