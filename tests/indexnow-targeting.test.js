@@ -241,9 +241,9 @@ console.log('PASS: published bookingBody changes and explicit evidence sitemap U
 
 const {reviewedLocalityTargets,extendReviewedLocalities,reviewedLocalityFeedUrls,assertReviewedLocalityBody}=require('../scripts/indexnow-notify');
 const approvedLocalMap=extendReviewedLocalities(new Map(),owners);
-assert.equal(approvedLocalMap.size,413);
-assert.equal(new Set(reviewedLocalityTargets.map(x=>x[0])).size,413,'unique reviewed identities');
-assert.equal(new Set(reviewedLocalityTargets.map(x=>x[1])).size,413,'unique reviewed canonical URLs');
+assert.equal(approvedLocalMap.size,421);
+assert.equal(new Set(reviewedLocalityTargets.map(x=>x[0])).size,421,'unique reviewed identities');
+assert.equal(new Set(reviewedLocalityTargets.map(x=>x[1])).size,421,'unique reviewed canonical URLs');
 const dec2File='data/naver-regional-focus-fourteenth-daeri-100.json';
 const dec2Current=require('../'+dec2File);
 const dec2ChangedIds=new Set([1474,1475,1483,1488,1489]);
@@ -298,7 +298,7 @@ for(const feed of ['/sitemap-daeri.xml','/sitemap-taksong.xml','/sitemap-localit
  assert.throws(()=>reviewedLocalityFeedUrls(four,owners,feed,'<urlset/>'),/missing from live sitemap/);
  assert.throws(()=>reviewedLocalityFeedUrls(four,owners,feed,xml.replace('</urlset>','<url><loc>'+expected[0]+'</loc></url></urlset>')),/duplicate/);
 }
-console.log('PASS: 413 individually reviewed non-priority locality mappings, bounded per revision, unchanged and off-sitemap candidates excluded, current booking body verified');
+console.log('PASS: 421 individually reviewed non-priority locality mappings, bounded per revision, unchanged and off-sitemap candidates excluded, current booking body verified');
 
 // Revision 110: exactly three changed booking bodies; unchanged siblings excluded.
 const revision110File='data/naver-regional-focus-next-50.json';
@@ -1468,6 +1468,17 @@ assert.deepEqual(changedPaths(revision121Files,'',{previousDocuments:revision121
 // Dec 10: eight changed owned Hwaseong, Hanam and Icheon transport canonicals only.
 {
  const entries=[["taksong|경기도 하남시 미사동","/taksong/gyeonggi/hanam-si/misa-dong/","data/naver-regional-focus-twentieth-taksong-100.json",2549,"/sitemap-locality-evidence.xml"],["taksong|경기도 화성시 병점구 송산동","/taksong/gyeonggi/hwaseong-si/byeongjeom-gu/songsan-dong/","data/naver-regional-focus-fifteenth-taksong-100.json",1559,"/sitemap-locality-evidence.xml"],["taksong|경기도 화성시 동탄구 금곡동","/taksong/gyeonggi/hwaseong-si/dongtan-gu/geumgok-dong/","data/naver-regional-focus-seventeenth-taksong-100.json",1950,"/sitemap-locality-evidence.xml"],["taksong|경기도 화성시 동탄구 석우동","/taksong/gyeonggi/hwaseong-si/dongtan-gu/seoku-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1758,"/sitemap-locality-evidence.xml"],["taksong|경기도 화성시 효행구 배양동","/taksong/gyeonggi/hwaseong-si/hyohaeng-gu/baeyang-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1756,"/sitemap-locality-evidence.xml"],["taksong|경기도 화성시 효행구 매송면","/taksong/gyeonggi/hwaseong-si/hyohaeng-gu/maesong-myeon/","data/naver-regional-focus-nineteenth-taksong-100.json",2362,"/sitemap-locality-evidence.xml"],["taksong|경기도 화성시 만세구 향남읍","/taksong/gyeonggi/hwaseong-si/manse-gu/hyangnam-eup/","data/naver-regional-focus-nineteenth-taksong-100.json",2348,"/sitemap-verified-regions.xml"],["taksong|경기도 이천시 율면","/taksong/gyeonggi/icheon-si/yul-myeon/","data/naver-regional-focus-nineteenth-taksong-100.json",2356,"/sitemap-locality-evidence.xml"]];
+ const files=[...new Set(entries.map(e=>e[2]))];
+ const currentDocuments=Object.fromEntries(files.map(f=>[f,require('../'+f)]));
+ const previousDocuments=Object.fromEntries(files.map(f=>[f,{...currentDocuments[f],priority:currentDocuments[f].priority.map(row=>entries.some(e=>e[2]===f&&e[3]===row.id)?{...row,bookingBody:{...row.bookingBody,pickup:'prior booking guidance'}}:row)}]));
+ for(const e of entries){assert.equal(owners[e[1]],e[4]);assert.ok(reviewedLocalityTargets.some(x=>JSON.stringify(x)===JSON.stringify(e)));}
+ assert.deepEqual(changedPaths(files,'',{currentDocuments,previousDocuments,priorityHrefMap:approvedLocalMap}).sort(),entries.map(e=>e[1]).sort());
+ assert.deepEqual(changedPaths(files,'',{currentDocuments,previousDocuments:currentDocuments,priorityHrefMap:approvedLocalMap}),[]);
+}
+
+// Dec 10: eight changed owned north and south Gyeonggi transport canonicals only.
+{
+ const entries=[["taksong|경기도 남양주시 화도읍","/taksong/gyeonggi/namyangju-si/hwado-eup/","data/naver-regional-focus-eighteenth-taksong-100.json",2121,"/sitemap-locality-evidence.xml"],["taksong|경기도 오산시 서동","/taksong/gyeonggi/osan-si/seo-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1766,"/sitemap-locality-evidence.xml"],["taksong|경기도 오산시 탑동","/taksong/gyeonggi/osan-si/tap-dong/","data/naver-regional-focus-seventeenth-taksong-100.json",1959,"/sitemap-locality-evidence.xml"],["taksong|경기도 파주시 탄현면","/taksong/gyeonggi/paju-si/tanhyeon-myeon/","data/naver-regional-focus-sixteenth-taksong-100.json",1749,"/sitemap-locality-evidence.xml"],["taksong|경기도 포천시 소흘읍","/taksong/gyeonggi/pocheon-si/soheul-eup/","data/naver-regional-focus-eighteenth-taksong-100.json",2127,"/sitemap-locality-evidence.xml"],["taksong|경기도 성남시 분당구 구미동","/taksong/gyeonggi/seongnam-si/bundang-gu/gumi-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1752,"/sitemap-locality-evidence.xml"],["taksong|경기도 성남시 수정구 시흥동","/taksong/gyeonggi/seongnam-si/sujeong-gu/siheung-dong/","data/naver-regional-focus-eighteenth-taksong-100.json",2122,"/sitemap-locality-evidence.xml"],["taksong|경기도 시흥시 계수동","/taksong/gyeonggi/siheung-si/gyesu-dong/","data/naver-regional-focus-twentieth-taksong-100.json",2559,"/sitemap-locality-evidence.xml"]];
  const files=[...new Set(entries.map(e=>e[2]))];
  const currentDocuments=Object.fromEntries(files.map(f=>[f,require('../'+f)]));
  const previousDocuments=Object.fromEntries(files.map(f=>[f,{...currentDocuments[f],priority:currentDocuments[f].priority.map(row=>entries.some(e=>e[2]===f&&e[3]===row.id)?{...row,bookingBody:{...row.bookingBody,pickup:'prior booking guidance'}}:row)}]));
