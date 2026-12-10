@@ -241,9 +241,9 @@ console.log('PASS: published bookingBody changes and explicit evidence sitemap U
 
 const {reviewedLocalityTargets,extendReviewedLocalities,reviewedLocalityFeedUrls,assertReviewedLocalityBody}=require('../scripts/indexnow-notify');
 const approvedLocalMap=extendReviewedLocalities(new Map(),owners);
-assert.equal(approvedLocalMap.size,232);
-assert.equal(new Set(reviewedLocalityTargets.map(x=>x[0])).size,232,'unique reviewed identities');
-assert.equal(new Set(reviewedLocalityTargets.map(x=>x[1])).size,232,'unique reviewed canonical URLs');
+assert.equal(approvedLocalMap.size,242);
+assert.equal(new Set(reviewedLocalityTargets.map(x=>x[0])).size,242,'unique reviewed identities');
+assert.equal(new Set(reviewedLocalityTargets.map(x=>x[1])).size,242,'unique reviewed canonical URLs');
 const dec2File='data/naver-regional-focus-fourteenth-daeri-100.json';
 const dec2Current=require('../'+dec2File);
 const dec2ChangedIds=new Set([1474,1475,1483,1488,1489]);
@@ -298,7 +298,7 @@ for(const feed of ['/sitemap-daeri.xml','/sitemap-taksong.xml','/sitemap-localit
  assert.throws(()=>reviewedLocalityFeedUrls(four,owners,feed,'<urlset/>'),/missing from live sitemap/);
  assert.throws(()=>reviewedLocalityFeedUrls(four,owners,feed,xml.replace('</urlset>','<url><loc>'+expected[0]+'</loc></url></urlset>')),/duplicate/);
 }
-console.log('PASS: 232 individually reviewed non-priority locality mappings, bounded per revision, unchanged and off-sitemap candidates excluded, current booking body verified');
+console.log('PASS: 242 individually reviewed non-priority locality mappings, bounded per revision, unchanged and off-sitemap candidates excluded, current booking body verified');
 
 // Revision 110: exactly three changed booking bodies; unchanged siblings excluded.
 const revision110File='data/naver-regional-focus-next-50.json';
@@ -1154,4 +1154,17 @@ assert.deepEqual(changedPaths(revision121Files,'',{previousDocuments:revision121
  for(const q of ['법인카드대리운전','법인카드결제대리운전','부산법인카드대리운전'])assert.equal(resolver.resolve(q).url,'/service/corporate/');
  const catalog=require('../data/seo-keywords.json');assert.equal(catalog.total,catalog.keywords.length);assert.equal(new Set(catalog.keywords.map(x=>x.keyword)).size,catalog.total);
  assert.ok(html.indexOf('national-service-primary-call-20261209')<html.indexOf('national-card-daeri-20261210'));
+}
+
+{
+ const manifestFile='data/indexnow-editorial-recovery-20261210-01.json';
+ const manifest=require('../'+manifestFile);
+ const {reviewedLocalityTargets,cardDaeriTargets}=require('../scripts/indexnow-notify');
+ const routes=manifest.identities.map(id=>reviewedLocalityTargets.find(x=>x[0]===id)[1]);
+ const lib='lib/service-keyword-entry.js',corp='service/corporate/index.html';
+ const opts={editorialRecovery:new Map(routes.map(route=>[route,{}])),cardSources:{[lib]:{before:'old',after:'national-card-daeri-20261210'},[corp]:{before:'old',after:'corporate-card-daeri-20261210'}}};
+ const targets=changedPaths([manifestFile,lib,corp],'',opts);
+ assert.deepEqual(targets,[...routes,'/daeri/','/service/corporate/']);
+ assert.deepEqual(batchUrls(targets).map(batch=>batch.length),[10,2]);
+ assert.throws(()=>changedPaths([manifestFile,lib,corp,'service/golf/index.html'],'',opts),/More than ten genuine changed URLs/);
 }
