@@ -967,6 +967,15 @@ const reviewedLocalityTargets=Object.freeze([
   ["taksong|대전광역시 동구 가양동","/taksong/daejeon/dong-gu/gayang-dong/","data/naver-regional-focus-seventeenth-taksong-100.json",1939,"/sitemap-taksong.xml"],
   ["taksong|대전광역시 중구 금동","/taksong/daejeon/jung-gu/geum-dong/","data/naver-regional-focus-nineteenth-taksong-100.json",2338,"/sitemap-locality-evidence.xml"],
   ["taksong|대전광역시 중구 중촌동","/taksong/daejeon/jung-gu/jungchon-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1739,"/sitemap-locality-evidence.xml"],
+  // Dec 10 eight reviewed Jeonbuk and Mokpo transport booking changes.
+  ["taksong|전북특별자치도 김제시 검산동","/taksong/jeonbuk/gimje-si/geomsan-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1783,"/sitemap-taksong.xml"],
+  ["taksong|전북특별자치도 고창군 고창읍","/taksong/jeonbuk/gochang-gun/gochang-eup/","data/naver-regional-focus-eighteenth-taksong-100.json",2137,"/sitemap-taksong.xml"],
+  ["taksong|전북특별자치도 고창군 무장면","/taksong/jeonbuk/gochang-gun/mujang-myeon/","data/naver-regional-focus-twentieth-taksong-100.json",2583,"/sitemap-taksong.xml"],
+  ["taksong|전북특별자치도 임실군 임실읍","/taksong/jeonbuk/imsil-gun/imsil-eup/","data/naver-regional-focus-nineteenth-taksong-100.json",2380,"/sitemap-locality-evidence.xml"],
+  ["taksong|전북특별자치도 진안군 주천면","/taksong/jeonbuk/jinan-gun/jucheon-myeon/","data/naver-regional-focus-nineteenth-taksong-100.json",2382,"/sitemap-locality-evidence.xml"],
+  ["taksong|전북특별자치도 남원시 산내면","/taksong/jeonbuk/namwon-si/sannae-myeon/","data/naver-regional-focus-twentieth-taksong-100.json",2582,"/sitemap-taksong.xml"],
+  ["taksong|전북특별자치도 남원시 운봉읍","/taksong/jeonbuk/namwon-si/unbong-eup/","data/naver-regional-focus-eighteenth-taksong-100.json",2138,"/sitemap-taksong.xml"],
+  ["taksong|전라남도 목포시 달동","/taksong/jeonnam/mokpo-si/dal-dong/","data/naver-regional-focus-twentieth-taksong-100.json",2587,"/sitemap-locality-evidence.xml"],
   // Dec 10 eight reviewed Incheon and Jeju transport booking changes.
   ["taksong|인천광역시 부평구 일신동","/taksong/incheon/bupyeong-gu/ilsin-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1731,"/sitemap-locality-evidence.xml"],
   ["taksong|인천광역시 미추홀구 문학동","/taksong/incheon/michuhol-gu/munhak-dong/","data/naver-regional-focus-nineteenth-taksong-100.json",2329,"/sitemap-locality-evidence.xml"],
