@@ -967,6 +967,15 @@ const reviewedLocalityTargets=Object.freeze([
   ["taksong|대전광역시 동구 가양동","/taksong/daejeon/dong-gu/gayang-dong/","data/naver-regional-focus-seventeenth-taksong-100.json",1939,"/sitemap-taksong.xml"],
   ["taksong|대전광역시 중구 금동","/taksong/daejeon/jung-gu/geum-dong/","data/naver-regional-focus-nineteenth-taksong-100.json",2338,"/sitemap-locality-evidence.xml"],
   ["taksong|대전광역시 중구 중촌동","/taksong/daejeon/jung-gu/jungchon-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1739,"/sitemap-locality-evidence.xml"],
+  // Dec 10 eight reviewed corporate and night designated-driver booking changes.
+  ["daeri|대구광역시 달서구 파호동","/daeri/daegu/dalseo-gu/paho-dong/","data/naver-regional-focus-twenty-first-daeri-100.json",2843,"/sitemap-daeri.xml"],
+  ["daeri|대구광역시 달서구 호림동","/daeri/daegu/dalseo-gu/horim-dong/","data/naver-regional-focus-twenty-first-daeri-100.json",2844,"/sitemap-daeri.xml"],
+  ["daeri|인천광역시 강화군 불은면","/daeri/incheon/ganghwa-gun/bureun-myeon/","data/naver-regional-focus-twenty-first-daeri-100.json",2846,"/sitemap-daeri.xml"],
+  ["daeri|인천광역시 검단구 시천동","/daeri/incheon/geomdan-gu/sicheon-dong/","data/naver-regional-focus-twenty-first-daeri-100.json",2848,"/sitemap-daeri.xml"],
+  ["daeri|인천광역시 계양구 서운동","/daeri/incheon/gyeyang-gu/seoun-dong/","data/naver-regional-focus-twenty-first-daeri-100.json",2850,"/sitemap-daeri.xml"],
+  ["daeri|울산광역시 북구 호계동","/daeri/ulsan/buk-gu/hogye-dong/","data/naver-regional-focus-twenty-first-daeri-100.json",2852,"/sitemap-daeri.xml"],
+  ["daeri|울산광역시 북구 가대동","/daeri/ulsan/buk-gu/gadae-dong/","data/naver-regional-focus-twenty-first-daeri-100.json",2853,"/sitemap-daeri.xml"],
+  ["daeri|대전광역시 대덕구 연축동","/daeri/daejeon/daedeok-gu/yeonchuk-dong/","data/naver-regional-focus-twenty-first-daeri-100.json",2858,"/sitemap-daeri.xml"],
   // Dec 10 eight reviewed north and south Gyeonggi transport booking changes.
   ["taksong|경기도 남양주시 화도읍","/taksong/gyeonggi/namyangju-si/hwado-eup/","data/naver-regional-focus-eighteenth-taksong-100.json",2121,"/sitemap-locality-evidence.xml"],
   ["taksong|경기도 오산시 서동","/taksong/gyeonggi/osan-si/seo-dong/","data/naver-regional-focus-sixteenth-taksong-100.json",1766,"/sitemap-locality-evidence.xml"],
