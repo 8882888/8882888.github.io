@@ -27,7 +27,8 @@
     "collectionLimited": 0,
     "excluded": 0,
     "seoIssues": 0,
-    "indexedUrls": null
+    "indexedUrls": null,
+    "source": "사이트 진단 > 진단 현황 > 색인된 페이지"
   },
   "crawl": {
     "updatedAt": "2026-12-10",
