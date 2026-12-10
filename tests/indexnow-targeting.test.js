@@ -1286,3 +1286,27 @@ assert.deepEqual(changedPaths(revision121Files,'',{previousDocuments:revision121
  assert.deepEqual(changedPaths(files,'',{currentDocuments,previousDocuments,priorityHrefMap:approvedLocalMap}).sort(),entries.map(e=>e[1]).sort());
  assert.deepEqual(changedPaths(files,'',{currentDocuments,previousDocuments:currentDocuments,priorityHrefMap:approvedLocalMap}),[]);
 }
+
+// Require exact transport identity, owner and BOTH live booking paragraphs.
+{
+ const {assertReviewedLocalityBody,reviewedLocalityFeedUrls}=require('../scripts/indexnow-notify');
+ const ids=new Set([1507,1508,1530,1709,1728,1730]);
+ const entries=reviewedLocalityTargets.filter(([identity,,file,id])=>identity.startsWith('taksong|')&&ids.has(id)&&/-(fifteenth|sixteenth)-taksong-100\.json$/.test(file));
+ assert.equal(entries.length,6);
+ const load=file=>require('../'+file);
+ const escape=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+ for(const [identity,route,file,id,owner] of entries){
+  const row=load(file).priority.find(x=>x.id===id&&x.kind+'|'+x.region===identity);
+  assert.ok(row?.bookingBody?.pickup&&row.bookingBody.handover);
+  assert.equal(owners[route],owner);
+  assert.equal(row.pickup,row.bookingBody.pickup);
+  assert.equal(row.handover,row.bookingBody.handover);
+  const url='https://jeongukdaeri.kr'+route;
+  assert.deepEqual(reviewedLocalityFeedUrls([route],owners,owner,'<urlset><url><loc>'+url+'</loc></url></urlset>'),[url]);
+  assert.throws(()=>reviewedLocalityFeedUrls([route],owners,owner,'<urlset></urlset>'),/missing from live sitemap/);
+  const pickup=escape(row.bookingBody.pickup),handover=escape(row.bookingBody.handover);
+  assert.doesNotThrow(()=>assertReviewedLocalityBody(route,'<p>'+pickup+'</p><p>'+handover+'</p>',load));
+  assert.throws(()=>assertReviewedLocalityBody(route,'<p>'+pickup+'</p>',load),/body not deployed/);
+  assert.throws(()=>assertReviewedLocalityBody(route,'<p>'+handover+'</p>',load),/body not deployed/);
+ }
+}
