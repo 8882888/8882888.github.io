@@ -1,0 +1,22 @@
+name: Regional phone markup diagnostics
+on:
+  pull_request:
+    paths:
+      - 'scripts/priority-live-url-diagnostics-20261128.py'
+      - 'tests/regional-phone-live-markup-20261211.py'
+      - '.github/workflows/regional-phone-markup.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/priority-live-url-diagnostics-20261128.py'
+      - 'tests/regional-phone-live-markup-20261211.py'
+      - '.github/workflows/regional-phone-markup.yml'
+permissions:
+  contents: read
+jobs:
+  markup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tests/regional-phone-live-markup-20261211.py
