@@ -244,6 +244,78 @@ def inspect_discovery(owners, fetch=read_public):
     return {"scope": "sampled public discovery paths; robots rules are a simulation, not verified Yeti traffic",
             "results": rows, "fetch_errors": errors}
 
+
+# Representative existing canonical regional service pages, not a full mobile
+# rendering or actual telephone-call test. Never click a tel link.
+REGIONAL_PHONE_SAMPLE = [
+    "/daeri/seoul/gangnam-gu/", "/daeri/busan/haeundae-gu/",
+    "/daeri/daegu/suseong-gu/", "/daeri/incheon/geomdan-gu/",
+    "/daeri/gangwon/gangreung-si/", "/daeri/gyeonggi/gunpo-si/sanbon-dong/",
+    "/taksong/daejeon/daedeok-gu/eupnae-dong/",
+    "/taksong/chungbuk/goesan-gun/yeonpung-myeon/",
+    "/taksong/jeju/", "/taksong/jeju/jeju-si/",
+]
+
+class RegionalPhoneMarkup(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.in_header = False
+        self.header_links = []
+        self.in_mobile_nav = False
+        self.mobile_links = []
+        self.header_cta_present = False
+        self.header_first_cta = False
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "header":
+            self.in_header = True
+        if self.in_header and a.get("id") == "regional-header-consult-20261203":
+            self.header_cta_present = True
+            self.header_first_cta = not self.header_links
+        if tag == "nav" and "regional-mobile-consult" in (a.get("class") or "").split():
+            self.in_mobile_nav = True
+        if tag == "a":
+            href = a.get("href") or ""
+            if self.in_header:
+                self.header_links.append(href)
+            if self.in_mobile_nav:
+                self.mobile_links.append(href)
+    def handle_endtag(self, tag):
+        if tag == "header":
+            self.in_header = False
+        if tag == "nav":
+            self.in_mobile_nav = False
+
+def inspect_regional_phone_markup(path, html):
+    expected = "tel:18775245" if path.startswith("/taksong/jeju/") else "tel:18114294"
+    p = RegionalPhoneMarkup()
+    p.feed(html)
+    issues = []
+    if not p.header_cta_present or not p.header_first_cta:
+        issues.append("header_consult_not_before_navigation")
+    if not p.header_links or p.header_links[0] != expected:
+        issues.append("first_header_link_wrong_or_missing")
+    if expected not in p.mobile_links:
+        issues.append("mobile_sticky_phone_wrong_or_missing")
+    return {"path": path, "expected_phone_href": expected,
+            "technical_status": "REVIEW" if issues else "PASS",
+            "issues": issues}
+
+def inspect_regional_phone_sample(owners, fetch=read_public):
+    def check(path):
+        if path not in owners:
+            return {"path": path, "technical_status": "UNKNOWN",
+                    "issues": ["missing_source_sitemap_owner"]}
+        try:
+            return inspect_regional_phone_markup(path, fetch(path))
+        except Exception:
+            return {"path": path, "technical_status": "UNKNOWN",
+                    "issues": ["public_fetch_or_parse_failed"]}
+    with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+        rows = list(pool.map(check, REGIONAL_PHONE_SAMPLE))
+    return {"scope": "HTML order and tel href only; no visual viewport or actual call verification",
+            "results": rows}
+
 def main():
     with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
         rows = list(pool.map(inspect, PATHS))
@@ -263,6 +335,7 @@ def main():
               "results": rows}
     owners = json.loads((Path(__file__).resolve().parent.parent / "data/sitemap-url-owners.json").read_text(encoding="utf-8"))
     report["priority_discovery"] = inspect_discovery(owners)
+    report["regional_phone_markup"] = inspect_regional_phone_sample(owners)
     out = Path("priority-live-url-report.json")
     out.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
@@ -275,6 +348,9 @@ def main():
     lines.extend(["", "### Search Advisor top-ten and priority cycling public discovery sample", "| URL | Expected sitemap occurrences | Robots rule allows Yeti | Sampled parent links | Status |", "|---|---:|---|---|---|"])
     for row in report["priority_discovery"]["results"]:
         lines.append("| {} | {} | {} | {} | {} |".format(row["path"], row["sitemap_occurrences"], row["robots_rules_allow_yeti"], ", ".join(row["sampled_parent_links"]) or "—", row["technical_status"]))
+    lines.extend(["", "### Regional header phone markup sample (no call placed)", "| URL | Expected phone href | Status |", "|---|---|---|"])
+    for row in report["regional_phone_markup"]["results"]:
+        lines.append("| {} | {} | {} |".format(row["path"], row.get("expected_phone_href", "unknown"), row["technical_status"]))
     lines.append("Naver collection and index status are unknown until checked in Search Advisor.")
     if summary:
         with open(summary, "a", encoding="utf-8") as fp:
