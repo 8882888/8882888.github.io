@@ -367,6 +367,39 @@ def inspect_off_sitemap_policy(owners, probe=inspect):
     return {"scope": "Eight source-registry samples only; no live sitemap completeness, crawler authentication, actual Naver index or publication claim",
             "results": results}
 
+def inspect_off_sitemap_parent_discovery(policy, fetch=read_public):
+    """Only inspect immediate parent HTML for observed indexable source-unowned pages."""
+    candidates = [r for r in policy["results"]
+                  if r.get("source_owner") is None
+                  and r.get("observed_policy") == "SELF_CANONICAL_NO_NOINDEX_OBSERVED"]
+    parents = sorted({r["path"].rstrip("/").rsplit("/", 1)[0] + "/" for r in candidates})
+    def load(parent):
+        try:
+            return parent, normalized_followable_links(fetch(parent), parent)
+        except Exception:
+            return parent, None
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+        links = dict(pool.map(load, parents))
+    results = []
+    for row in policy["results"]:
+        path = row["path"]
+        parent = path.rstrip("/").rsplit("/", 1)[0] + "/"
+        if row not in candidates:
+            status = "NOT_ELIGIBLE_FOR_SAMPLE"
+            linked = None
+        elif links.get(parent) is None:
+            status = "UNKNOWN"
+            linked = None
+        else:
+            linked = path in links[parent]
+            status = "PARENT_HTML_LINK_PRESENT" if linked else "PARENT_HTML_LINK_MISSING"
+        results.append({"path": path, "parent": parent,
+                        "observed_policy": row.get("observed_policy"),
+                        "parent_html_followable_link": linked,
+                        "status": status, "naver_index": None})
+    return {"scope": "Immediate parent HTML link sample only; no parent HTTP robots header, sitewide orphan, sitemap eligibility or official index claim",
+            "results": results}
+
 def main():
     with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
         rows = list(pool.map(inspect, PATHS))
@@ -388,6 +421,7 @@ def main():
     report["priority_discovery"] = inspect_discovery(owners)
     report["regional_phone_markup"] = inspect_regional_phone_sample(owners)
     report["off_sitemap_policy"] = inspect_off_sitemap_policy(owners)
+    report["off_sitemap_parent_discovery"] = inspect_off_sitemap_parent_discovery(report["off_sitemap_policy"])
     out = Path("priority-live-url-report.json")
     out.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
