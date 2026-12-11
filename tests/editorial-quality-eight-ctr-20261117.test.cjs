@@ -78,13 +78,16 @@ test('eight reviewed service pages expose exact source information to crawlers, 
    assert(html.includes('tel:18114294'),row.keyword+' contact');
    if(row.id===320||row.id===370){
     const isDaeri=row.id===370;
-    const headline=isDaeri?'강릉대리운전 | 야간·심야 귀가 요금조회·전화예약':'강릉탁송·자동차탁송 비용조회 | 장거리 차량이동·예약';
+    const headline=isDaeri?'강릉대리운전 요금조회·전화예약 | 경포·주문진·심야·장거리':'강릉탁송·자동차탁송 비용조회 | 수도권 장거리·동해안 차량회수';
     assert(html.includes('<title>'+headline+' | 전국대리운전</title>'),row.keyword+' accurate search title');
     assert(html.includes('<h1>'+headline+'</h1>'),row.keyword+' visible H1/title parity');
     const desc=html.match(/<meta name="description" content="([^"]*)">/);
-    assert(desc&&desc[1].includes(isDaeri?'경포해변·안목해변의 음식점과':'강릉 경포대와 주문진·강릉항'),row.keyword+' unique description');
+    assert(desc&&desc[1].includes(isDaeri?'2026-11-04 주문진→사천 당시 25,000원':'2026-11-09 용인→강릉 당시 110,000원'),row.keyword+' dated historical fare in description');
+    assert(desc[1].includes(isDaeri?'경포·안목·주문진':'동해안 차량회수'),row.keyword+' unique local intent');
+    assert(html.includes(isDaeri?'2026-11-04':'2026-11-09')&&html.includes(isDaeri?'25,000원':'110,000원'),row.keyword+' historical date and fare remain visible');
+    assert(html.includes(isDaeri?'경포해변':'강릉항'),row.keyword+' locality guidance remains visible');
     assert(desc[1].includes('1811-4294'),row.keyword+' phone');
-    assert(desc[1].length<160,row.keyword+' concise meta');
+    assert(Array.from(desc[1]).length<=80,row.keyword+' concise meta');
    }
   }
   assert.equal(paths.size,8,'no two reviewed services collapsed into the same canonical');
