@@ -16,3 +16,29 @@ test('summarize completion, status and robots separately; never treat old logs a
 test('no data stays unknown, not successful crawl or index',()=>{
  const x=summarize(['ordinary log']);assert.equal(x.records,0);assert.equal(x.latencyMs.mean,null);assert.equal(x.firstAt,null);assert.match(x.scope,/not verified crawler visits/);
 });
+
+
+test('HTML download distributions exclude HEAD XML errors and interrupted requests',()=>{
+ const base={method:'GET',responseType:'text/html',encoding:'gzip',declaredBytes:2000};
+ const x=summarize([
+  event({...base,responseMs:10}),
+  event({...base,responseMs:90,declaredBytes:9000}),
+  event({...base,responseMs:20,declaredBytes:null,encoding:'other-or-identity'}),
+  event({...base,method:'HEAD',responseMs:9999}),
+  event({...base,responseType:'application/xml',responseMs:9999}),
+  event({...base,status:503,responseMs:9999}),
+  event({...base,completion:'closed-before-finish',responseMs:9999}),
+  event({...base,responseMs:null,declaredBytes:0,path:'/private-example/'}),
+ ]);
+ const d=x.finishedHtmlDownloads;
+ assert.equal(d.records,4);assert.equal(d.gzip,3);assert.equal(d.identityOrOther,1);
+ assert.equal(d.declaredSizeUnknown,1);assert.equal(d.latencyUnknown,1);
+ assert.deepEqual(d.latencyMs,{count:3,p50:20,p95:90,max:90});
+ assert.deepEqual(d.declaredBytes,{count:3,p50:2000,p95:9000,max:9000});
+ assert.doesNotMatch(JSON.stringify(x),/private-example/);
+ assert.match(d.scope,/not Naver official/);
+});
+test('No completed HTML GET data stays unknown',()=>{
+ const d=summarize([event({method:'HEAD',responseType:'text/html'})]).finishedHtmlDownloads;
+ assert.equal(d.records,0);assert.equal(d.declaredBytes,null);assert.equal(d.latencyMs,null);
+});
