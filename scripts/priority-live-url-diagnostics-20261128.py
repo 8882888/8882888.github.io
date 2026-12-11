@@ -316,6 +316,57 @@ def inspect_regional_phone_sample(owners, fetch=read_public):
     return {"scope": "HTML order and tel href only; no visual viewport or actual call verification",
             "results": rows}
 
+# Known source-only backlog examples, not a request to publish or index them.
+OFF_SITEMAP_POLICY_SAMPLE = [
+    "/daeri/daegu/dong-gu/pyeonggwang-dong/",
+    "/taksong/daegu/dong-gu/pyeonggwang-dong/",
+    "/daeri/seoul/dongdaemun-gu/jegi-dong/",
+    "/taksong/incheon/yeongjong-gu/nambuk-dong/",
+    "/daeri/gyeonggi/gapyeong-gun/buk-myeon/mokdong-ri/",
+    "/taksong/gyeonggi/gapyeong-gun/buk-myeon/mokdong-ri/",
+    "/daeri/gangwon/samcheok-si/dogye-eup/jeom-ri/",
+    "/taksong/jeju/jeju-si/gujwa-eup/dongbok-ri/",
+]
+
+def classify_off_sitemap_policy(row):
+    status = row.get("http_status")
+    issues = row.get("issues", [])
+    if status is None:
+        return "UNKNOWN"
+    if status != 200:
+        return "NON_200"
+    if "redirect_or_final_url_mismatch" in issues:
+        return "REDIRECTED"
+    if row.get("error") or "not_html" in issues or row.get("technical_status") == "UNKNOWN":
+        return "UNKNOWN"
+    if "noindex_directive" in issues:
+        return "NOINDEX_DIRECTIVE"
+    if "canonical_missing_duplicate_or_mismatch" in issues:
+        return "CANONICAL_REVIEW"
+    if row.get("technical_status") == "PASS":
+        return "SELF_CANONICAL_NO_NOINDEX_OBSERVED"
+    return "OTHER_METADATA_REVIEW"
+
+def inspect_off_sitemap_policy(owners, probe=inspect):
+    def check(path):
+        if path in owners:
+            return {"path": path, "source_owner": owners[path],
+                    "observed_policy": "NOW_SOURCE_OWNED", "naver_index": None}
+        try:
+            row = probe(path)
+            return {"path": path, "source_owner": None,
+                    "observed_policy": classify_off_sitemap_policy(row),
+                    "http_status": row.get("http_status"),
+                    "issues": row.get("issues", []),
+                    "naver_index": None}
+        except Exception:
+            return {"path": path, "source_owner": None,
+                    "observed_policy": "UNKNOWN", "naver_index": None}
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(check, OFF_SITEMAP_POLICY_SAMPLE))
+    return {"scope": "Eight source-registry samples only; no live sitemap completeness, crawler authentication, actual Naver index or publication claim",
+            "results": results}
+
 def main():
     with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
         rows = list(pool.map(inspect, PATHS))
@@ -336,6 +387,7 @@ def main():
     owners = json.loads((Path(__file__).resolve().parent.parent / "data/sitemap-url-owners.json").read_text(encoding="utf-8"))
     report["priority_discovery"] = inspect_discovery(owners)
     report["regional_phone_markup"] = inspect_regional_phone_sample(owners)
+    report["off_sitemap_policy"] = inspect_off_sitemap_policy(owners)
     out = Path("priority-live-url-report.json")
     out.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
