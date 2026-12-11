@@ -4,12 +4,14 @@ on:
     paths:
       - 'scripts/priority-live-url-diagnostics-20261128.py'
       - 'tests/regional-phone-live-markup-20261211.py'
+      - 'tests/off-sitemap-live-policy-20261211.py'
       - '.github/workflows/regional-phone-markup.yml'
   push:
     branches: [main]
     paths:
       - 'scripts/priority-live-url-diagnostics-20261128.py'
       - 'tests/regional-phone-live-markup-20261211.py'
+      - 'tests/off-sitemap-live-policy-20261211.py'
       - '.github/workflows/regional-phone-markup.yml'
 permissions:
   contents: read
@@ -20,3 +22,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 tests/regional-phone-live-markup-20261211.py
+      - run: python3 tests/off-sitemap-live-policy-20261211.py
