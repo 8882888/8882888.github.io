@@ -326,6 +326,8 @@ OFF_SITEMAP_POLICY_SAMPLE = [
     "/taksong/gyeonggi/gapyeong-gun/buk-myeon/mokdong-ri/",
     "/daeri/gangwon/samcheok-si/dogye-eup/jeom-ri/",
     "/taksong/jeju/jeju-si/gujwa-eup/dongbok-ri/",
+    "/taksong/gyeonggi/gwacheon-si/munwon-dong/",
+    "/taksong/jeonbuk/namwon-si/inwol-myeon/",
 ]
 
 def classify_off_sitemap_policy(row):
@@ -364,7 +366,7 @@ def inspect_off_sitemap_policy(owners, probe=inspect):
                     "observed_policy": "UNKNOWN", "naver_index": None}
     with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
         results = list(pool.map(check, OFF_SITEMAP_POLICY_SAMPLE))
-    return {"scope": "Eight source-registry samples only; no live sitemap completeness, crawler authentication, actual Naver index or publication claim",
+    return {"scope": "Ten source-registry samples only; no live sitemap completeness, crawler authentication, actual Naver index or publication claim",
             "results": results}
 
 def inspect_off_sitemap_parent_discovery(policy, fetch=read_public):
@@ -400,13 +402,15 @@ def inspect_off_sitemap_parent_discovery(policy, fetch=read_public):
     return {"scope": "Immediate parent HTML link sample only; no parent HTTP robots header, sitewide orphan, sitemap eligibility or official index claim",
             "results": results}
 
-# Verify source-to-render visibility on the four previously reviewed pages.
+# Verify source-to-render visibility on the six previously reviewed pages.
 # Keep the report bounded: only booleans and known public route IDs, never HTML.
 REGIONAL_GUIDANCE_SAMPLE = [
     ("/daeri/seoul/dongdaemun-gu/jegi-dong/", "twenty-first-daeri", 2811),
     ("/daeri/daegu/dong-gu/pyeonggwang-dong/", "twenty-first-daeri", 2845),
     ("/taksong/daegu/dong-gu/pyeonggwang-dong/", "twenty-first-taksong", 2745),
     ("/taksong/incheon/yeongjong-gu/nambuk-dong/", "fifteenth-taksong", 1532),
+    ("/taksong/gyeonggi/gwacheon-si/munwon-dong/", "seventeenth-taksong", 1961),
+    ("/taksong/jeonbuk/namwon-si/inwol-myeon/", "nineteenth-taksong", 2381),
 ]
 
 class VisibleGuideText(HTMLParser):
