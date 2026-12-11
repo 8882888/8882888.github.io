@@ -1,0 +1,30 @@
+name: Ride marker privacy audit
+on:
+  pull_request:
+    paths:
+      - 'scripts/audit-ride-markers-20261211.cjs'
+      - 'tests/ride-marker-privacy-audit-20261211.test.cjs'
+      - 'data/ride-history.json'
+      - 'package.json'
+      - '.github/workflows/ride-marker-privacy-audit.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/audit-ride-markers-20261211.cjs'
+      - 'tests/ride-marker-privacy-audit-20261211.test.cjs'
+      - 'data/ride-history.json'
+      - 'package.json'
+      - '.github/workflows/ride-marker-privacy-audit.yml'
+permissions:
+  contents: read
+jobs:
+  privacy-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run marker tests and aggregate-only audit
+        run: npm run check:rides:privacy
