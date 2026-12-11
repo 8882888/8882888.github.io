@@ -26,7 +26,7 @@ class PolicyTest(unittest.TestCase):
             self.assertNotEqual(path, first)
             raise RuntimeError("synthetic fetch failure")
         report = diagnostic.inspect_off_sitemap_policy({first: "/sitemap-taksong.xml"}, failed_probe)
-        self.assertEqual(len(report["results"]), 8)
+        self.assertEqual(len(report["results"]), 10)
         self.assertEqual(report["results"][0]["observed_policy"], "NOW_SOURCE_OWNED")
         self.assertTrue(all(r["observed_policy"] == "UNKNOWN" for r in report["results"][1:]))
         self.assertTrue(all(r["naver_index"] is None for r in report["results"]))
@@ -69,6 +69,23 @@ class PolicyTest(unittest.TestCase):
     def test_missing_source_is_unknown_not_success(self):
         with self.assertRaises(ValueError):
             diagnostic.check_visible_guidance("<p>예약</p>", {"pickup": "", "handover": "인계"})
+
+
+    def test_extended_sample_source_identity(self):
+        import json
+        root = Path(__file__).resolve().parent.parent
+        self.assertEqual(len(diagnostic.OFF_SITEMAP_POLICY_SAMPLE), 10)
+        self.assertEqual(len(set(diagnostic.OFF_SITEMAP_POLICY_SAMPLE)), 10)
+        self.assertEqual(len(diagnostic.REGIONAL_GUIDANCE_SAMPLE), 6)
+        for route, stem, record_id in diagnostic.REGIONAL_GUIDANCE_SAMPLE:
+            self.assertIn(route, diagnostic.OFF_SITEMAP_POLICY_SAMPLE)
+            source = json.loads((root / "data" / ("naver-regional-focus-" + stem + "-100.json")).read_text(encoding="utf-8"))
+            rows = [r for r in source["priority"] if r["id"] == record_id]
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0]["kind"], route.split("/")[1])
+            guide = rows[0].get("bookingBody") or rows[0]
+            self.assertTrue(guide.get("pickup"))
+            self.assertTrue(guide.get("handover"))
 
 if __name__ == "__main__":
     unittest.main()
