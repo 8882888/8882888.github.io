@@ -23,7 +23,10 @@ test('2,900 regional pages are triaged without pretending to have Naver index da
  assert.deepEqual(e.totals,report.totals);
  assert.equal(e.naverIndexed,null);
  assert.equal(e.googleIndexed,null);
- assert.equal(e.queue.length,100);
+ // The evidence queue contains up to 100 actual unresolved records, never padding.
+ assert.equal(e.queue.length,Math.min(100,report.totals.needsReview));
+ assert.equal(report.evidenceQueueCount,e.queue.length);
+ assert.equal(new Set(e.queue.map(x=>x.kind+'|'+x.region)).size,e.queue.length);
  const c=e.evidenceCounts;
  assert.equal(Object.values(c).reduce((n,x)=>n+x.total,0),2900);
  assert.equal(Object.values(c).reduce((n,x)=>n+x.needsReview,0),report.totals.needsReview);
