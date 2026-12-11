@@ -400,6 +400,81 @@ def inspect_off_sitemap_parent_discovery(policy, fetch=read_public):
     return {"scope": "Immediate parent HTML link sample only; no parent HTTP robots header, sitewide orphan, sitemap eligibility or official index claim",
             "results": results}
 
+# Verify source-to-render visibility on the four previously reviewed pages.
+# Keep the report bounded: only booleans and known public route IDs, never HTML.
+REGIONAL_GUIDANCE_SAMPLE = [
+    ("/daeri/seoul/dongdaemun-gu/jegi-dong/", "twenty-first-daeri", 2811),
+    ("/daeri/daegu/dong-gu/pyeonggwang-dong/", "twenty-first-daeri", 2845),
+    ("/taksong/daegu/dong-gu/pyeonggwang-dong/", "twenty-first-taksong", 2745),
+    ("/taksong/incheon/yeongjong-gu/nambuk-dong/", "fifteenth-taksong", 1532),
+]
+
+class VisibleGuideText(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.hidden = []
+        self.in_answer = False
+        self.section_depth = 0
+        self.text = []
+        self.answer_text = []
+    def handle_starttag(self, tag, attrs):
+        if tag in ("head", "script", "style", "template", "noscript"):
+            self.hidden.append(tag)
+        if tag == "section":
+            if self.in_answer:
+                self.section_depth += 1
+            elif dict(attrs).get("id") == "regional-direct-answer":
+                self.in_answer = True
+                self.section_depth = 1
+    def handle_endtag(self, tag):
+        if self.hidden and tag == self.hidden[-1]:
+            self.hidden.pop()
+        if tag == "section" and self.in_answer:
+            self.section_depth -= 1
+            if not self.section_depth:
+                self.in_answer = False
+    def handle_data(self, data):
+        if not self.hidden:
+            self.text.append(data)
+            if self.in_answer:
+                self.answer_text.append(data)
+
+def check_visible_guidance(html, row):
+    guide = row.get("bookingBody") or row
+    pickup, handover = guide.get("pickup"), guide.get("handover")
+    if not isinstance(pickup, str) or not pickup.strip() or not isinstance(handover, str) or not handover.strip():
+        raise ValueError("Missing source guidance")
+    parser = VisibleGuideText()
+    parser.feed(html)
+    def norm(value):
+        return " ".join(value.split())
+    full = norm(" ".join(parser.text))
+    direct = norm(" ".join(parser.answer_text))
+    result = {"pickup_in_visible_html": norm(pickup) in full,
+              "pickup_in_answer_section": norm(pickup) in direct,
+              "handover_in_visible_html": norm(handover) in full}
+    result["status"] = "BOTH_GUIDANCE_PARAGRAPHS_OBSERVED" if result["pickup_in_visible_html"] and result["handover_in_visible_html"] else "REVIEW_RENDERED_GUIDANCE"
+    return result
+
+def inspect_regional_guidance_sample(fetch=read_public, source_root=None):
+    root = source_root or Path(__file__).resolve().parent.parent
+    def check(item):
+        route, stem, record_id = item
+        row = {"path": route, "source_id": record_id, "naver_index": None}
+        try:
+            source = json.loads((root / "data" / ("naver-regional-focus-" + stem + "-100.json")).read_text(encoding="utf-8"))
+            matches = [x for x in source["priority"] if x["id"] == record_id]
+            if len(matches) != 1:
+                raise ValueError("Source identity not unique")
+            row.update(check_visible_guidance(fetch(route), matches[0]))
+        except Exception:
+            row["status"] = "UNKNOWN"
+        return row
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(check, REGIONAL_GUIDANCE_SAMPLE))
+    return {"scope": "Source text in parsed public HTML only; not browser viewport, customer call, dispatch or index verification",
+            "results": results}
+
 def main():
     with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
         rows = list(pool.map(inspect, PATHS))
@@ -422,6 +497,7 @@ def main():
     report["regional_phone_markup"] = inspect_regional_phone_sample(owners)
     report["off_sitemap_policy"] = inspect_off_sitemap_policy(owners)
     report["off_sitemap_parent_discovery"] = inspect_off_sitemap_parent_discovery(report["off_sitemap_policy"])
+    report["regional_guidance_visibility"] = inspect_regional_guidance_sample()
     out = Path("priority-live-url-report.json")
     out.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
