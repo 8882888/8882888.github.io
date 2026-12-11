@@ -52,5 +52,23 @@ class PolicyTest(unittest.TestCase):
         self.assertEqual([r["parent_html_followable_link"] for r in rows], [True, False, None, None])
         self.assertTrue(all(r["naver_index"] is None for r in rows))
 
+
+    def test_visible_guidance_does_not_count_metadata_or_json_ld(self):
+        row = {"bookingBody": {"pickup": "차량 인수 위치를 확인합니다.", "handover": "도착지 인계를 확인합니다."}}
+        hidden = '<head><title>차량 인수 위치를 확인합니다.</title></head><script type="application/ld+json">도착지 인계를 확인합니다.</script>'
+        result = diagnostic.check_visible_guidance(hidden, row)
+        self.assertFalse(result["pickup_in_visible_html"])
+        self.assertFalse(result["handover_in_visible_html"])
+        self.assertEqual(result["status"], "REVIEW_RENDERED_GUIDANCE")
+        html = '<section id="regional-direct-answer"><p>차량 인수 위치를 확인합니다.</p><section><p>예약 안내</p></section></section><p>도착지 인계를 확인합니다.</p>'
+        result = diagnostic.check_visible_guidance(hidden + html, row)
+        self.assertTrue(result["pickup_in_answer_section"])
+        self.assertTrue(result["handover_in_visible_html"])
+        self.assertEqual(result["status"], "BOTH_GUIDANCE_PARAGRAPHS_OBSERVED")
+
+    def test_missing_source_is_unknown_not_success(self):
+        with self.assertRaises(ValueError):
+            diagnostic.check_visible_guidance("<p>예약</p>", {"pickup": "", "handover": "인계"})
+
 if __name__ == "__main__":
     unittest.main()
