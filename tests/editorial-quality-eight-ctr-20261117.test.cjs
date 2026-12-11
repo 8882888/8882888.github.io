@@ -91,5 +91,20 @@ test('eight reviewed service pages expose exact source information to crawlers, 
    }
   }
   assert.equal(paths.size,8,'no two reviewed services collapsed into the same canonical');
+  // The national head and linked service pages must retain the single existing canonical.
+  const hub=await fetch(LOCAL+'/daeri/',{signal:AbortSignal.timeout(30000)});
+  assert.equal(hub.status,200);
+  assert(!/noindex/i.test(hub.headers.get('x-robots-tag')||''));
+  const hubHtml=await hub.text();
+  assert(hubHtml.includes('<link rel="canonical" href="'+PREFIX+'/daeri/">'));
+  assert(hubHtml.includes('전국대리운전 전화예약·요금조회.'));
+  assert(hubHtml.includes('실제 운행기록과 당시 요금.'));
+  assert(hubHtml.includes('href="tel:18114294"'));
+  assert(hubHtml.includes('전국대리운전 예약은 출발 지역과 도착 지역이 달라도 하나의 상담으로 요청할 수 있습니다.'));
+  for(const route of ['/service/long-distance-daeri/','/service/corporate/']){
+   const linked=await fetch(LOCAL+route,{signal:AbortSignal.timeout(30000)});
+   assert.equal(linked.status,200);
+   assert((await linked.text()).includes('<a href="/daeri/">전국대리운전 요금조회·24시 전화예약</a>'),route+' links to national daeri canonical');
+  }
  }finally{child.kill();}
 });
