@@ -6,7 +6,7 @@ const path=require('node:path');
 const {execFileSync}=require('node:child_process');
 const root=path.join(__dirname,'..');
 const read=file=>JSON.parse(fs.readFileSync(path.join(root,file),'utf8'));
-test('all 17 provinces and all 2900 original region-service guides are included in a national source audit',()=>{
+test('all 17 provinces and all 2900 original region-service guides are included in a national source audit',async()=>{
  execFileSync(process.execPath,['scripts/ai-index-quality-triage.mjs'],{cwd:root,timeout:45000,stdio:'pipe'});
  const national=read('ai-index-nationwide-coverage.json');
  const base=read('ai-index-quality-review.json');
@@ -62,7 +62,27 @@ test('all 17 provinces and all 2900 original region-service guides are included 
  assert.equal(summary.naverIndexed,null);
  assert.equal(summary.byService.daeri+summary.byService.taksong,q.length);
  assert.equal(new Set(q.map(x=>x.route)).size,q.length);
- assert.ok(q.length>0,'Existing sitemap pages must be represented in review backlog');
+ // A completed editorial queue can legitimately be empty. Independently derive
+ // all owned source routes and their pending subset, so an accidental omission
+ // cannot masquerade as zero pending records.
+ const {regionsFromLegal}=await import('../scripts/dynamic-url-inventory.mjs');
+ const regionPaths=new Map(regionsFromLegal(root).map(x=>[x.full_name,x.path]));
+ const allRoutes=national.records.map(item=>{
+  const locality=regionPaths.get(item.region);
+  assert.ok(locality,'Missing legal locality: '+item.region);
+  return {route:'/'+item.kind+'/'+locality+'/',item};
+ });
+ assert.equal(new Set(allRoutes.map(x=>x.route)).size,2900);
+ const allOwned=allRoutes.filter(x=>Object.hasOwn(owners,x.route));
+ assert.ok(allOwned.length>0,'Existing source guides must still have sitemap ownership');
+ const expectedOwnedPending=allOwned.filter(x=>x.item.issues.length).map(x=>x.route).sort();
+ assert.deepEqual(q.map(x=>x.route).sort(),expectedOwnedPending,
+  'Every pending owned source guide must appear exactly once, including valid zero backlog');
+ const expectedUnownedPending=allRoutes.filter(x=>x.item.issues.length&&!Object.hasOwn(owners,x.route)).map(x=>x.route).sort();
+ assert.equal(summary.withoutSitemapOwner,expectedUnownedPending.length);
+ assert.deepEqual(national.offSitemapQueue.map(x=>x.route).sort(),expectedUnownedPending);
+ assert.equal(national.offSitemapReview.pending,expectedUnownedPending.length);
+ assert.equal(national.offSitemapReview.naverIndexed,null);
  const pendingByKey=new Map(national.records.filter(x=>x.issues.length).map(x=>[x.kind+'|'+x.region,x]));
  for(const item of q){
   assert.equal(item.sitemapOwner,owners[item.route]);
