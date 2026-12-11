@@ -31,5 +31,26 @@ class PolicyTest(unittest.TestCase):
         self.assertTrue(all(r["observed_policy"] == "UNKNOWN" for r in report["results"][1:]))
         self.assertTrue(all(r["naver_index"] is None for r in report["results"]))
 
+
+    def test_parent_discovery_separates_linked_missing_and_excluded(self):
+        policy = {"results": [
+            {"path": "/daeri/example/one/", "source_owner": None, "observed_policy": "SELF_CANONICAL_NO_NOINDEX_OBSERVED"},
+            {"path": "/daeri/example/two/", "source_owner": None, "observed_policy": "SELF_CANONICAL_NO_NOINDEX_OBSERVED"},
+            {"path": "/daeri/other/three/", "source_owner": None, "observed_policy": "NOINDEX_DIRECTIVE"},
+            {"path": "/taksong/unknown/four/", "source_owner": None, "observed_policy": "SELF_CANONICAL_NO_NOINDEX_OBSERVED"},
+        ]}
+        def fetch(path):
+            if path == "/daeri/example/":
+                return '<a href="/daeri/example/one/">one</a><a rel="nofollow" href="/daeri/example/two/">two</a>'
+            if path == "/taksong/unknown/":
+                raise ValueError("unavailable")
+            self.fail("Unexpected parent fetch")
+        rows = diagnostic.inspect_off_sitemap_parent_discovery(policy, fetch)["results"]
+        self.assertEqual([r["status"] for r in rows], [
+            "PARENT_HTML_LINK_PRESENT", "PARENT_HTML_LINK_MISSING",
+            "NOT_ELIGIBLE_FOR_SAMPLE", "UNKNOWN"])
+        self.assertEqual([r["parent_html_followable_link"] for r in rows], [True, False, None, None])
+        self.assertTrue(all(r["naver_index"] is None for r in rows))
+
 if __name__ == "__main__":
     unittest.main()
