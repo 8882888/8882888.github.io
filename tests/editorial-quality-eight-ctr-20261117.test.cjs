@@ -97,7 +97,7 @@ test('eight reviewed service pages expose exact source information to crawlers, 
   assert(!/noindex/i.test(hub.headers.get('x-robots-tag')||''));
   const hubHtml=await hub.text();
   assert(hubHtml.includes('<link rel="canonical" href="'+PREFIX+'/daeri/">'));
-  assert(hubHtml.includes('전국대리운전 전화예약·요금조회.'));
+  assert(hubHtml.includes('전국대리운전 요금조회·예약.'));
   assert(hubHtml.includes('실제 운행기록과 당시 요금.'));
   assert(hubHtml.includes('href="tel:18114294"'));
   assert(hubHtml.includes('전국대리운전 예약은 출발 지역과 도착 지역이 달라도 하나의 상담으로 요청할 수 있습니다.'));
