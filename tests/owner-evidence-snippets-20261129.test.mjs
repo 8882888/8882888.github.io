@@ -18,8 +18,9 @@ const currentBatch=read('data/owner-completed-rides-20261206.json');
 const dec08Batch=read('data/owner-completed-rides-20261208.json');
 const dec09Batch=read('data/owner-completed-rides-20261209.json');
 const dec10Batch=read('data/owner-completed-rides-20261210.json');
-const evidence=[...queue.filter(x=>x.ownerExport20261129===true),...latestBatch.records,...additionalBatch.records,...currentBatch.records,...dec08Batch.records,...dec09Batch.records,...dec10Batch.records];
-const guide=owner.create({queue,summary:read('data/owner-completed-rides-20261129.json'),latestBatch,additionalBatch,currentBatch,dec08Batch,dec09Batch,dec10Batch,regions:byFull,routeFor,owners,published:[],esc:String});
+const dec12Batch=read('data/owner-completed-rides-20261212.json');
+const evidence=[...queue.filter(x=>x.ownerExport20261129===true),...latestBatch.records,...additionalBatch.records,...currentBatch.records,...dec08Batch.records,...dec09Batch.records,...dec10Batch.records,...dec12Batch.records];
+const guide=owner.create({queue,summary:read('data/owner-completed-rides-20261129.json'),latestBatch,additionalBatch,currentBatch,dec08Batch,dec09Batch,dec10Batch,dec12Batch,regions:byFull,routeFor,owners,published:[],esc:String});
 test('All 335 exact endpoint candidates generate distinct concise source-backed snippets',()=>{
  assert.equal(paths.length,335);assert.equal(new Set(paths).size,335);
  const titles=new Set(),descs=new Set();
@@ -70,7 +71,7 @@ test('Dec 9 source contains only nine unique privacy-clean completed rides',()=>
   assert.ok(guide.list(new URLSearchParams({kind:x.service,region:x.departure})).body.includes(x.destination));
  }
 });
-const dec10Ids=new Set(dec10Batch.records.map(x=>['date','service','departure','destination','fare'].map(k=>String(x[k]??'')).join('|')));
+const dec10Ids=new Set([...dec10Batch.records,...dec12Batch.records].map(x=>['date','service','departure','destination','fare'].map(k=>String(x[k]??'')).join('|')));
 const truckTitle=x=>dec10Ids.has(['date','service','departure','destination','fare'].map(k=>String(x[k]??'')).join('|'))?x.vehicleType.replace(' 화물차','')+'탁송 후기 | '+x.departure:x.vehicleType+' 탁송';
 const examplesRoutes=[['/service/long-distance-daeri/','daeri',false],['/service/long-distance-taksong/','taksong',false],['/taksong/types/','taksong',true]];
 const caseId=x=>createHash('sha256').update(['date','service','departure','destination','fare'].map(k=>String(x[k]??'')).join('|')).digest('hex').slice(0,16);
