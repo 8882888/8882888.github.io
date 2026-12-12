@@ -328,6 +328,9 @@ OFF_SITEMAP_POLICY_SAMPLE = [
     "/taksong/jeju/jeju-si/gujwa-eup/dongbok-ri/",
     "/taksong/gyeonggi/gwacheon-si/munwon-dong/",
     "/taksong/jeonbuk/namwon-si/inwol-myeon/",
+    "/daeri/gyeonggi/gwangmyeong-si/soha-dong/",
+    "/daeri/gyeonggi/yongin-si/cheoin-gu/namsa-eup/",
+    "/daeri/gangwon/yeongwol-gun/nam-myeon/",
 ]
 
 def classify_off_sitemap_policy(row):
@@ -366,7 +369,7 @@ def inspect_off_sitemap_policy(owners, probe=inspect):
                     "observed_policy": "UNKNOWN", "naver_index": None}
     with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
         results = list(pool.map(check, OFF_SITEMAP_POLICY_SAMPLE))
-    return {"scope": "Ten source-registry samples only; no live sitemap completeness, crawler authentication, actual Naver index or publication claim",
+    return {"scope": "Thirteen source-registry samples only; no live sitemap completeness, crawler authentication, actual Naver index or publication claim",
             "results": results}
 
 def inspect_off_sitemap_parent_discovery(policy, fetch=read_public):
@@ -402,7 +405,7 @@ def inspect_off_sitemap_parent_discovery(policy, fetch=read_public):
     return {"scope": "Immediate parent HTML link sample only; no parent HTTP robots header, sitewide orphan, sitemap eligibility or official index claim",
             "results": results}
 
-# Verify source-to-render visibility on the six previously reviewed pages.
+# Verify source-to-render visibility on nine reviewed pages, including three recent driver guides.
 # Keep the report bounded: only booleans and known public route IDs, never HTML.
 REGIONAL_GUIDANCE_SAMPLE = [
     ("/daeri/seoul/dongdaemun-gu/jegi-dong/", "twenty-first-daeri", 2811),
@@ -411,6 +414,9 @@ REGIONAL_GUIDANCE_SAMPLE = [
     ("/taksong/incheon/yeongjong-gu/nambuk-dong/", "fifteenth-taksong", 1532),
     ("/taksong/gyeonggi/gwacheon-si/munwon-dong/", "seventeenth-taksong", 1961),
     ("/taksong/jeonbuk/namwon-si/inwol-myeon/", "nineteenth-taksong", 2381),
+    ("/daeri/gyeonggi/gwangmyeong-si/soha-dong/", "twenty-first-daeri", 2823),
+    ("/daeri/gyeonggi/yongin-si/cheoin-gu/namsa-eup/", "eighteenth-daeri", 2228),
+    ("/daeri/gangwon/yeongwol-gun/nam-myeon/", "twentieth-daeri", 2666),
 ]
 
 class VisibleGuideText(HTMLParser):
