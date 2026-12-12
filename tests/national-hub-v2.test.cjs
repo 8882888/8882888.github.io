@@ -75,3 +75,18 @@ test('shared production service-intent hero prioritizes native telephone action 
  }
  assert.ok(!enhance(legacy,'/service/golf/').includes('id="national-service-primary-call-20261209"'));
 });
+
+test('compact national daeri exposes four booking shortcuts after telephone and quote without altering taksong',()=>{
+ const legacy='<html><head><title>test</title></head><body></body></html>';
+ const html=render({legacy,kind:'daeri'});
+ const nav=html.match(/<nav id="national-daeri-quick-reservation-20261212"[^>]*>[\s\S]*?<\/nav>/)?.[0];
+ assert.ok(nav);
+ const routes=['/service/corporate/#corporate-year-end-booking-20261209','/service/corporate/#corporate-card-daeri-20261210','/service/long-distance-daeri/','/special/24-hour-service/'];
+ for(const route of routes){assert.ok(owners[route.split('#')[0]],route);assert.ok(nav.includes('href="'+route+'"'),route);}
+ const corporate=require('node:fs').readFileSync(require('node:path').join(__dirname,'../service/corporate/index.html'),'utf8');
+ for(const route of routes.filter(x=>x.includes('#')))assert.ok(corporate.includes('id="'+route.split('#')[1]+'"'));
+ assert.equal((nav.match(/<a\b/g)||[]).length,4);
+ assert.ok(html.indexOf('id="national-daeri-night-call-v2"')<html.indexOf('id="national-hub-fare-v2"'));
+ assert.ok(html.indexOf('id="national-hub-fare-v2"')<html.indexOf(nav));
+ assert.ok(!render({legacy,kind:'taksong'}).includes('id="national-daeri-quick-reservation-20261212"'));
+});
