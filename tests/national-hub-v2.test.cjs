@@ -90,3 +90,17 @@ test('compact national daeri exposes four booking shortcuts after telephone and 
  assert.ok(html.indexOf('id="national-hub-fare-v2"')<html.indexOf(nav));
  assert.ok(!render({legacy,kind:'taksong'}).includes('id="national-daeri-quick-reservation-20261212"'));
 });
+
+test('shared national daeri first screen links year-end, corporate card, long-distance and night reservations in both layouts',()=>{
+ const {enhance}=require('../lib/service-keyword-entry');
+ const legacy='<html><head><title>test</title></head><body><header>test</header></body></html>';
+ for(const input of [legacy,render({legacy,kind:'daeri'})]){
+  const html=enhance(input,'/daeri/');
+  const nav=html.match(/<nav id="national-daeri-booking-intents-20261210"[^>]*>[\s\S]*?<\/nav>/)?.[0];
+  assert.ok(nav);
+  for(const route of ['/service/corporate/#corporate-year-end-booking-20261209','/service/corporate/#corporate-card-daeri-20261210','/service/long-distance-daeri/','/special/24-hour-service/'])assert.ok(nav.includes('href="'+route+'"'),route);
+  assert.ok(html.indexOf('id="national-service-primary-call-20261209"')<html.indexOf(nav));
+  assert.ok(!html.includes('>24시탁송 예약 안내</a>'));
+ }
+ assert.ok(!enhance(legacy,'/taksong/').includes('id="national-daeri-booking-intents-20261210"'));
+});
