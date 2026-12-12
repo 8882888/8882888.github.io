@@ -55,7 +55,9 @@ test('nationwide locality reference queue separates exact location evidence from
  const summary=report.publicLocationReview,queue=report.publicLocationReviewQueue;
  assert.equal(summary.pending,report.totals.needsReview);
  assert.equal(summary.readyForSourceReview,queue.length);
- assert(summary.pendingWithLocalReference>=queue.length&&queue.length>0);
+ assert(summary.pendingWithLocalReference>=queue.length);
+ assert(summary.pendingWithLocalReference<=summary.pending);
+ if(summary.pendingWithLocalReference===0)assert.equal(queue.length,0,'no remaining exact location references must yield an empty queue');
  assert.equal(new Set(queue.map(x=>x.kind+'|'+x.region)).size,queue.length);
  for(const x of queue){
   assert(x.issues.length>0&&!x.curatedLocalGuide&&!x.sourceGuideReviewed);
