@@ -9,20 +9,20 @@ function identity(html){
  const meta=(key,value)=>tags.filter(t=>attr(t,key).toLowerCase()===value).map(t=>attr(t,'content'));
  const sites=[];
  for(const m of head.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)){
-  try{const data=JSON.parse(m[1]);const walk=x=>{if(!x||typeof x!=='object')return;if([x['@type']].flat().includes('WebSite'))sites.push({name:x.name??null,url:x.url??null});for(const v of Object.values(x))walk(v)};walk(data)}catch{}
+  try{const data=JSON.parse(m[1]);const walk=x=>{if(!x||typeof x!=='object')return;if([x['@type']].flat().includes('WebSite'))sites.push({name:x.name??null,url:x.url??null,alternateName:x.alternateName??null});for(const v of Object.values(x))walk(v)};walk(data)}catch{}
  }
  return {title:head.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1]??'',ogSiteName:meta('property','og:site_name'),applicationName:meta('name','application-name'),canonical:(head.match(/<link\b[^>]*>/gi)??[]).filter(t=>attr(t,'rel')==='canonical').map(t=>attr(t,'href')),webSites:sites};
 }
 const local=readFileSync('index.html','utf8');
 const x=identity(local);
 assert.deepEqual(x.ogSiteName,[NAME]);assert.deepEqual(x.applicationName,[NAME]);assert.deepEqual(x.canonical,[ROOT]);
-assert.deepEqual(x.webSites,[{name:NAME,url:ROOT}]);
+assert.deepEqual(x.webSites,[{name:NAME,url:ROOT,alternateName:'스마트24'}]);
 assert.ok(local.includes('>전국대리운전 공식 홈페이지</a>'));
 assert.ok(local.includes('title="전국대리운전 실제 운행사례 새 글"'));
 assert.ok(local.includes('href="tel:18114294"'));
 console.log('KOREAN_IDENTITY_SOURCE_PASS',JSON.stringify(x));
 if(process.argv.includes('--compare-live')){
- for(const url of [ROOT,'https://kdaeri.co.kr/','https://k-daeri.com/','https://goldtaksong.kr/','https://golddaeri.kr/']){
+ for(const url of [ROOT,'https://kdaeri.co.kr/','https://k-daeri.com/','https://goldtaksong.kr/','https://golddaeri.kr/','https://gosudaeri.kr/','https://gosudaeri.com/','https://gosutaksong.kr/','https://gosutaksong.com/','https://major.15881146.com/','https://matkimcar.com/']){
   try{const response=await fetch(url,{signal:AbortSignal.timeout(20000),headers:{'User-Agent':'Mozilla/5.0 (compatible; public site metadata comparison)','Cache-Control':'no-cache'}});const html=await response.text();console.log('PUBLIC_SITE_IDENTITY',JSON.stringify({requested:url,status:response.status,finalUrl:response.url,...identity(html)}))}
   catch(e){console.log('PUBLIC_SITE_IDENTITY_UNAVAILABLE',JSON.stringify({requested:url,error:String(e.message)}))}
  }
@@ -57,7 +57,7 @@ if(process.argv.includes('--audit-regions')){
     assert.ok(![...robots,response.headers.get('x-robots-tag')||''].some(t=>/\b(?:noindex|none)\b/i.test(t)),'index restriction');
     for(const w of x.webSites){assert.equal(w.name,NAME,'WebSite name');assert.equal(w.url,ROOT,'WebSite URL')}
     if(p==='/'){
-     assert.deepEqual(x.webSites,[{name:NAME,url:ROOT}]);
+     assert.deepEqual(x.webSites,[{name:NAME,url:ROOT,alternateName:'스마트24'}]);
      assert.ok(html.includes('>전국대리운전 공식 홈페이지</a>'),'new homepage anchor not deployed');
      assert.ok(html.includes('title="전국대리운전 실제 운행사례 새 글"'),'new homepage RSS link label');
     }
