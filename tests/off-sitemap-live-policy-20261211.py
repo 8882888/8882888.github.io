@@ -26,7 +26,7 @@ class PolicyTest(unittest.TestCase):
             self.assertNotEqual(path, first)
             raise RuntimeError("synthetic fetch failure")
         report = diagnostic.inspect_off_sitemap_policy({first: "/sitemap-taksong.xml"}, failed_probe)
-        self.assertEqual(len(report["results"]), 10)
+        self.assertEqual(len(report["results"]), 13)
         self.assertEqual(report["results"][0]["observed_policy"], "NOW_SOURCE_OWNED")
         self.assertTrue(all(r["observed_policy"] == "UNKNOWN" for r in report["results"][1:]))
         self.assertTrue(all(r["naver_index"] is None for r in report["results"]))
@@ -74,9 +74,16 @@ class PolicyTest(unittest.TestCase):
     def test_extended_sample_source_identity(self):
         import json
         root = Path(__file__).resolve().parent.parent
-        self.assertEqual(len(diagnostic.OFF_SITEMAP_POLICY_SAMPLE), 10)
-        self.assertEqual(len(set(diagnostic.OFF_SITEMAP_POLICY_SAMPLE)), 10)
-        self.assertEqual(len(diagnostic.REGIONAL_GUIDANCE_SAMPLE), 6)
+        self.assertEqual(len(diagnostic.OFF_SITEMAP_POLICY_SAMPLE), 13)
+        self.assertEqual(len(set(diagnostic.OFF_SITEMAP_POLICY_SAMPLE)), 13)
+        self.assertEqual(len(diagnostic.REGIONAL_GUIDANCE_SAMPLE), 9)
+        self.assertEqual(len({r[0] for r in diagnostic.REGIONAL_GUIDANCE_SAMPLE}), 9)
+        for sample in [
+            ("/daeri/gyeonggi/gwangmyeong-si/soha-dong/", "twenty-first-daeri", 2823),
+            ("/daeri/gyeonggi/yongin-si/cheoin-gu/namsa-eup/", "eighteenth-daeri", 2228),
+            ("/daeri/gangwon/yeongwol-gun/nam-myeon/", "twentieth-daeri", 2666),
+        ]:
+            self.assertIn(sample, diagnostic.REGIONAL_GUIDANCE_SAMPLE)
         for route, stem, record_id in diagnostic.REGIONAL_GUIDANCE_SAMPLE:
             self.assertIn(route, diagnostic.OFF_SITEMAP_POLICY_SAMPLE)
             source = json.loads((root / "data" / ("naver-regional-focus-" + stem + "-100.json")).read_text(encoding="utf-8"))
