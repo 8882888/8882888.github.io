@@ -43,6 +43,7 @@ test('live sitemap output preserves all registered canonical URLs exactly once u
  }
  assert.ok(ready,'server did not become ready: '+lastError);
  const restored=[
+  "/taksong/gangwon/yangyang-gun/seo-myeon/osaek-ri/",
   "/taksong/busan/busanjin-gu/bujeon-dong/",
   "/taksong/busan/suyeong-gu/gwangan-dong/",
   "/daeri/busan/haeundae-gu/u-dong/",
@@ -59,6 +60,7 @@ test('live sitemap output preserves all registered canonical URLs exactly once u
    const response=await fetch(base+route,{redirect:'manual',signal:AbortSignal.timeout(30000)});
    const html=await response.text();
    assert.equal(response.status,200);
+   if(route==='/taksong/gangwon/yangyang-gun/seo-myeon/osaek-ri/')assert.ok(html.includes('id="osaek-hiking-pickup"')&&html.includes('백담사 입구까지 8만원'));
    const head=html.split(/<\/head>/i)[0];
    const tags=head.match(/<meta\b[^>]*>/gi)||[];
    const directives=tags.filter(tag=>/\bname=["'](?:robots|yeti|naverbot|googlebot|bingbot)["']/i.test(tag));
