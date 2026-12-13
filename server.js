@@ -2530,7 +2530,7 @@ async function servicePage(r,kind){
  const paintOptimized=imageWithMetadata.replace('</main>',()=>reviewedPickupHtml+'</main>').replace('</head>',mobilePaintStyle+'</head>');
  // Avoid adding templated village-level pages without specific confirmed trips to the search index.
  // These URLs remain navigable; verified local trips and all priority hubs stay indexable.
- const pickupGuide=Boolean(reviewedPickupHtml)&&paintOptimized.includes(reviewedPickupHtml);
+ const pickupGuide=r.full_name==='강원특별자치도 양양군 서면 오색리'&&Boolean(reviewedPickupHtml)&&paintOptimized.includes(reviewedPickupHtml);
  const sparseVillage=r.level==='리'&&!priorityMeta&&!historicalMatches.length&&!matches.length;
  const crawlerReady=sparseVillage&&!pickupGuide?paintOptimized.replace('<meta name="robots" content="index,follow,max-image-preview:large">','<meta name="robots" content="noindex,follow">'):paintOptimized;
  return jejuSearchPage?crawlerReady.replaceAll('1811-4294','1877-5245').replaceAll('18114294','18775245'):crawlerReady;
