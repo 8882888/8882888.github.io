@@ -42,6 +42,35 @@ test('live sitemap output preserves all registered canonical URLs exactly once u
   try{await get(base+'/health');ready=true;break}catch(error){lastError=error;await new Promise(resolve=>setTimeout(resolve,250))}
  }
  assert.ok(ready,'server did not become ready: '+lastError);
+ const restored=[
+  "/taksong/gangwon/yangyang-gun/seo-myeon/osaek-ri/",
+  "/taksong/busan/busanjin-gu/bujeon-dong/",
+  "/taksong/busan/suyeong-gu/gwangan-dong/",
+  "/daeri/busan/haeundae-gu/u-dong/",
+  "/daeri/busan/busanjin-gu/bujeon-dong/",
+  "/daeri/busan/suyeong-gu/gwangan-dong/",
+  "/daeri/ulsan/ulju-gun/eonyang-eup/"
+];
+ for(const route of restored)assert.equal(owners[route],'/sitemap-locality-evidence.xml',route);
+ const inspect=process.env.CHECK_ALL_REGIONAL_OWNERS==='1'
+  ?Object.keys(owners).filter(route=>/^\/(?:daeri|taksong)\/.+\/$/.test(route)):restored;
+ const failures=[];
+ for(const route of inspect){
+  try{
+   const response=await fetch(base+route,{redirect:'manual',signal:AbortSignal.timeout(30000)});
+   const html=await response.text();
+   assert.equal(response.status,200);
+   if(route==='/taksong/gangwon/yangyang-gun/seo-myeon/osaek-ri/')assert.ok(html.includes('id="osaek-hiking-pickup"')&&html.includes('백담사 입구까지 8만원'));
+   const head=html.split(/<\/head>/i)[0];
+   const tags=head.match(/<meta\b[^>]*>/gi)||[];
+   const directives=tags.filter(tag=>/\bname=["'](?:robots|yeti|naverbot|googlebot|bingbot)["']/i.test(tag));
+   assert.doesNotMatch([response.headers.get('x-robots-tag'),...directives].join(' '),/\b(?:noindex|none)\b/i);
+   const links=(head.match(/<link\b[^>]*>/gi)||[]).filter(tag=>/rel=["']canonical["']/i.test(tag));
+   assert.equal(links.length,1);
+   assert.equal(decodeURI(new URL(links[0].match(/href=["']([^"']+)/i)[1]).pathname),route);
+  }catch(error){failures.push([route,error.message.slice(0,180)])}
+ }
+ assert.deepEqual(failures,[]);
  async function verifyRevalidation(feedPath){
   const url=base+feedPath;
   const headers={'X-Smart24-Monitor':'github-health-probe','User-Agent':'Smart24-Sitemap-Regression/1.0'};

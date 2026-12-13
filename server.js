@@ -1345,6 +1345,15 @@ function regionalIntentNav(r,current){
 }
 function regionalQuoteForm(r,kind){return '<form action="/fare/" method="get"><input type="hidden" name="service" value="'+kind+'"><input type="hidden" name="auto" value="1"><label for="guide-from">출발지 주소</label><input id="guide-from" name="from" maxlength="150" required value="'+esc(r.full_name)+'" style="display:block;width:100%;padding:12px;font:inherit"><label for="guide-to">도착지 주소</label><input id="guide-to" name="to" maxlength="150" required placeholder="차량이 도착할 주소 또는 건물명" style="display:block;width:100%;padding:12px;font:inherit"><button type="submit" class="cta" style="border:0;font:inherit;cursor:pointer;margin-top:12px">도로거리·예상요금 조회</button></form>'}
 const regionalEvidenceCache=new Map();
+// Reviewed pickup guide, independent of archived trips. A missing guide keeps the default village policy.
+function reviewedVillagePickup(r,kind){
+ if(kind!=='taksong'||r.full_name!=='강원특별자치도 양양군 서면 오색리'||!focus50ByKey.get(kind+'|'+r.full_name)?.bookingBody)return '';
+ return '<section id="osaek-hiking-pickup"><h2>오색에 차를 두고 소공원이나 백담사 쪽으로 하산할 때</h2>'+
+  '<p>오색공영주차장에 주차했다면 입구 표지와 주차 구역을 사진으로 남겨 주세요. 그린야드 인근 숙소에 세운 차량은 숙소 이름과 외부 기사 출차 가능 여부를 먼저 확인해 주세요.</p>'+
+  '<p>산행 차량 이동 안내 요금은 오색에서 소공원까지 7만원, 백담사 입구까지 8만원입니다. 출발 전 열쇠 전달 방법과 주차료 정산을 협의하고 하산 예정 시각을 알려 주세요. 산행 일정이 바뀌면 차량 이동 전에 도착 주차장을 다시 확인해 주세요.</p>'+
+  '<p>차량 인수 시 외관 8컷과 계기판을 촬영하고 기존 손상을 확인합니다. 도착 후에도 외관과 계기판을 확인하고 주차 위치와 열쇠 인계 방법을 안내합니다.</p>'+
+  '<a href="/설악산탁송/">한계령·오색 등 설악산 종주 구간별 안내</a></section>';
+}
 function regionalServiceEvidence(region,kind){
  const key=kind+'|'+region.full_name;
  if(!regionalEvidenceCache.has(key)){
@@ -2506,11 +2515,12 @@ async function servicePage(r,kind){
  // Let mobile browsers defer painting long below-the-fold guide sections while
  // keeping the canonical HTML and links available to crawlers and non-JS users.
  const mobilePaintStyle='<style id="regional-mobile-paint-budget-20261107">@supports (content-visibility: auto){main>section:nth-of-type(n+4){content-visibility:auto;contain-intrinsic-size:auto 360px}}@media(max-width:600px){.regional-responsive-card img{max-width:100%;height:auto}.nationwide-subareas-20261107{overflow-wrap:anywhere}}</style>';
- const paintOptimized=imageWithMetadata.replace('</head>',mobilePaintStyle+'</head>');
+ const paintOptimized=imageWithMetadata.replace('</main>',()=>reviewedVillagePickup(r,kind)+'</main>').replace('</head>',mobilePaintStyle+'</head>');
  // Avoid adding templated village-level pages without specific confirmed trips to the search index.
  // These URLs remain navigable; verified local trips and all priority hubs stay indexable.
+ const pickupGuide=paintOptimized.includes('id="osaek-hiking-pickup"');
  const sparseVillage=r.level==='리'&&!priorityMeta&&!historicalMatches.length&&!matches.length;
- const crawlerReady=sparseVillage?paintOptimized.replace('<meta name="robots" content="index,follow,max-image-preview:large">','<meta name="robots" content="noindex,follow">'):paintOptimized;
+ const crawlerReady=sparseVillage&&!pickupGuide?paintOptimized.replace('<meta name="robots" content="index,follow,max-image-preview:large">','<meta name="robots" content="noindex,follow">'):paintOptimized;
  return jejuSearchPage?crawlerReady.replaceAll('1811-4294','1877-5245').replaceAll('18114294','18775245'):crawlerReady;
 }
 function remoteRegionGuidance(r){
@@ -3546,7 +3556,7 @@ function respond(res,status,body,type='text/html; charset=utf-8'){
    // Match the region servicePage indexable focus-page gate. Otherwise the XML
    // response filter silently discards genuine curated /daeri/ and /taksong/
    // pages (even though those HTML pages deliberately return index,follow).
-   if(r&&r.level==='리'&&!priorityByKey.has(service[1]+'|'+r.full_name)&&!focus50ByKey.has(service[1]+'|'+r.full_name)){
+   if(r&&r.level==='리'&&!reviewedVillagePickup(r,service[1])&&!priorityByKey.has(service[1]+'|'+r.full_name)&&!focus50ByKey.has(service[1]+'|'+r.full_name)){
     const kind=service[1];
     const confirmed=publicRides.some(x=>x.service===kind&&tripMatchesRegion(x,r));
     if(!confirmed&&!regionalServiceEvidence(r,kind).length)return '';
