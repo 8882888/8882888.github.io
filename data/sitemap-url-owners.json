@@ -1,4 +1,10 @@
 {
+  "/daeri/busan/busanjin-gu/bujeon-dong/": "/sitemap-locality-evidence.xml",
+  "/daeri/busan/haeundae-gu/u-dong/": "/sitemap-locality-evidence.xml",
+  "/daeri/busan/suyeong-gu/gwangan-dong/": "/sitemap-locality-evidence.xml",
+  "/daeri/ulsan/ulju-gun/eonyang-eup/": "/sitemap-locality-evidence.xml",
+  "/taksong/busan/busanjin-gu/bujeon-dong/": "/sitemap-locality-evidence.xml",
+  "/taksong/busan/suyeong-gu/gwangan-dong/": "/sitemap-locality-evidence.xml",
   "/": "/sitemap-priority.xml",
   "/activities/": "/sitemap-regional-guides.xml",
   "/activities/beach/": "/sitemap-regional-guides.xml",
