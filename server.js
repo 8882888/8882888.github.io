@@ -2484,7 +2484,7 @@ async function servicePage(r,kind){
  // Show useful local service information and a phone CTA before a generic promotional card.
  // Keep the regional card close to the first guide and let it fit mobile widths.
  const dualFare=regionalDualFarePanel(r,kind,publicEvidence);
- const regionalScenery=regionalScenicPhotos.render(r);
+ const regionalScenery=regionalScenicPhotos.render(r)+require('./lib/regional-vehicle-photos.cjs').render(r,kind,esc);
  const cardWithNewPanels=visibleCard?visibleCard.replace('loading="eager" fetchpriority="high"',(priorityMeta||r.level==='시도')?'loading="eager" fetchpriority="high"':'loading="lazy" decoding="async"')+dualFare+regionalScenery:dualFare+regionalScenery;
  // Keep the verified Busan review-first section within the permitted leading content.
  const reviewAnchor=rendered.indexOf('id="busan-taksong-real-review-first-20261104"');
