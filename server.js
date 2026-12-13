@@ -2519,8 +2519,8 @@ async function servicePage(r,kind){
  // Avoid adding templated village-level pages without specific confirmed trips to the search index.
  // These URLs remain navigable; verified local trips and all priority hubs stay indexable.
  const pickupGuide=paintOptimized.includes('id="osaek-hiking-pickup"');
- const sparseVillage=r.level==='리'&&!pickupGuide&&!priorityMeta&&!historicalMatches.length&&!matches.length;
- const crawlerReady=sparseVillage?paintOptimized.replace('<meta name="robots" content="index,follow,max-image-preview:large">','<meta name="robots" content="noindex,follow">'):paintOptimized;
+ const sparseVillage=r.level==='리'&&!priorityMeta&&!historicalMatches.length&&!matches.length;
+ const crawlerReady=sparseVillage&&!pickupGuide?paintOptimized.replace('<meta name="robots" content="index,follow,max-image-preview:large">','<meta name="robots" content="noindex,follow">'):paintOptimized;
  return jejuSearchPage?crawlerReady.replaceAll('1811-4294','1877-5245').replaceAll('18114294','18775245'):crawlerReady;
 }
 function remoteRegionGuidance(r){
