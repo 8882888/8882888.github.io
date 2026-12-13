@@ -1347,6 +1347,17 @@ function regionalQuoteForm(r,kind){return '<form action="/fare/" method="get"><i
 const regionalEvidenceCache=new Map();
 // Reviewed pickup guide, independent of archived trips. A missing guide keeps the default village policy.
 function reviewedVillagePickup(r,kind){
+ const key=kind+'|'+r.full_name;
+ if(!focus50ByKey.get(key)?.bookingBody)return '';
+ if(key==='daeri|강원특별자치도 양양군 서면 오색리'){
+  return '<section id="osaek-return-driver"><h2>오색에서 운전대를 맡길 때와 차만 옮길 때</h2><p>한계령에서 출발해 오색으로 내려온 경우에는 차가 한계령에 남아 있을 수 있습니다. 오색에서 곧바로 동승하려면 출발 전에 차량을 어디로 옮겨 둘지 먼저 정해 주세요. 차와 일행이 모두 오색에 있다면 귀가할 목적지만 정해 대리운전을 문의하시면 됩니다.</p><a href="/taksong/gangwon/yangyang-gun/seo-myeon/osaek-ri/">오색에 주차하고 다른 곳으로 하산할 때 차량 이동 안내</a></section>';
+ }
+ if(key==='daeri|경기도 가평군 조종면 현리'){
+  return '<section id="hyeon-ri-driver"><h2>현리에서 라운딩을 마친 뒤 포천이나 서울로 귀가할 때</h2><p>운악산 인근 골프장에서 현리 식당으로 옮겨 식사한다면 골프장이 아닌 식당 주차장 주소로 예약해 주세요. 차량을 골프장에 두고 왔다면 키를 가진 분이 차로 돌아가는 시간에 맞춰 만납니다.</p><p>포천 일동·이동 방면과 서울 방면으로 일행이 나뉜다면 각 차량의 마지막 하차지를 먼저 알려 주세요. 외부에서 기사가 이동해야 할 수 있어 식사가 끝나기 전에 예상 출발 시각을 잡는 편이 좋습니다.</p><a href="/service/golf/">골프장 편도와 왕복 일일기사 안내</a></section>';
+ }
+ if(key==='taksong|경기도 가평군 조종면 현리'){
+  return '<section id="hyeon-ri-transfer"><h2>가평 현리에 남겨 둔 차량을 다음 날 회수할 때</h2><p>운악산 산행이나 골프 모임 후 일행 차로 먼저 귀가했다면 조종면 현리의 실제 보관 장소를 확인해 주세요. 주차장이 산행 입구인지 현리 숙소인지에 따라 기사가 찾아갈 주소가 달라집니다.</p><p>숙소에서 키를 맡아 주기로 했다면 다음 날 프런트 운영 시간과 본인 확인 방법을 정합니다. 인수할 때 외관 8컷과 계기판을 촬영하고 도착 후 주행거리와 연료량을 다시 확인해 수령인에게 전달합니다.</p><a href="/daeri/gyeonggi/gapyeong-gun/jojong-myeon/hyeon-ri/">현리에서 직접 동승해 귀가하는 경우</a></section>';
+ }
  if(kind!=='taksong'||r.full_name!=='강원특별자치도 양양군 서면 오색리'||!focus50ByKey.get(kind+'|'+r.full_name)?.bookingBody)return '';
  return '<section id="osaek-hiking-pickup"><h2>오색에 차를 두고 소공원이나 백담사 쪽으로 하산할 때</h2>'+
   '<p>오색공영주차장에 주차했다면 입구 표지와 주차 구역을 사진으로 남겨 주세요. 그린야드 인근 숙소에 세운 차량은 숙소 이름과 외부 기사 출차 가능 여부를 먼저 확인해 주세요.</p>'+
@@ -2515,10 +2526,11 @@ async function servicePage(r,kind){
  // Let mobile browsers defer painting long below-the-fold guide sections while
  // keeping the canonical HTML and links available to crawlers and non-JS users.
  const mobilePaintStyle='<style id="regional-mobile-paint-budget-20261107">@supports (content-visibility: auto){main>section:nth-of-type(n+4){content-visibility:auto;contain-intrinsic-size:auto 360px}}@media(max-width:600px){.regional-responsive-card img{max-width:100%;height:auto}.nationwide-subareas-20261107{overflow-wrap:anywhere}}</style>';
- const paintOptimized=imageWithMetadata.replace('</main>',()=>reviewedVillagePickup(r,kind)+'</main>').replace('</head>',mobilePaintStyle+'</head>');
+ const reviewedPickupHtml=reviewedVillagePickup(r,kind);
+ const paintOptimized=imageWithMetadata.replace('</main>',()=>reviewedPickupHtml+'</main>').replace('</head>',mobilePaintStyle+'</head>');
  // Avoid adding templated village-level pages without specific confirmed trips to the search index.
  // These URLs remain navigable; verified local trips and all priority hubs stay indexable.
- const pickupGuide=paintOptimized.includes('id="osaek-hiking-pickup"');
+ const pickupGuide=Boolean(reviewedPickupHtml)&&paintOptimized.includes(reviewedPickupHtml);
  const sparseVillage=r.level==='리'&&!priorityMeta&&!historicalMatches.length&&!matches.length;
  const crawlerReady=sparseVillage&&!pickupGuide?paintOptimized.replace('<meta name="robots" content="index,follow,max-image-preview:large">','<meta name="robots" content="noindex,follow">'):paintOptimized;
  return jejuSearchPage?crawlerReady.replaceAll('1811-4294','1877-5245').replaceAll('18114294','18775245'):crawlerReady;
