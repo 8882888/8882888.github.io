@@ -1390,7 +1390,9 @@ function regionalAreaIdentity(r,kind){
  const links=parents.map(a=>'<a href="'+esc(servicePath(a,kind))+'">'+esc(seoRegionLabel(a)+serviceLabel)+'</a>').join(' · ');
  const localLabel=seoRegionLabel(r),formalLabel=localLabel===r.name?localLabel:r.full_name;
  const localSearchLabel=esc(formalLabel+serviceLabel);
- const localServiceGuide=kind==='taksong'?'<p>'+localSearchLabel+' 예약은 차량 인수 위치·목적지·차종을 확인한 뒤 상담합니다.</p>':'<p>'+localSearchLabel+'(지역 대리) 예약은 출발 위치·목적지·희망 시각으로 상담합니다. '+esc(localLabel+'대리')+'와 '+esc(localLabel+'대리운전')+'은 같은 서비스 안내입니다.</p>';
+ const serviceAliases=[...new Set([formalLabel,localLabel].flatMap(place=>kind==='taksong'?[place+'자동차탁송',place+'탁송']:[place+'대리운전',place+'대리']))].filter(term=>term!==formalLabel+serviceLabel);
+ const aliasGuide=serviceAliases.length?'<p>같은 지역 서비스 안내: '+serviceAliases.map(esc).join(' · ')+'. 이용 목적과 출발·도착 조건에 따라 상담합니다.</p>':'';
+ const localServiceGuide=(kind==='taksong'?'<p>'+localSearchLabel+' 예약은 차량 인수 위치·목적지·차종을 확인한 뒤 상담합니다.</p>':'<p>'+localSearchLabel+' 예약은 출발 위치·목적지·희망 시각으로 상담합니다.</p>')+aliasGuide;
  const otherKind=kind==='taksong'?'daeri':'taksong';
  const companion=sitemapOwnerByPath[servicePath(r,otherKind)]?'<p>다른 이용 목적: <a href="'+esc(servicePath(r,otherKind))+'">'+esc(localLabel+(otherKind==='daeri'?'대리운전':'탁송'))+'</a></p>':'';
  const nationalGuide=kind==='daeri'&&r.level==='시도'?'<p><a href="/daeri/">전국대리운전 지역별 요금조회·심야 예약</a>에서 다른 시·도 출발 안내와 전국 장거리 이용 방법도 확인할 수 있습니다.</p>':'';
