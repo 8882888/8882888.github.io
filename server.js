@@ -1365,6 +1365,18 @@ function reviewedVillagePickup(r,kind){
   '<p>차량 인수 시 외관 8컷과 계기판을 촬영하고 기존 손상을 확인합니다. 도착 후에도 외관과 계기판을 확인하고 주차 위치와 열쇠 인계 방법을 안내합니다.</p>'+
   '<a href="/설악산탁송/">한계령·오색 등 설악산 종주 구간별 안내</a></section>';
 }
+// A reviewed, service-specific booking guide is independent of completed ride evidence.
+// Only an existing sitemap-owned, explicitly reviewed editorial row (or a manually
+// authored pickup guide) can qualify. Never promote generic or suppressed duplicates.
+function hasReviewedVillageServiceGuide(r,kind){
+ if(!r||r.level!=='리'||!['daeri','taksong'].includes(kind))return false;
+ if(reviewedVillagePickup(r,kind))return true;
+ const key=kind+'|'+r.full_name,row=focus50ByKey.get(key);
+ if(!row||row.localEvidenceReviewed!==true||!sitemapOwnerByPath[servicePath(r,kind)]
+   ||localityEvidenceGuide.suppressed.has(key)||localityEvidenceGuide.duplicates.has(key))return false;
+ const body=row.bookingBody||row;
+ return ['topic','pickup','handover'].every(field=>typeof body[field]==='string'&&body[field].trim().length>0);
+}
 function regionalServiceEvidence(region,kind){
  const key=kind+'|'+region.full_name;
  if(!regionalEvidenceCache.has(key)){
@@ -2182,7 +2194,7 @@ async function servicePage(r,kind){
  // Avoid constructing the repeated, very long provider/keyword editorial for
  // source-empty village pages. Keep the canonical village address, navigation
  // and customer quote/call accessible, but do not index a templated no-evidence page.
- if(r.level==='리'&&!priorityByKey.has(kind+'|'+r.full_name)&&!focus50ByKey.has(kind+'|'+r.full_name)){
+ if(r.level==='리'&&!hasReviewedVillageServiceGuide(r,kind)&&!priorityByKey.has(kind+'|'+r.full_name)&&!focus50ByKey.has(kind+'|'+r.full_name)){
   const actualPublic=publicRides.some(x=>x.service===kind&&tripMatchesRegion(x,r));
   const actualHistory=regionalServiceEvidence(r,kind).length>0;
   if(!actualPublic&&!actualHistory){
@@ -2530,7 +2542,7 @@ async function servicePage(r,kind){
  const paintOptimized=imageWithMetadata.replace('</main>',()=>reviewedPickupHtml+'</main>').replace('</head>',mobilePaintStyle+'</head>');
  // Avoid adding templated village-level pages without specific confirmed trips to the search index.
  // These URLs remain navigable; verified local trips and all priority hubs stay indexable.
- const pickupGuide=r.full_name==='강원특별자치도 양양군 서면 오색리'&&Boolean(reviewedPickupHtml)&&paintOptimized.includes(reviewedPickupHtml);
+ const pickupGuide=hasReviewedVillageServiceGuide(r,kind);
  const sparseVillage=r.level==='리'&&!priorityMeta&&!historicalMatches.length&&!matches.length;
  const crawlerReady=sparseVillage&&!pickupGuide?paintOptimized.replace('<meta name="robots" content="index,follow,max-image-preview:large">','<meta name="robots" content="noindex,follow">'):paintOptimized;
  return jejuSearchPage?crawlerReady.replaceAll('1811-4294','1877-5245').replaceAll('18114294','18775245'):crawlerReady;
@@ -2833,7 +2845,7 @@ let villageServiceKeys;
 function localitySitemapUrls(key){
  const level=localitySitemapLevels[key];
  return new Set(regions.filter(region=>region.level===level).flatMap(region=>
-  ['daeri','taksong'].filter(kind=>level!=='리'||eligibleVillageServiceKeys().has(kind+'|'+region.full_name))
+  ['daeri','taksong'].filter(kind=>level!=='리'||hasReviewedVillageServiceGuide(region,kind)||eligibleVillageServiceKeys().has(kind+'|'+region.full_name))
    .map(kind=>servicePath(region,kind))));
 }
 function eligibleVillageServiceKeys(){
@@ -3568,7 +3580,7 @@ function respond(res,status,body,type='text/html; charset=utf-8'){
    // Match the region servicePage indexable focus-page gate. Otherwise the XML
    // response filter silently discards genuine curated /daeri/ and /taksong/
    // pages (even though those HTML pages deliberately return index,follow).
-   if(r&&r.level==='리'&&!reviewedVillagePickup(r,service[1])&&!priorityByKey.has(service[1]+'|'+r.full_name)&&!focus50ByKey.has(service[1]+'|'+r.full_name)){
+   if(r&&r.level==='리'&&!hasReviewedVillageServiceGuide(r,service[1])&&!priorityByKey.has(service[1]+'|'+r.full_name)&&!focus50ByKey.has(service[1]+'|'+r.full_name)){
     const kind=service[1];
     const confirmed=publicRides.some(x=>x.service===kind&&tripMatchesRegion(x,r));
     if(!confirmed&&!regionalServiceEvidence(r,kind).length)return '';
@@ -5074,7 +5086,7 @@ if(pathname==='/sitemap-daeri.xml'||pathname==='/sitemap-taksong.xml'){const ser
  // only villages with a real public completion or preserved ride-history
  // evidence; editing a 2,900-keyword guide alone is not ride evidence.
  const sitemapRegionIndexable=r=>{
-  if(r.level!=='리'||priorityByKey.has(service+'|'+r.full_name))return true;
+  if(r.level!=='리'||priorityByKey.has(service+'|'+r.full_name)||hasReviewedVillageServiceGuide(r,service))return true;
   if(regionalServiceEvidence(r,service).length)return true;
   return publicRides.some(ride=>ride.service===service&&tripMatchesRegion(ride,r));
  };

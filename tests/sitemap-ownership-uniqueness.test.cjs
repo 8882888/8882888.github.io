@@ -44,6 +44,9 @@ test('live sitemap output preserves all registered canonical URLs exactly once u
  assert.ok(ready,'server did not become ready: '+lastError);
  const restored=[
   "/taksong/gangwon/yangyang-gun/seo-myeon/osaek-ri/",
+  "/daeri/gangwon/yangyang-gun/seo-myeon/osaek-ri/",
+  "/daeri/gyeonggi/gapyeong-gun/jojong-myeon/hyeon-ri/",
+  "/taksong/gyeonggi/gapyeong-gun/jojong-myeon/hyeon-ri/",
   "/taksong/busan/busanjin-gu/bujeon-dong/",
   "/taksong/busan/suyeong-gu/gwangan-dong/",
   "/daeri/busan/haeundae-gu/u-dong/",
@@ -71,6 +74,26 @@ test('live sitemap output preserves all registered canonical URLs exactly once u
   }catch(error){failures.push([route,error.message.slice(0,180)])}
  }
  assert.deepEqual(failures,[]);
+ // Independently reviewed booking pages must remain indexable with either
+ // a regular browser or a simulated Yeti UA; this is not proof of Naver indexing.
+ const reviewedVillageMarkers={
+  '/daeri/gangwon/yangyang-gun/seo-myeon/osaek-ri/':'osaek-return-driver',
+  '/taksong/gangwon/yangyang-gun/seo-myeon/osaek-ri/':'osaek-hiking-pickup',
+  '/daeri/gyeonggi/gapyeong-gun/jojong-myeon/hyeon-ri/':'hyeon-ri-driver',
+  '/taksong/gyeonggi/gapyeong-gun/jojong-myeon/hyeon-ri/':'hyeon-ri-transfer'
+ };
+ for(const [route,marker] of Object.entries(reviewedVillageMarkers)){
+  for(const ua of ['Mozilla/5.0','Mozilla/5.0 (compatible; Yeti/1.1; +http://naver.me/spd)']){
+   const response=await fetch(base+route,{headers:{'User-Agent':ua},redirect:'manual',signal:AbortSignal.timeout(30000)});
+   assert.equal(response.status,200,route+' '+ua);
+   const html=await response.text(),head=html.split(/<\/head>/i)[0];
+   assert.ok(html.includes('id="'+marker+'"'),route+' reviewed content must be visible');
+   const robots=(head.match(/<meta\b[^>]*>/gi)||[]).filter(tag=>/\bname=["'](?:robots|yeti|naverbot|googlebot|bingbot)["']/i.test(tag));
+   assert.doesNotMatch([response.headers.get('x-robots-tag'),...robots].join(' '),/\b(?:noindex|none)\b/i,route+' '+ua);
+  }
+ }
+ const diagnostic=await fetch(base+'/health/locality-sitemaps.json',{signal:AbortSignal.timeout(30000)});
+ assert.match(diagnostic.headers.get('x-robots-tag')||'',/\bnoindex\b/i,'keep diagnostics excluded');
  async function verifyRevalidation(feedPath){
   const url=base+feedPath;
   const headers={'X-Smart24-Monitor':'github-health-probe','User-Agent':'Smart24-Sitemap-Regression/1.0'};

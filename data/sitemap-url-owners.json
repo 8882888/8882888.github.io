@@ -6157,5 +6157,7 @@
   "/taksongdaeri/": "/sitemap.xml",
   "/travel/food-map/": "/sitemap-priority.xml",
   "/설악산탁송/": "/sitemap-priority.xml",
-  "/지리산탁송/": "/sitemap-priority.xml"
+  "/지리산탁송/": "/sitemap-priority.xml",
+  "/daeri/gyeonggi/gapyeong-gun/jojong-myeon/hyeon-ri/": "/sitemap-locality-evidence.xml",
+  "/taksong/gyeonggi/gapyeong-gun/jojong-myeon/hyeon-ri/": "/sitemap-locality-evidence.xml"
 }
