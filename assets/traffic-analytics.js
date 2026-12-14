@@ -36,11 +36,18 @@
   const modeNote=el('traffic-mode-note');
   // Explicit ?internal=1 is useful when opening a preview link from a new device:
   // it excludes the very first access from statistics before any network requests.
-  try{if(new URL(location.href).searchParams.get('internal')==='1')writeLocal(exclusionKey,'1')}catch(_){}
+  // Keep the current preview excluded even when browser storage is disabled.
+  let explicitExclusion=null;
+  function setExclusion(value){
+    explicitExclusion=value;
+    writeLocal(exclusionKey,value?'1':'0');
+    writeSession(exclusionKey,value?'1':'0');
+  }
+  try{if(new URL(location.href).searchParams.get('internal')==='1')setExclusion(true)}catch(_){}
   // Search crawlers and automated browsers may execute JS; they are not customer visits.
   // Keep read-only dashboard requests available, but never count bot funnel or call events.
   const isAutomated=()=>/bot|crawler|spider|headless|yeti|google-inspectiontool|lighthouse|pagespeed/i.test(navigator.userAgent||'')||navigator.webdriver===true;
-  const isExcluded=()=>readLocal(exclusionKey)==='1'||isAutomated();
+  const isExcluded=()=>isAutomated()||(explicitExclusion!==null?explicitExclusion:(readLocal(exclusionKey)??readSession(exclusionKey))==='1');
   function reflectExclusion(){
     if(checkExclusion)checkExclusion.checked=isExcluded();
     if(modeNote)modeNote.textContent=isExcluded()?
@@ -48,7 +55,7 @@
       '점검 접속 포함: 본인 방문도 기록될 수 있습니다. 제외를 켜면 이후 접속부터 적용되며 과거 기록은 차감하지 않습니다.';
   }
   if(checkExclusion)checkExclusion.addEventListener('change',function(){
-    writeLocal(exclusionKey,checkExclusion.checked?'1':'0');reflectExclusion();
+    setExclusion(checkExclusion.checked);reflectExclusion();
   });
   reflectExclusion();
   const format=n=>(n===null||n===undefined||n===''||!Number.isFinite(Number(n)))?'—':Number(n).toLocaleString('ko-KR')+'회';
@@ -299,8 +306,8 @@
   document.addEventListener('click',function(event){
     const link=event.target.closest&&event.target.closest('a[href^="tel:"]');
     if(!link||link.getAttribute('href').replace(/\D/g,'')!=='18114294')return;
-    // Exclude owner/test calls on this browser without interrupting tel: navigation.
-    if(isExcluded())return;
+    // Exclude owner/test calls and synthetic DOM clicks without blocking tel: navigation.
+    if(isExcluded()||event.isTrusted===false)return;
     funnelStage('phone_tap');
     // Do not cancel tel: navigation; analytics must never block calling.
     // The source page is a categorical page label, not a route/address or a
