@@ -212,6 +212,7 @@ jobs:
           node --test tests/owner-december-sitemap-20261210.test.mjs
           node --test tests/owner-december-sitemap-20261209.test.mjs
           node --test tests/december-long-distance-evidence-20261215.test.cjs
+          node --test tests/regional-card-evidence-context-20261215.test.mjs
           node --test tests/service-center-direct-quote-20261215.test.cjs
           node --test tests/nationwide-service-area-20261129.test.mjs
           node scripts/verify-cloudtype-regional-release.js --self-test
