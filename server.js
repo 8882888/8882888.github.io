@@ -2499,7 +2499,9 @@ async function servicePage(r,kind){
  const pageUrl='https://'+host+servicePath(r,kind);
  const imageId=imageUrl+'#image';
  const imageData=JSON.stringify({'@context':'https://schema.org','@graph':[{'@type':'WebPage','@id':pageUrl,url:pageUrl,name:searchTitle,description:searchDesc,inLanguage:'ko-KR',breadcrumb:{'@id':pageUrl+'#breadcrumb'},about:{...regionalService,name:displayBrand+' 이용 안내'},...(imageUrl?{primaryImageOfPage:{'@id':imageId}}:{})},...(imageUrl?[{'@type':'ImageObject','@id':imageId,contentUrl:imageUrl,url:imageUrl,name:displayBrand+gangwonCardContext+' 지역별 대표 이미지',caption:displayBrand+gangwonCardContext+' 대표전화 '+PHONE,width:1200,height:800,encodingFormat:'image/png'}]:[]),{'@type':'BreadcrumbList','@id':pageUrl+'#breadcrumb',itemListElement:crumbItems}]}).replace(/</g,'\\u003c');
- const caption='<figcaption style="text-align:center">'+esc(displayBrand)+' · 출발지·도착지 확인 후 '+(kind==='taksong'?'자동차탁송':'대리운전')+' 상담 · <a href="tel:18114294">'+PHONE+'</a>'+dispatchNotice(kind)+'</figcaption>';
+ const cardEvidencePilotPaths=new Set(["/daeri/gyeonggi/uijeongbu-si/geumo-dong/","/daeri/gyeongbuk/gyeongsan-si/okgok-dong/","/daeri/gyeonggi/yeoju-si/jeombong-dong/","/taksong/jeonnam/muan-gun/ilro-eup/","/taksong/gyeonggi/gimpo-si/haseong-myeon/","/taksong/gyeonggi/yangju-si/jangheung-myeon/","/taksong/gyeonggi/uijeongbu-si/yonghyeon-dong/","/taksong/gyeongnam/gimhae-si/hwamok-dong/","/taksong/gangwon/jeongseon-gun/nam-myeon/","/taksong/jeonnam/haenam-gun/hwawon-myeon/","/taksong/chungnam/dangjin-si/sucheong-dong/","/taksong/gyeongnam/changnyeong-gun/changnyeong-eup/","/daeri/gyeonggi/bucheon-si/sosa-gu/simgokbon-dong/","/daeri/gyeonggi/paju-si/adong-dong/","/daeri/gyeongbuk/gumi-si/hwangsang-dong/","/daeri/gyeonggi/goyang-si/ilsanseo-gu/deoki-dong/"]);
+ const cardEvidenceContext=cardEvidencePilotPaths.has(servicePath(r,kind))?ownerReview.cardContext(r,kind):'';
+ const caption='<figcaption style="text-align:center">'+esc(displayBrand)+' · 출발지·도착지 확인 후 '+(kind==='taksong'?'자동차탁송':'대리운전')+' 상담 · <a href="tel:18114294">'+PHONE+'</a>'+dispatchNotice(kind)+cardEvidenceContext+'</figcaption>';
  const visibleCard=card?card.replace('</figure>',caption+'</figure>'):'';
  const jejuLead=jejuSearchPage?jejuTaksongBlogEditorial():'';
  const gangwonArchiveLead=kind==='taksong'&&r.name==='강원특별자치도'?'<section id="gangwon-source-archive" aria-labelledby="gangwon-source-archive-heading"><h2 id="gangwon-source-archive-heading">강원도탁송 영동·영서 실제 블로그 글과 차량 인수 안내</h2><p>영동의 속초·양양·주문진·강릉·동해·삼척, 영서의 춘천·원주·홍천·횡성·평창·정선은 차량 인수 위치와 기사 복귀 여건이 서로 다릅니다. 별도 지역 홍보글을 반복하기보다 실제 공개된 원문과 주차장·인계 준비사항을 함께 확인할 수 있도록 정리했습니다.</p><p><a href="/blog/archive/gangwon-taksong/">강원도탁송 영동·영서 블로그 자료실 읽기</a> · <a href="/blog/archive/mountain-cycle/">설악산 종주 차량회수 관련 글</a> · <a href="tel:18114294">전국탁송 상담 1811-4294</a></p></section>':'';
@@ -2525,7 +2527,7 @@ async function servicePage(r,kind){
  // Keep the regional card close to the first guide and let it fit mobile widths.
  const dualFare=regionalDualFarePanel(r,kind,publicEvidence);
  const regionalScenery=regionalScenicPhotos.render(r)+require('./lib/regional-vehicle-photos.cjs').render(r,kind,esc);
- const cardWithNewPanels=visibleCard?visibleCard.replace('loading="eager" fetchpriority="high"',(priorityMeta||r.level==='시도')?'loading="eager" fetchpriority="high"':'loading="lazy" decoding="async"')+dualFare+regionalScenery:dualFare+regionalScenery;
+ const cardWithNewPanels=visibleCard?visibleCard.replace('loading="eager" fetchpriority="high"',(priorityMeta||r.level==='시도'||cardEvidenceContext)?'loading="eager" fetchpriority="high"':'loading="lazy" decoding="async"')+dualFare+regionalScenery:dualFare+regionalScenery;
  // Keep the verified Busan review-first section within the permitted leading content.
  const reviewAnchor=rendered.indexOf('id="busan-taksong-real-review-first-20261104"');
  const reviewEnd=reviewAnchor>=0?rendered.indexOf('</section>',reviewAnchor):-1;
