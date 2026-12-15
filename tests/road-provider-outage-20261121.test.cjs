@@ -73,7 +73,9 @@ test('outage preserves route for explicit copy and Kakao consultation without au
  assert.match(feedback.textContent,/복사했습니다/);
  assert.equal(chat.href,'https://open.kakao.com/o/sGV88r7h');
  assert.match(note.textContent,/자동 전송되지 않습니다/);
- assert(html.includes('result.append(contact);appendUnavailableQuoteConsultation(from,to,service)}finally'));
+ const failure=html.slice(html.indexOf('}catch(err){result.replaceChildren();'),html.indexOf('}finally{clearTimeout(timer)'));
+ assert.ok(failure.includes('appendUnavailableQuoteConsultation(from,to,service)'));
+ assert.ok(failure.indexOf('result.append(contact)')>=0&&failure.indexOf('result.append(contact)')<failure.indexOf('appendUnavailableQuoteConsultation(from,to,service)'));
 });
 test('unavailable clipboard selects customer request for manual copying',async()=>{
  const [,request,copy,feedback]=consultationPanel(undefined);
