@@ -214,6 +214,7 @@ jobs:
           node --test tests/december-long-distance-evidence-20261215.test.cjs
           node --test tests/regional-card-evidence-context-20261215.test.mjs
           node --test tests/service-center-direct-quote-20261215.test.cjs
+          node --test tests/truck-service-center-booking-20261215.test.cjs
           node --test tests/nationwide-service-area-20261129.test.mjs
           node scripts/verify-cloudtype-regional-release.js --self-test
       - name: Validate 38 Gyeongnam canonical pages and 18 original city county guides for both services
