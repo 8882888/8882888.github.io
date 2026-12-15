@@ -82,3 +82,14 @@ test('unavailable clipboard selects customer request for manual copying',async()
  assert.equal(request.selected,true);
  assert.match(feedback.textContent,/직접 복사/);
 });
+
+test('pending and failed quotes prioritize a genuine call link; configuration failures do not offer futile retries',()=>{
+ const loading=html.slice(html.indexOf('const pendingCall='),html.indexOf('const controller=new AbortController(),timer='));
+ assert.ok(loading.includes("pendingCall.href='tel:18114294'"));
+ assert.ok(loading.includes('result.append('));
+ const failure=html.slice(html.indexOf('}catch(err){result.replaceChildren();'),html.indexOf('appendUnavailableQuoteConsultation(from,to,service)}finally'));
+ assert.ok(failure.includes("contact.href='tel:18114294'"));
+ assert.ok(failure.indexOf('result.append(contact)')<failure.indexOf('const retry='));
+ assert.ok(failure.includes("if(err?.kind!=='provider-config'){const retry="));
+ assert.ok(failure.includes('확인되지 않은 거리나 요금은 표시하지 않습니다.'));
+});
