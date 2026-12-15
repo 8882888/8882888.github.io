@@ -2800,7 +2800,10 @@ function vehicleTopicPage(topic){
  const passengerCenterContext=serviceCenterTaksong.passengerContext[name]||'';
  const body='<section><h2>'+esc(name)+' 안내</h2><p>'+esc(detail)+'</p><p>'+esc(extra)+'</p>'+(passengerCenterContext?'<p>'+esc(passengerCenterContext)+'</p><p><a href="/taksong/types/#commercial-truck-service-centers">상용차·대형트럭 서비스센터와 구분</a></p>':'')+'<p>모든 차량에 대한 배차를 보장하지 않습니다. 실제 운행 가능 여부와 요금은 차량 및 운행 조건을 확인한 후 안내합니다.</p></section><section><h2>예약·요금 상담</h2><p>출발지, 도착지, 희망 날짜·시간, 정확한 차종과 차량 상태를 알려주세요.</p><p><a href="tel:18114294">대표 상담 '+PHONE+'</a> · <a href="/fare/">참고요금 확인</a></p></section><section><h2>관련 탁송 서비스</h2><p><a href="/taksong/">전국 자동차탁송</a> · <a href="/taksong/types/">차종·서비스센터 탁송 전체 보기</a></p></section>';
  const canonicalUrl='https://'+(process.env.PUBLIC_HOST||'jeongukdaeri.kr')+vehicleTopicPath(name);
- const html=layout(name+' | '+topic.category+' 예약 상담',desc,(center?serviceCenterTaksong.brandBooking(name,topic.category):'')+body,canonicalUrl,null);
+ const featured=FEATURED_BRANDS.has(name);
+ const cardPath=featured?'/assets/service-center-card-'+topic.slug+'.png':'';
+ const card=featured?'<figure style="margin:16px auto;max-width:600px;text-align:center"><img src="'+cardPath+'" width="1200" height="800" loading="lazy" decoding="async" alt="'+esc(name)+' 상담 안내 명함 1811-4294" style="display:block;width:100%;height:auto;border-radius:12px"><figcaption>'+esc(name)+' 입고·출고 로드탁송 상담 · <a href="tel:18114294">1811-4294</a> · 안내용 그래픽</figcaption></figure>':'';
+ const html=layout(name+' | '+topic.category+' 예약 상담',desc,(center?serviceCenterTaksong.brandBooking(name,topic.category):'')+card+body,canonicalUrl,featured?new URL(cardPath,canonicalUrl).href:null);
  return FEATURED_BRANDS.has(name)
   ?injectServiceCenterSchema(html,{canonicalUrl,name:name+' 안내',description:desc,kind:'brand'})
   :html;
@@ -4073,6 +4076,16 @@ if(rideMatch){
 const recruitmentMatch=pathname.match(/^\/recruit\/(taksong|daeri)(?:\/([a-z0-9-]+))?\/?$/);
 if(recruitmentMatch){const region=recruitmentMatch[2]?bySlug.get(recruitmentMatch[2]):null;if(recruitmentMatch[2]&&(!region||region.level!=='시도'))return respond(res,404,'모집 지역을 찾을 수 없습니다.');if(!pathname.endsWith('/')){res.writeHead(301,{location:pathname+'/'+u.search});return res.end()}return respond(res,200,recruitmentPage(recruitmentMatch[1],region))}
 if(pathname==='/taksongdaeri/'||pathname==='/taksongdaeri'){const base='https://'+(process.env.PUBLIC_HOST||'jeongukdaeri.kr');const guideSchema={'@context':'https://schema.org','@type':'WebPage',name:'전국 자동차탁송·대리운전 예약 안내',url:base+'/taksongdaeri/',description:'전국 자동차탁송·대리운전 예약과 예상요금, 산간·오지·항구의 사전 예약 안내',isPartOf:{'@type':'WebSite',name:SITE_NAME,url:base+'/'}};const body='<script type="application/ld+json">'+JSON.stringify(guideSchema)+'</script><h1>전국 자동차탁송·대리운전 예약 안내</h1><p>스마트24는 전국 자동차탁송과 대리운전 예약 상담을 안내합니다. 출발지와 도착지에 따른 예상요금은 도로거리 확인 후 산출하며 실제 배차요금은 기사 수급과 운행 조건에 따라 달라집니다.</p><section><h2>서비스 선택</h2><p><a href="/taksong/">전국 자동차탁송 지역별 안내</a> · <a href="/daeri/">전국 대리운전 지역별 안내</a> · <a href="/fare/">출발지·도착지 예상요금 조회</a></p></section><section><h2>산간·오지·항구 사전 예약</h2><p>산간마을, 오지, 항구·여객선터미널, 관광지와 등산로 입구는 기사 접근·복귀가 어려울 수 있습니다. 당일 또는 심야 긴급 호출은 사전 예약보다 요금이 높아지거나 배차가 지연될 수 있습니다. 실제 추가비용과 배차 가능 여부는 상담 후 확정합니다.</p><p><a href="tel:18114294">예약 상담 1811-4294</a></p></section>';const bookingOriginalGuide=(fs.readFileSync(path.join(ROOT,'taksongdaeri','index.html'),'utf8').match(/<section id="booking-original-ref">[\s\S]*?<\/section>/)||[])[0]||'';return respond(res,200,layout('전국 자동차탁송·대리운전 예약 | 스마트24','전국 자동차탁송·대리운전 지역별 서비스, 예상요금 및 산간·오지·항구 사전 예약 안내',body+bookingOriginalGuide,base+'/taksongdaeri/',base+'/assets/smart24-business-card-inline-v2.png'))}
+const brandCenterCard=pathname.match(/^\/assets\/service-center-card-([a-f0-9]{2,128})\.png$/);
+if(brandCenterCard){
+ const name=[...FEATURED_BRANDS].find(n=>vehicleTopicMap.get(n)?.slug===brandCenterCard[1]);
+ if(!name)return respond(res,404,'서비스센터 안내 이미지를 찾을 수 없습니다.');
+ const svg=exactKeywordCard.render({keyword:name,region:'전국',kind:'taksong',phone:PHONE}).replace(/스마트24/g,'전국대리운전');
+ return require('sharp')(Buffer.from(svg)).png({compressionLevel:6}).toBuffer().then(buf=>{
+  res.writeHead(200,{'content-type':'image/png','cache-control':'public, max-age=86400','content-length':buf.length,'x-content-type-options':'nosniff'});
+  return req.method==='HEAD'?res.end():res.end(buf);
+ }).catch(()=>respond(res,500,'이미지 생성 오류'));
+}
 const hubCardMatch=pathname.match(/^\/assets\/smart24-(daeri|taksong)-brand\.png$/);
 if(hubCardMatch)return regionalCardPng({slug:'national-'+hubCardMatch[1],full_name:null},hubCardMatch[1]).then(buf=>{res.writeHead(200,{'content-type':'image/png','cache-control':'public, max-age=86400','content-length':buf.length,'x-content-type-options':'nosniff'});return req.method==='HEAD'?res.end():res.end(buf)}).catch(()=>respond(res,500,'이미지 생성 오류'));
 if((pathname==='/assets/smart24-business-card.png'||pathname==='/assets/smart24-business-card-light.png'||pathname==='/assets/smart24-business-card-art.png'||pathname==='/assets/smart24-business-card-inline.png'||pathname==='/assets/smart24-business-card-inline-v2.png')){
