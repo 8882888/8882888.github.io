@@ -16,7 +16,7 @@ function identity(html){
 const local=readFileSync('index.html','utf8');
 const x=identity(local);
 assert.deepEqual(x.ogSiteName,[NAME]);assert.deepEqual(x.applicationName,[NAME]);assert.deepEqual(x.canonical,[ROOT]);
-assert.deepEqual(x.webSites,[{name:NAME,url:ROOT,alternateName:'스마트24'}]);
+assert.deepEqual(x.webSites,[{name:NAME,url:ROOT,alternateName:null}]);
 assert.ok(local.includes('>전국대리운전 공식 홈페이지</a>'));
 assert.ok(local.includes('title="전국대리운전 실제 운행사례 새 글"'));
 assert.ok(local.includes('href="tel:18114294"'));
@@ -57,7 +57,7 @@ if(process.argv.includes('--audit-regions')){
     assert.ok(![...robots,response.headers.get('x-robots-tag')||''].some(t=>/\b(?:noindex|none)\b/i.test(t)),'index restriction');
     for(const w of x.webSites){assert.equal(w.name,NAME,'WebSite name');assert.equal(w.url,ROOT,'WebSite URL')}
     if(p==='/'){
-     assert.deepEqual(x.webSites,[{name:NAME,url:ROOT,alternateName:'스마트24'}]);
+     assert.deepEqual(x.webSites,[{name:NAME,url:ROOT,alternateName:null}]);
      assert.ok(html.includes('>전국대리운전 공식 홈페이지</a>'),'new homepage anchor not deployed');
      assert.ok(html.includes('title="전국대리운전 실제 운행사례 새 글"'),'new homepage RSS link label');
     }
