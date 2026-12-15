@@ -20,6 +20,8 @@ on:
       - '.github/workflows/smart24-server-check.yml'
   pull_request:
     paths:
+      - 'assets/traffic-analytics.js'
+      - 'tests/traffic-analytics.test.js'
       - 'data/naver-regional-focus*.json'
       - 'tests/naver-regional-focus-twenty-first-200.test.js'
       - 'index.html'
