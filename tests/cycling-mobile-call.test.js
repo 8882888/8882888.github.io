@@ -29,3 +29,6 @@ assert.ok(nakdanSection[0].includes('단밀면'),'Nakdanbo local pickup guidance
 console.log('PASS Nakdanbo reciprocal link and local handover guidance');
 
 for(const p of ['설악산탁송/index.html','지리산탁송/index.html','special/cycling-trail-transport/index.html']){const html=fs.readFileSync(path.join(root,p),'utf8');const form=html.match(/<form id="priority-outdoor-quote-20261215"[^]*?<\/form>/)?.[0];assert.ok(form,p);for(const v of ['action="/fare/"','method="get"','name="service" value="taksong"','name="from" required','name="to" required','min-height:48px'])assert.ok(form.includes(v),p+' '+v);assert.ok(!form.includes('name="auto"'));assert.ok(html.includes('외관 8컷'));assert.ok(html.includes('계기판'));}
+
+const priorityBooking=require('../lib/priority-booking-nav-20261215.cjs');
+for(const k of ['daeri','taksong','home']){const html=priorityBooking.render(k);assert.ok(html.includes('id="priority-booking-nav-20261215"'));const entries=k==='home'?[...priorityBooking.groups.daeri,...priorityBooking.groups.taksong]:priorityBooking.groups[k];for(const [p,l] of entries){assert.ok(priorityOwners[p],p);assert.ok(html.includes('href="'+p+'"'));assert.ok(html.includes(l));}assert.equal((html.match(/<a href=/g)||[]).length,entries.length);}
