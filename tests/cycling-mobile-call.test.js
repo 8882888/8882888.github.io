@@ -27,3 +27,5 @@ assert.ok(nakdanSection[0].includes('href="/taksong/gyeongbuk/uiseong-gun/"'),'N
 assert.ok(priorityOwners['/taksong/gyeongbuk/uiseong-gun/'],'Uiseong sitemap ownership');
 assert.ok(nakdanSection[0].includes('단밀면'),'Nakdanbo local pickup guidance');
 console.log('PASS Nakdanbo reciprocal link and local handover guidance');
+
+for(const p of ['설악산탁송/index.html','지리산탁송/index.html','special/cycling-trail-transport/index.html']){const html=fs.readFileSync(path.join(root,p),'utf8');const form=html.match(/<form id="priority-outdoor-quote-20261215"[^]*?<\/form>/)?.[0];assert.ok(form,p);for(const v of ['action="/fare/"','method="get"','name="service" value="taksong"','name="from" required','name="to" required','min-height:48px'])assert.ok(form.includes(v),p+' '+v);assert.ok(!form.includes('name="auto"'));assert.ok(html.includes('외관 8컷'));assert.ok(html.includes('계기판'));}
