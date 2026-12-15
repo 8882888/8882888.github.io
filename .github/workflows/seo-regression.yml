@@ -208,6 +208,7 @@ jobs:
           node --test tests/owner-december-sitemap-20261204.test.mjs
           node --test tests/owner-december-sitemap-20261205.test.mjs
           node --test tests/owner-december-sitemap-20261213.test.mjs
+          node --test tests/owner-december-sitemap-20261212.test.mjs
           node --test tests/nationwide-service-area-20261129.test.mjs
           node scripts/verify-cloudtype-regional-release.js --self-test
       - name: Validate 38 Gyeongnam canonical pages and 18 original city county guides for both services
