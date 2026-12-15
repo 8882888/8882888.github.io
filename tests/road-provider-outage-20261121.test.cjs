@@ -32,6 +32,16 @@ test('provider permission or quota response never fabricates quote or retries',a
  assert(html.includes('도로거리 제공 서비스의 연결 설정 또는 이용 한도 문제'),'show an accurate consultation fallback');
  assert(html.includes('확인되지 않은 거리나 요금은 표시하지 않습니다.'));
 });
+test('authentication and rate-limit HTTP status is classified even without a JSON error message',async()=>{
+ for(const status of [401,403,429]){
+  const x=getLookup([{status,body:null}]);
+  await assert.rejects(x.lookup('서울역','부산역',signal),e=>e.kind==='provider-config'&&e.status===status);
+  assert.equal(x.calls(),1);
+ }
+ const x=getLookup([{status:503,body:{error:'rate limit exceeded'}}]);
+ await assert.rejects(x.lookup('서울역','부산역',signal),e=>e.kind==='provider-config');
+ assert.equal(x.calls(),1);
+});
 test('single transient 503 is retried, but a genuine 404 is not',async()=>{
  const transient=getLookup([{status:503,body:{error:'temporarily unavailable'}},{body:{distanceKm:202,durationMinutes:192}}]);
  assert.equal((await transient.lookup('청주','대전',signal)).distanceKm,202);
