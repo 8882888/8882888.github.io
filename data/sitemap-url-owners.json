@@ -6159,5 +6159,12 @@
   "/설악산탁송/": "/sitemap-priority.xml",
   "/지리산탁송/": "/sitemap-priority.xml",
   "/daeri/gyeonggi/gapyeong-gun/jojong-myeon/hyeon-ri/": "/sitemap-locality-evidence.xml",
-  "/taksong/gyeonggi/gapyeong-gun/jojong-myeon/hyeon-ri/": "/sitemap-locality-evidence.xml"
+  "/taksong/gyeonggi/gapyeong-gun/jojong-myeon/hyeon-ri/": "/sitemap-locality-evidence.xml",
+  "/daeri/gyeonggi/uijeongbu-si/geumo-dong/": "/sitemap-locality-evidence.xml",
+  "/daeri/gyeongbuk/gyeongsan-si/okgok-dong/": "/sitemap-locality-evidence.xml",
+  "/daeri/gyeonggi/yeoju-si/jeombong-dong/": "/sitemap-locality-evidence.xml",
+  "/taksong/jeonnam/muan-gun/ilro-eup/": "/sitemap-locality-evidence.xml",
+  "/taksong/gyeonggi/gimpo-si/haseong-myeon/": "/sitemap-locality-evidence.xml",
+  "/taksong/gyeonggi/yangju-si/jangheung-myeon/": "/sitemap-locality-evidence.xml",
+  "/taksong/gyeonggi/uijeongbu-si/yonghyeon-dong/": "/sitemap-locality-evidence.xml"
 }
