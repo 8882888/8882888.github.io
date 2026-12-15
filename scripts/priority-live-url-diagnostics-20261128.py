@@ -22,7 +22,11 @@ PATHS = [
     "/special/national-cycling-tour/", "/special/cycling-trail-transport/",
     "/service/corporate/", "/service/taksong/", "/service/long-distance-taksong/",
     "/special/24-hour-service/",
+    "/service/heavy-truck-taksong/", "/service/taksong-purpose/",
+    "/business/used-car/", "/business/", "/service/card-daeri/",
 ]
+SPECIAL_SERVICE_PATHS = set(PATHS[-5:])
+
 class Metadata(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
@@ -34,8 +38,19 @@ class Metadata(HTMLParser):
         self.followable_links = set()
         self.title = ""
         self.in_title = False
+        self.ids = set()
+        self.select_options = {}
+        self.active_select = None
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
+        if a.get("id"):
+            self.ids.add(a["id"])
+        if tag == "select":
+            self.active_select = a.get("id")
+            if self.active_select:
+                self.select_options[self.active_select] = 0
+        if tag == "option" and self.active_select and a.get("value") != "":
+            self.select_options[self.active_select] += 1
         if tag == "h1":
             self.h1_count += 1
         if tag == "a" and a.get("href"):
@@ -54,6 +69,8 @@ class Metadata(HTMLParser):
             if name == "description":
                 self.descriptions.append(value)
     def handle_endtag(self, tag):
+        if tag == "select":
+            self.active_select = None
         if tag == "title":
             self.in_title = False
     def handle_data(self, data):
@@ -125,6 +142,30 @@ def inspect(path):
             result["telephone_link_present"] = "tel:18114294" in parser.links
             if not result["telephone_link_present"]:
                 issues.append("missing_telephone_link")
+        if path in SPECIAL_SERVICE_PATHS:
+            result["telephone_link_present"] = "tel:18114294" in parser.links
+            if not result["telephone_link_present"]:
+                issues.append("missing_telephone_link")
+            if path == "/service/heavy-truck-taksong/":
+                result["truck_type_options"] = parser.select_options.get("truck-filter-type")
+                result["truck_tonnage_options"] = parser.select_options.get("truck-filter-ton")
+                if (result["truck_type_options"], result["truck_tonnage_options"]) != (66, 42):
+                    issues.append("truck_filter_options_missing_or_mismatch")
+                if "truck-type-tonnage-table" not in parser.ids:
+                    issues.append("truck_catalog_missing")
+            if path == "/service/taksong-purpose/":
+                if not all(term in result["title"] for term in ("자동차검사대행", "구조변경검사대행")):
+                    issues.append("inspection_title_missing_keywords")
+                if "vehicle-inspection-tuning-20261215" not in parser.ids:
+                    issues.append("inspection_section_missing")
+            if path == "/business/used-car/":
+                result["used_truck_section_present"] = "used-truck-dealer-20261215" in parser.ids
+            if path == "/business/":
+                result["corporate_truck_section_present"] = "corporate-trucks" in parser.ids
+                if not result["corporate_truck_section_present"]:
+                    issues.append("corporate_truck_section_missing")
+            if path == "/service/card-daeri/" and "카드대리운전" not in result["title"]:
+                issues.append("card_driver_title_missing_keyword")
         result["issues"] = issues
         result["technical_status"] = "REVIEW" if issues else "PASS"
     except urllib.error.HTTPError as error:
