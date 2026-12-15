@@ -2800,7 +2800,7 @@ function vehicleTopicPage(topic){
  const passengerCenterContext=serviceCenterTaksong.passengerContext[name]||'';
  const body='<section><h2>'+esc(name)+' 안내</h2><p>'+esc(detail)+'</p><p>'+esc(extra)+'</p>'+(passengerCenterContext?'<p>'+esc(passengerCenterContext)+'</p><p><a href="/taksong/types/#commercial-truck-service-centers">상용차·대형트럭 서비스센터와 구분</a></p>':'')+'<p>모든 차량에 대한 배차를 보장하지 않습니다. 실제 운행 가능 여부와 요금은 차량 및 운행 조건을 확인한 후 안내합니다.</p></section><section><h2>예약·요금 상담</h2><p>출발지, 도착지, 희망 날짜·시간, 정확한 차종과 차량 상태를 알려주세요.</p><p><a href="tel:18114294">대표 상담 '+PHONE+'</a> · <a href="/fare/">참고요금 확인</a></p></section><section><h2>관련 탁송 서비스</h2><p><a href="/taksong/">전국 자동차탁송</a> · <a href="/taksong/types/">차종·서비스센터 탁송 전체 보기</a></p></section>';
  const canonicalUrl='https://'+(process.env.PUBLIC_HOST||'jeongukdaeri.kr')+vehicleTopicPath(name);
- const html=layout(name+' | '+topic.category+' 예약 상담',desc,body,canonicalUrl,null);
+ const html=layout(name+' | '+topic.category+' 예약 상담',desc,(center?serviceCenterTaksong.brandBooking(name,topic.category):'')+body,canonicalUrl,null);
  return FEATURED_BRANDS.has(name)
   ?injectServiceCenterSchema(html,{canonicalUrl,name:name+' 안내',description:desc,kind:'brand'})
   :html;
