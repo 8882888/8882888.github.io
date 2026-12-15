@@ -26,10 +26,13 @@ for(const kind of ['daeri','taksong'])for(const level of levels)for(const eviden
  const card='<p id="regional-card-booking-link"><a href="/service/card-daeri/">신용카드·체크카드 대리운전 상담</a> · <a href="/service/corporate/">법인카드 상담</a> · 배차 전 결제 가능 여부 확인</p>';
  assert.equal(actual.split('id="regional-card-booking-link"').length-1,eligible?1:0,label);
  const expectedWithCard=eligible?expected.replace('</form>','</form>'+card):expected;
- assert.equal(actual,expectedWithCard,label);
+ const centerEligible=kind==='taksong'&&level!=='unknown'&&(['시도','시','군','구'].includes(level)||evidenceType!=='none');
+ const center='<p id="regional-service-center-booking-link"><a href="/service/taksong/#service-center-direct-quote-20261215">국산차·수입차 서비스센터 입고·출고탁송</a> · <a href="/taksong/types/">브랜드별 정비센터탁송</a> · <a href="/service/heavy-truck-taksong/#truck-service-center-booking-20261215">대형트럭 정비탁송 별도 상담</a></p>';
+ assert.equal(actual.split('id="regional-service-center-booking-link"').length-1,centerEligible?1:0,label);
+ assert.equal(actual,centerEligible?expectedWithCard.replace('</form>','</form>'+center):expectedWithCard,label);
  count++;
 }
-test('all 576 regional answer variants preserve prior HTML except approved card link',()=>assert.equal(count,576));
+test('all 576 regional answer variants preserve prior HTML except approved service consultation links',()=>assert.equal(count,576));
 test('regional service function delegates to the shared module',()=>{
  const server=fs.readFileSync(path.join(root,'server.js'),'utf8');
  assert.ok(server.includes("require('./lib/regional-answer-v2.cjs').render("));
