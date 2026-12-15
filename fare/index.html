@@ -76,7 +76,7 @@ async function lookupRoad(from,to,signal){
   if(!res.ok){
    let providerMessage='';
    try{const detail=await res.json();providerMessage=String(detail?.error||'')}catch(_){}
-   const setupIssue=/권한|할당량|quota|permission|api key|credential/i.test(providerMessage);
+   const setupIssue=[401,403,429].includes(res.status)||/권한|할당량|quota|permission|api key|credential|rate limit|too many requests/i.test(providerMessage);
    const error=new Error(setupIssue?'provider configuration or quota unavailable':'route unavailable');
    error.kind=setupIssue?'provider-config':'upstream';
    error.status=res.status;
