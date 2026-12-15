@@ -135,3 +135,10 @@ test('service-center pages remain indexable, are linked from sitemap, and expose
   assert(!/Disallow:\s*\/taksong(?:\/types?|\/type\/)/.test(robotsTxt),'crawler block not allowed on audited service pages');
  }finally{child.kill();}
 });
+
+test('brand card visual whitelist rejects arbitrary paths and external hosts',()=>{
+ const {isSafeVisual}=require('../lib/visual-policy');
+ for(const name of brands)assert.equal(isSafeVisual(BASE+'/assets/service-center-card-'+Buffer.from(name,'utf8').toString('hex')+'.png'),true);
+ assert.equal(isSafeVisual(BASE+'/assets/service-center-card-1234.png'),false);
+ assert.equal(isSafeVisual('https://example.com/assets/service-center-card-'+Buffer.from(brands[0],'utf8').toString('hex')+'.png'),false);
+});
