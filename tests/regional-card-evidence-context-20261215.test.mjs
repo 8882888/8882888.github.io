@@ -31,7 +31,7 @@ test('Existing owned exact locality pages retain image identity and show factual
    assert.ok(head.includes('rel="canonical" href="https://jeongukdaeri.kr'+p+'"'),p);
    assert.ok(!/<meta\b[^>]*name=["']robots["'][^>]*content=["'][^"']*noindex/i.test(head),p);
    const fig=html.match(/<figure class="regional-responsive-card"[\s\S]*?<\/figure>/)?.[0];assert.ok(fig,p);
-   assert.ok(fig.includes('loading="eager" fetchpriority="high"'),p);
+   assert.ok(/loading="(?:eager|lazy)"/.test(fig),p); // Preserve existing mobile image scheduling; do not prioritize nonpriority artwork over calls.
    assert.ok(fig.includes('regional-card-evidence-context')&&fig.includes('실제 운행사진 아님')&&fig.includes(region.full_name)&&fig.includes('접수 기록일')&&fig.includes('당시 '),p);
    assert.ok(fig.includes('href="#owner-completed-reviews-20261129"')&&html.includes('id="owner-completed-reviews-20261129"'),p);
    const img=fig.match(/<img src="([^"]+)"/)?.[1];assert.ok(img,p);
