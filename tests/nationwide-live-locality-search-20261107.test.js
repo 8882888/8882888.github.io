@@ -32,6 +32,19 @@ expectFirst('세종 나성동','daeri','세종특별자치시 (직할) 나성동
 expectFirst('강화군 양도면','daeri','인천광역시 강화군 양도면');
 expectFirst('부산해운대구우동탁송비견적','taksong','부산광역시 해운대구 우동');
 expectFirst('제주제주시연동탁송견적','taksong','제주특별자치도 제주시 연동');
+// Typo correction is restricted to search service suffixes and reuses canonical destinations.
+for(const prefix of ['부산해운대구우동','강화군양도면','제주제주시연동']){
+ for(const tail of ['','예약','비견적','비용','요금조회','전화예약']){
+  const correct=prefix+'탁송'+tail, typo=prefix+'탁소'+tail;
+  assert.deepEqual(explorer.suggestions(typo,{kind:'daeri'}),explorer.suggestions(correct,{kind:'daeri'}),typo);
+  assert(explorer.suggestions(typo,{kind:'daeri'})[0]?.service_url.startsWith('/taksong/'),typo);
+  assert.deepEqual(explorer.resolve(typo),explorer.resolve(correct),typo);
+ }
+}
+assert.deepEqual(explorer.suggestions('강화군양도면24시탁소예약'),explorer.suggestions('강화군양도면24시탁송예약'));
+assert.equal(explorer.resolve('중구탁소'),null,'Ambiguous typo must not choose an arbitrary locality');
+assert.deepEqual(explorer.suggestions('존재하지않는탁소'),[]);
+assert.deepEqual(explorer.suggestions('탁소마을'),explorer.suggestions('탁소마을',{kind:'taksong'}));
 const homonyms=explorer.suggestions('중구',{kind:'daeri',limit:12});
 assert(homonyms.length>1,'Do not collapse different 중구 regions');
 assert.equal(new Set(homonyms.map(x=>x.full_name)).size,homonyms.length,'Disambiguate with full addresses');
