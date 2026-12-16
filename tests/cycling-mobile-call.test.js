@@ -27,3 +27,16 @@ assert.ok(nakdanSection[0].includes('href="/taksong/gyeongbuk/uiseong-gun/"'),'N
 assert.ok(priorityOwners['/taksong/gyeongbuk/uiseong-gun/'],'Uiseong sitemap ownership');
 assert.ok(nakdanSection[0].includes('단밀면'),'Nakdanbo local pickup guidance');
 console.log('PASS Nakdanbo reciprocal link and local handover guidance');
+
+for(const p of ['설악산탁송/index.html','지리산탁송/index.html','special/cycling-trail-transport/index.html']){const html=fs.readFileSync(path.join(root,p),'utf8');const form=html.match(/<form id="priority-outdoor-quote-20261215"[^]*?<\/form>/)?.[0];assert.ok(form,p);for(const v of ['action="/fare/"','method="get"','name="service" value="taksong"','name="from" required','name="to" required','min-height:48px'])assert.ok(form.includes(v),p+' '+v);assert.ok(!form.includes('name="auto"'));assert.ok(html.includes('외관 8컷'));assert.ok(html.includes('계기판'));}
+
+const priorityBooking=require('../lib/priority-booking-nav-20261215.cjs');
+for(const k of ['daeri','taksong','home']){const html=priorityBooking.render(k);assert.ok(html.includes('id="priority-booking-nav-20261215"'));const entries=k==='home'?[...priorityBooking.groups.daeri,...priorityBooking.groups.taksong]:priorityBooking.groups[k];for(const [p,l] of entries){assert.ok(priorityOwners[p],p);assert.ok(html.includes('href="'+p+'"'));assert.ok(html.includes(l));}assert.equal((html.match(/<a href=/g)||[]).length,entries.length);}
+
+// Protect the requested national keyword discovery and existing mountain canonicals.
+const requiredNational=['/special/24-hour-service/','/설악산탁송/','/지리산탁송/','/special/cycling-trail-transport/','/special/national-cycling-tour/','/route-taksong/centers/'];
+for(const url of requiredNational){assert.ok(priorityOwners[url]);assert.ok(priorityBooking.render('home').includes('href="'+url+'"'));assert.ok(priorityBooking.render('taksong').includes('href="'+url+'"'));}
+assert.equal(new Set(priorityBooking.groups.taksong.map(x=>x[0])).size,priorityBooking.groups.taksong.length);
+for(const name of ['설악산탁송','지리산탁송']){const html=fs.readFileSync(path.join(root,name,'index.html'),'utf8');const title=html.match(/<title>([^<]+)<\/title>/)[1];const desc=html.match(/<meta name="description" content="([^"]+)"/)[1];assert.ok(title.startsWith(name)&&title.endsWith('전국대리운전'));assert.ok(html.includes('property="og:title" content="'+title+'"'));assert.ok(html.includes('property="og:description" content="'+desc+'"'));assert.ok([...desc].length<=80&&desc.includes('1811-4294'));assert.ok(html.includes('href="https://jeongukdaeri.kr/'+name+'/"'));}
+
+for(const [url,target] of [['/special/24-hour-service/','/taksong/'],['/special/cycling-trail-transport/','/special/national-cycling-tour/'],['/special/national-cycling-tour/','/special/cycling-trail-transport/']]){const html=fs.readFileSync(path.join(root,url,'index.html'),'utf8');const head=html.split('</head>')[0];const title=head.match(/<title>([^<]+)<\/title>/)[1];assert.equal((head.match(/<meta property="og:title"/g)||[]).length,1);assert.ok(head.includes('property="og:title" content="'+title+'"'));assert.ok(priorityOwners[url]&&priorityOwners[target]);assert.ok(html.includes('href="'+target+'"')&&html.includes('tel:18114294'));}

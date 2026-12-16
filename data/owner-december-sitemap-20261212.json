@@ -1,0 +1,14 @@
+{
+  "scope": "Nine existing canonical locality service URLs supported by exact privacy-cleaned completed records in the Dec 12 batch; no actual index claim.",
+  "paths": [
+    "/daeri/gyeonggi/yeoncheon-gun/baekhak-myeon/",
+    "/daeri/gwangju/seo-gu/mareuk-dong/",
+    "/daeri/gwangju/nam-gu/bangrim-dong/",
+    "/daeri/gyeonggi/pyeongtaek-si/ichung-dong/",
+    "/daeri/chungnam/gongju-si/useong-myeon/",
+    "/taksong/gyeonggi/bucheon-si/ojeong-gu/gogang-dong/",
+    "/daeri/gyeonggi/hwaseong-si/byeongjeom-gu/jinan-dong/",
+    "/taksong/gyeonggi/pyeongtaek-si/seojeong-dong/",
+    "/taksong/incheon/ganghwa-gun/hajeom-myeon/"
+  ]
+}

@@ -154,7 +154,8 @@
       const source=String(row.source||'유입 경로 미확인').replace(/^네이버 검색$/,'네이버 경유(검색 여부 미확인)');
       const page=String(row.page||'');
       const day=String(row.day||'');
-      item.textContent=[day,source,page].filter(Boolean).join(' · ')+' · '+format(row.clicks);
+      const intent=/^\/recruit(?:\/|$)/.test(page)?'기사모집 페이지':page?'일반 페이지(예약 여부 미확인)':'발생 페이지 미확인';
+      item.textContent=[day,source,intent,page].filter(Boolean).join(' · ')+' · '+format(row.clicks);
       channelList.appendChild(item);
     }
   }
@@ -196,7 +197,7 @@
         ?'자동 도로거리 조회 '+attempts.toLocaleString('ko-KR')+'회 중 성공 '+success.toLocaleString('ko-KR')+'회 · 실패/시간초과 '+failed.toLocaleString('ko-KR')+'회 · 성공률 '+(100*success/attempts).toFixed(1)+'%'
         :'아직 집계된 자동 도로거리 조회가 없습니다. 실서비스 계산 결과가 생기면 표시합니다.';
     }
-    if(panel)panel.title='접속 기록에는 작업·점검 방문이 포함될 수 있습니다. 네이버 검색 노출이나 실제 통화 연결 수가 아닙니다.';
+    if(panel)panel.title='전화클릭에는 기사모집 및 예약 관련 페이지가 모두 포함됩니다. 접속 기록에는 작업·점검 방문이 포함될 수 있으며 실제 통화·예약 건수가 아닙니다.';
   }
   // Privacy-preserving, same-tab funnel stages. No search terms, addresses or IDs sent.
   // Events are submitted to the aggregate-only RPC; production delivery must be verified separately.

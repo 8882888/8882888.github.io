@@ -1485,6 +1485,7 @@ function changedPaths(files,manual='',options={}){
  include(activityReleaseTargets(files,options));
  include(seasonalBookingTargets(files,options));
  include(dec10CompletedTargets(files,options));
+ if(input.has('lib/gangneung-booking-intents-20261210.cjs'))include(require('../lib/gangneung-booking-intents-20261210.cjs').routes);
  const cardTargets=cardDaeriTargets(files,options);
  include(cardTargets);
  const changedBlogs=blogHashtagPaths.filter(url=>input.has(url.slice(1)+'index.html'));
@@ -1701,6 +1702,9 @@ async function main(){
   if(seasonalTargets.includes(u.pathname))assertSeasonalBookingBody(u.pathname,html);
   if(cardTargets.includes(u.pathname))assertCardDaeriBody(u.pathname,html);
   if(dec10Targets.includes(u.pathname))assertDec10CompletedBody(u.pathname,html);
+  if(!manual.trim()&&files.includes('lib/gangneung-booking-intents-20261210.cjs')&&require('../lib/gangneung-booking-intents-20261210.cjs').routes.includes(u.pathname)){
+   if(!html.includes('id="gangneung-booking-intents-20261210"')||!html.includes('href="tel:18114294"'))throw Error('Gangneung booking content not deployed: '+u.pathname);
+  }
   if(!manual.trim()&&u.pathname==='/daeri/'&&files.includes('lib/service-keyword-entry.js')&&files.includes('data/seo-pages.json'))assertNationalDaeriBookingBody(html);
   if(locationReferenceBatch.has(u.pathname))assertLocationReferenceBody(u.pathname,html,locationReferenceBatch.get(u.pathname));
   if(!manual.trim())assertReviewedLocalityBody(u.pathname,html,file=>{

@@ -16,7 +16,7 @@ function identity(html){
 const local=readFileSync('index.html','utf8');
 const x=identity(local);
 assert.deepEqual(x.ogSiteName,[NAME]);assert.deepEqual(x.applicationName,[NAME]);assert.deepEqual(x.canonical,[ROOT]);
-assert.deepEqual(x.webSites,[{name:NAME,url:ROOT,alternateName:'스마트24'}]);
+assert.deepEqual(x.webSites,[{name:NAME,url:ROOT,alternateName:null}]);
 assert.ok(local.includes('>전국대리운전 공식 홈페이지</a>'));
 assert.ok(local.includes('title="전국대리운전 실제 운행사례 새 글"'));
 assert.ok(local.includes('href="tel:18114294"'));
@@ -29,7 +29,23 @@ if(process.argv.includes('--compare-live')){
  console.log('SCOPE: read-only public HTML, not actual Naver SERP display, crawl/index or traffic; production may precede this PR.');
 }
 
+// PRs inspect the current deployment, not a not-yet-deployed candidate.
+// Only the observed retired root alias may be reported as pending before deployment.
+function rootAliasStatus(webSites,predeploy){
+ const target=[{name:NAME,url:ROOT,alternateName:null}];
+ const previous=[{name:NAME,url:ROOT,alternateName:'스마트24'}];
+ if(predeploy&&JSON.stringify(webSites)===JSON.stringify(previous))return 'pending-deployment';
+ assert.deepEqual(webSites,target,'root WebSite identity');
+ return 'current';
+}
+assert.equal(rootAliasStatus([{name:NAME,url:ROOT,alternateName:null}],false),'current');
+assert.equal(rootAliasStatus([{name:NAME,url:ROOT,alternateName:'스마트24'}],true),'pending-deployment');
+assert.throws(()=>rootAliasStatus([{name:NAME,url:ROOT,alternateName:'스마트24'}],false));
+assert.throws(()=>rootAliasStatus([{name:NAME,url:ROOT,alternateName:'unknown'}],true));
+assert.throws(()=>rootAliasStatus([{name:'unknown',url:ROOT,alternateName:'스마트24'}],true));
+assert.throws(()=>rootAliasStatus([],true));
 if(process.argv.includes('--audit-regions')){
+ const predeploy=process.argv.includes('--predeploy');
  const owners=JSON.parse(readFileSync('data/sitemap-url-owners.json','utf8'));
  const provinces=['seoul','busan','daegu','incheon','gwangju','daejeon','ulsan','sejong','gyeonggi','gangwon','chungbuk','chungnam','jeonbuk','jeonnam','gyeongbuk','gyeongnam','jeju'];
  const hubs=['/','/daeri/','/taksong/','/coverage/','/service/long-distance-daeri/','/service/taksong/','/service/corporate/'];
@@ -56,20 +72,23 @@ if(process.argv.includes('--audit-regions')){
     const robots=(head.match(/<meta\b[^>]*>/gi)??[]).filter(t=>['robots','yeti'].includes(attr(t,'name').toLowerCase())).map(t=>attr(t,'content'));
     assert.ok(![...robots,response.headers.get('x-robots-tag')||''].some(t=>/\b(?:noindex|none)\b/i.test(t)),'index restriction');
     for(const w of x.webSites){assert.equal(w.name,NAME,'WebSite name');assert.equal(w.url,ROOT,'WebSite URL')}
+    let aliasStatus='current';
     if(p==='/'){
-     assert.deepEqual(x.webSites,[{name:NAME,url:ROOT,alternateName:'스마트24'}]);
+     aliasStatus=rootAliasStatus(x.webSites,predeploy);
      assert.ok(html.includes('>전국대리운전 공식 홈페이지</a>'),'new homepage anchor not deployed');
      assert.ok(html.includes('title="전국대리운전 실제 운행사례 새 글"'),'new homepage RSS link label');
     }
-    checks.push({mode,ok:true,title:x.title});
+    checks.push({mode,ok:true,title:x.title,aliasStatus});
    }catch(e){checks.push({mode,ok:false,error:String(e.message).slice(0,350)})}
    await new Promise(resolve=>setTimeout(resolve,200));
   }
   const row={path:p,checks,ok:checks.every(c=>c.ok),sameTitle:checks.length===2&&checks.every(c=>c.ok)&&checks[0].title===checks[1].title};
-  row.ok=row.ok&&row.sameTitle;
+  row.ok=row.ok&&row.sameTitle&&checks[0].aliasStatus===checks[1].aliasStatus;
+  row.pendingDeployment=row.ok&&checks.some(c=>c.aliasStatus==='pending-deployment');
   results.push(row);console.log('KOREAN_LIVE_ROUTE '+JSON.stringify(row));
  }
- const report={checked:results.length,passed:results.filter(r=>r.ok).length,failed:results.filter(r=>!r.ok).length,requests:results.reduce((n,r)=>n+r.checks.length,0),hubs:hubs.length,provinceServiceRoutes:regional.length,recentLocalityRoutes:recent.length,scope:'Read-only production HTTP and simulated Yeti UA; not actual Naver crawl, index, displayed brand or traffic',naverIndexed:null,naverDisplayedBrand:null};
+ const report={phase:predeploy?'predeploy-baseline':'strict-production',checked:results.length,passed:results.filter(r=>r.ok&&!r.pendingDeployment).length,pendingDeployment:results.filter(r=>r.pendingDeployment).length,failed:results.filter(r=>!r.ok).length,requests:results.reduce((n,r)=>n+r.checks.length,0),hubs:hubs.length,provinceServiceRoutes:regional.length,recentLocalityRoutes:recent.length,scope:'Read-only production HTTP and simulated Yeti UA; not actual Naver crawl, index, displayed brand or traffic',naverIndexed:null,naverDisplayedBrand:null};
  console.log('KOREAN_LIVE_REGIONAL_IDENTITY '+JSON.stringify(report));
- if(report.failed)process.exitCode=1;
+ if(report.pendingDeployment)console.log('PENDING_DEPLOYMENT: root still exposes retired alias; strict production verification is required after rollout.');
+ if(report.failed||(!predeploy&&report.pendingDeployment))process.exitCode=1;
 }
