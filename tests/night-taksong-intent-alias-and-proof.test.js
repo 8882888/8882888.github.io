@@ -126,3 +126,11 @@ for(const [q,kind,term] of [['광주야간신용카드대리운전전화예약',
 assert.equal(combinedEngine.combinedBookingChoices('서울특별시 강남구 야간신용카드대리운전전화예약'),null);
 for(const [input,term] of [['2.5','2점5'],['3.5','3점5'],['25','25']]){const hit=combinedEngine.resolveCombinedBooking('서울특별시 '+input+'톤화물차탁송예약');assert.equal(hit.term,term+'톤화물차탁송예약');}
 console.log('PASS combined locality disambiguation and decimal tonnage preservation');
+
+// Core booking actions extend the existing regional resolver without replacing legacy reservations.
+assert.equal(combinedEngine.coreBookingTermCount,59);assert.equal(combinedEngine.coreBookingActionCount,3);
+for(const doc of combinedDocs){for(const [term,kind] of [['대리운전','daeri'],['24시간대리운전','daeri'],['새벽장거리대리운전','daeri'],['출퇴근대리운전','daeri'],['자동차탁송','taksong'],['24시자동차탁송','taksong'],['야간장거리탁송','taksong']])for(const [action,quote] of [['전화예약',false],['요금조회',true],['비용조회',true]]){const hit=combinedEngine.resolveCombinedBooking(doc.province+term+action);assert.ok(hit,doc.province+term+action);assert.equal(hit.region.full_name,doc.province);assert.equal(hit.kind,kind);assert.equal(hit.quote,quote);}}
+assert.equal(combinedEngine.resolveCombinedBooking('서울특별시 24시탁송예약'),null);
+assert.equal(combinedEngine.resolve('서울특별시 24시탁송예약').url,combinedEngine.resolve('서울특별시 24시탁송').url);
+const coreChoice=combinedEngine.combinedBookingChoices('중구24시대리운전전화예약');assert.ok(coreChoice.candidates.length>=2);assert.ok(coreChoice.candidates.every(c=>c.query.endsWith('24시대리운전전화예약')));
+console.log('PASS core regional booking actions across all provinces');
