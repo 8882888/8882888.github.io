@@ -46,14 +46,18 @@ jobs:
         run: |
           node - <<'NODE'
           const fs=require('node:fs'),assert=require('node:assert/strict');
-          const files=fs.readdirSync('assets/cycling-routes').filter(x=>x.endsWith('.svg'));
+          const files=fs.readdirSync('assets/cycling-routes').filter(x=>/^(?:nationwide|eastcoast|yeongsan|seomjin|geumgang|ocheon|nakdonggang)-taksong\.svg$/.test(x));
           assert.equal(files.length,7,'expected seven cycling-route posters');
           for(const name of files){
             const svg=fs.readFileSync('assets/cycling-routes/'+name,'utf8');
             assert.match(svg,/<svg[^>]*width="1200"[^>]*height="630"[^>]*viewBox="0 0 1200 630"/,'missing intrinsic size '+name);
             assert.match(svg,/<title[^>]*>[^<]+<\/title>/,'accessible title '+name);
           }
-          console.log('PASS cycling seven intrinsic 1200×630 SVG image dimensions');
+          const visuals=fs.readdirSync('assets/cycling-routes').filter(x=>/^visual-[a-z-]+-20261217\.svg$/.test(x));
+          assert.equal(visuals.length,14,'expected fourteen added course diagrams');
+          for(const name of visuals){const svg=fs.readFileSync('assets/cycling-routes/'+name,'utf8');assert.match(svg,/<svg[^>]*width="1200"[^>]*height="630"[^>]*viewBox="0 0 1200 630"/,name);assert.match(svg,/<title[^>]*>[^<]+<\/title>/,name);}
+          const handover=fs.readFileSync('assets/cycling-routes/vehicle-handover-20261217.svg','utf8');assert.match(handover,/<svg[^>]*width="1200"[^>]*height="960"[^>]*viewBox="0 0 1200 960"/);assert.match(handover,/<title[^>]*>[^<]+<\/title>/);
+          console.log('PASS seven original fare posters, fourteen course diagrams, and handover image dimensions');
           NODE
       - name: Confirm updated cycling image is published on Cloudtype before browser audit
         run: |

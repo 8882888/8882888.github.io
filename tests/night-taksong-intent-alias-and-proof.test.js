@@ -150,3 +150,9 @@ for(const [slug,name,id] of [["yeongsan","영산강","yeongsan-owner-fares-20261
 // Mobile outdoor fare images: retain original fares and use high contrast.
 for(const [q,image] of [['설악산탁송요금표','/assets/seoraksan-taksong-fares.svg'],['지리산탁송요금표','/assets/jirisan-taksong-fares.svg'],['영산강길자전거종주','/assets/cycling-routes/yeongsan-taksong.svg'],['금강길자전거종주','/assets/cycling-routes/geumgang-taksong.svg'],['섬진강길자전거종주','/assets/cycling-routes/seomjin-taksong.svg']]){assert.equal(keyword.resolve(q).image,image,q);const svg=read(image.slice(1));assert.ok(svg.includes('1811-4294'));assert.ok(!/fill="#(?:ffdf57|fff04b|ffe474)"/i.test(svg));}
 assert.ok(!read('lib/keyword-card-expansion.js').includes('fill="#fff04b"'));
+
+// Every official qualified locality: core service forms and terminal transport typos.
+let coreLocalityChecks=0;
+for(const region of combinedRows){for(const [term,kind,quote] of [['탁소','taksong',false],['24시탁소','taksong',false],['대리운전','daeri',false],['대리','daeri',false],['24시탁송','taksong',false],['24시탁소요금조회','taksong',true]]){const q=region.full_name+term;const hit=combinedEngine.resolve(q);assert.ok(hit,q);assert.equal(hit.region.full_name,region.full_name,q);assert.equal(hit.kind,kind,q);assert.equal(hit.quote,quote,q);coreLocalityChecks++;}}
+assert.equal(combinedEngine.resolve('중구탁소'),null);const typoChoices=combinedEngine.combinedBookingChoices('중구탁소');assert.ok(typoChoices.candidates.length>=2);assert.ok(typoChoices.candidates.every(c=>c.query.endsWith('탁송')));assert.equal(combinedEngine.resolve('존재하지않는가상지역탁소'),null);assert.equal(combinedEngine.resolve('서울특별시탁소기사모집'),null);
+console.log('PASS core and typo qualified-locality checks: '+coreLocalityChecks);

@@ -330,7 +330,7 @@
    if(controller)controller.abort();
    const query=input.value.trim();
    // An explicit region+service phrase determines the service, even after an earlier selection.
-   const inferred=/대리운전(?:업체|회사)?$|대리$/.test(query.replace(/\s+/g,''))?'daeri':/탁송(?:업체|회사)?$/.test(query.replace(/\s+/g,''))?'taksong':null;
+   const inferred=/대리운전(?:업체|회사)?$|대리$/.test(query.replace(/\s+/g,''))?'daeri':/(?:탁송|탁소)(?:업체|회사|전화예약|예약|요금조회|비용조회|요금견적|비용견적|요금|비용|견적)?$/.test(query.replace(/\s+/g,''))?'taksong':null;
    if(inferred&&select)select.value=inferred;
    if(query.replace(/\s+/g,'').length<2){
     reset(query?'지역명을 두 글자 이상 입력해 주세요.':'');return;
