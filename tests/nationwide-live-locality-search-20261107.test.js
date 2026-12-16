@@ -56,6 +56,16 @@ const max=explorer.suggestions('동',{kind:'taksong',limit:40});
 assert.equal(max.length,0,'Single-letter search must be limited');
 assert(explorer.suggestions('서울',{limit:100}).length<=12,'Hard cap to 12 suggestions');
 const server=read('server.js'),home=read('index.html');
+// Directory labels must not expose the internal Sejong grouping; preserve actual region URLs.
+const sejong=byFull.get('세종특별자치시');
+assert(sejong);
+assert(explorer.childrenFor(sejong).some(r=>r.name==='나성동'));
+assert(explorer.childrenFor(sejong).every(r=>r.name!=='(직할)'));
+assert(server.includes("const publicRegions=regions.filter(r=>!['(직할)','직할'].includes(r.name))"));
+assert(server.includes("const parts=r.full_name.split(' ').filter(p=>!['(직할)','직할'].includes(p))"));
+assert(server.includes("const fullName=regionalAreaHierarchy(r).map(x=>x.name).join(' ')"));
+assert(server.includes("const children=nationwideExplorer.childrenFor(r)"));
+
 assert(server.includes("if(pathname==='/api/locality-suggest'){"),'Autocomplete JSON API route missing');
 assert(server.includes('nationwideExplorer.suggestions(query,{kind,limit:8})'),'API must use real 17-province dataset');
 assert(server.includes("res.setHeader('x-robots-tag','noindex, nofollow')"),'Autocomplete must not be indexed');
