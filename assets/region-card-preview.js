@@ -108,7 +108,7 @@
    image:route.image,url:route.url,description:route.description,phone:'1811-4294'
   }]};
  }
- const guidePath=value=>['/route-taksong/','/daeri/','/taksong/','/service/','/special/','/business/','/설악산탁송/','/지리산탁송/'].map(prefix=>safePath(value,prefix)).find(Boolean)||null;
+ const guidePath=value=>['/routes/','/route-taksong/','/daeri/','/taksong/','/service/','/special/','/business/','/설악산탁송/','/지리산탁송/'].map(prefix=>safePath(value,prefix)).find(Boolean)||null;
  const addLink=(parent,href,text,cls)=>{
   const a=node('a',cls,text);a.href=href;parent.append(a);return a;
  };
@@ -250,7 +250,7 @@
    const full=addLink(actions,original||serviceFallback,'명함 원본 보기');
    fullLink=full;
    full.hidden=true;full.target='_blank';full.rel='noopener noreferrer';
-   addLink(actions,page,(card.course||card.mountain)?'코스별 전체 안내':'지역 상세 안내');
+   addLink(actions,page,(card.course||card.mountain)?'코스별 전체 안내':card.from&&card.to?'출발·도착 구간 상세 안내':'지역 상세 안내');
    // The site-wide consultation line is fixed; never trust an API card's alternate phone.
    addLink(actions,'tel:18114294','전화 1811-4294','smart24-card-phone');
    // Keep the verified mountain fare table visible independently of image or API loading.
@@ -279,6 +279,12 @@
     addLink(actions,page+'#smart24-course-handover-20261128','차량 인수·인계 안내');
     addLink(actions,'https://open.kakao.com/o/sGV88r7h','카카오 상담');
     article.append(title,picture,summary,description,actions);
+   }else if(card.from&&card.to){
+    const info=node('div','smart24-card-course-info');
+    info.append(node('h4','smart24-card-fare-heading','출발지 → 도착지'),node('p','',card.from+' → '+card.to),node('p','','실제 차량 위치와 도착 주소, 차종 및 이용 시간을 확인한 후 예상요금을 조회하세요.'));
+    addLink(actions,'/fare/?'+new URLSearchParams({service:card.kind,from:card.from,to:card.to}).toString(),(card.kind==='daeri'?'대리운전':'탁송')+' 예상요금 조회');
+    addLink(actions,'/route-search/?'+new URLSearchParams({service:card.kind,from:card.to,to:card.from}).toString(),'반대 방향 구간 조회');
+    article.append(title,picture,info,description,actions);
    }else if(card.regionName){
     const info=node('div','smart24-card-course-info');
     info.append(node('h4','smart24-card-fare-heading',card.regionName+' 안내사항·대리요금·탁송요금'),node('p','','실제 차량 위치, 도착지, 이용 시간, 차종을 확인합니다. 현재 요금과 배차는 상담 후 확정됩니다.'));
