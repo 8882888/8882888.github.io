@@ -73,6 +73,7 @@ test('nationwide directional keyword resolver supports qualified pairs, service 
   '기장군':['부산광역시 기장군'],'정관읍':['부산광역시 기장군 정관읍'],'강화군양도면':['인천광역시 강화군 양도면'],
   '강남구':['서울특별시 강남구'],'해운대구':['부산광역시 해운대구'],
   '중구':['서울특별시 중구','부산광역시 중구'],'광주':['광주광역시','경기도 광주시'],
+  '강서':['서울특별시 강서구','부산광역시 강서구'],'서울특별시강서구':['서울특별시 강서구'],'부산특별시강서구':[],
   '부산광역시중구':['부산광역시 중구'],'서울특별시중구':['서울특별시 중구'],
   '서울강남구':['서울특별시 강남구'],'대구수성구':['대구광역시 수성구'],
   '세종나성동':['세종특별자치시 (직할) 나성동'],'대구광역시':['대구광역시']
@@ -101,6 +102,17 @@ test('nationwide directional keyword resolver supports qualified pairs, service 
   assert.equal(u.searchParams.get('service'),service,q);
   assert.equal(u.searchParams.has('auto'),false,q);
  }
+ let options=null;
+ assert.equal(resolveTarget('강서부산탁송',lookup,'taksong',x=>options=x),null);
+ assert.equal(options.kind,'taksong');
+ assert.equal(options.candidates.length,2);
+ assert(options.candidates.some(x=>x.query==='서울특별시 강서구에서 부산광역시 탁송'));
+ assert(options.candidates.some(x=>x.query==='부산광역시 강서구에서 부산광역시 탁송'));
+ assert(src.includes("pathname==='/keyword-card/directional-route.svg'"));
+ assert(src.includes("url:routeKeywordPages.path(a,b,kind)"));
+ const client=fs.readFileSync(path.join(__dirname,'../assets/region-card-preview.js'),'utf8');
+ assert(client.includes("from:card.from,to:card.to"));
+ assert(client.includes("from:card.to,to:card.from"));
  for(const q of ['중구부산탁송','광주대구대리','부산부산탁송','서울강남구탁송','없는지역부산탁송','부산↔대구탁송','대구부산','부산탁송'])assert.equal(resolveTarget(q,lookup),null,q);
 });
 
