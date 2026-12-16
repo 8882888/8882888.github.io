@@ -56,3 +56,9 @@ for(const [q,url] of Object.entries(outdoor.directionAliases)){assert.equal(outd
 for(const q of ['대구탁송','설악산대리운전','자전거길탁송기사모집','지리산탁송법령'])assert.equal(outdoor.resolve(q),null,q);
 for(const p of ["설악산탁송/index.html","지리산탁송/index.html","route-taksong/index.html","route-taksong/courses/yeongsan/index.html","route-taksong/courses/seomjin/index.html","route-taksong/courses/eastcoast/index.html","route-taksong/courses/nakdonggang/index.html","route-taksong/courses/geumgang/index.html","route-taksong/courses/ocheon/index.html"]){const html=read(p);for(const token of ['id="outdoor-direction-handover-20261216"','외관 총 8컷','계기판','열쇠','역방향','href="tel:18114294"','/special/24-hour-service/','/daeri/'])assert.ok(html.includes(token),p+' '+token);}
 console.log('PASS outdoor directional aliases and handover guides');
+
+// Center-stage exact matching with visible fragment and direction-specific fare links.
+assert.equal(Object.keys(outdoor.partialAliases).length,1080);
+for(const [q,url] of Object.entries(outdoor.partialAliases)){assert.equal(outdoor.resolve(q,'taksong'),url,q);assert.equal(outdoor.resolve(q,'daeri'),null,q);const [p,fragment]=url.split('#');assert.ok(owners[p],p);assert.ok(read(decodeURI(p).slice(1)+'index.html').includes('id="'+fragment+'"'),url);}
+for(const q of ['중삼종주탁송','승촌보탁송','성중종주기사모집'])assert.ok(!Object.hasOwn(outdoor.partialAliases,q),q);
+console.log('PASS exact partial cycling and Jirisan directional aliases');
