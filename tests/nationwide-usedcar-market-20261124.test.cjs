@@ -66,7 +66,7 @@ test('National entry and original M Park/dealer/exporter guides remain distinct 
  assert.ok(page.includes('https://blog.naver.com/wjdtnr4757/224421653506'));
  assert.ok(hub.includes('href="/business/used-car/#national-usedcar-complex-pickup-20261124"'));
  assert.ok(hub.includes('href="/business/used-car/#usedcar-public-mpark-20261124"'));
- assert.ok(hub.includes('스마트24가 엠파크에 입점하거나 공식 제휴한 업체라는 뜻은 아닙니다'));
+ assert.ok(hub.includes('전국대리운전이 엠파크에 입점하거나 공식 제휴한 업체라는 뜻은 아닙니다'));
  assert.ok(read('package.json').includes('tests/nationwide-usedcar-market-20261124.test.cjs'));
  assert.equal((read('robots.txt').match(/^Sitemap:/gm)||[]).length,8);
 });

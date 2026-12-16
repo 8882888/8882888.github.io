@@ -57,7 +57,7 @@ test('Core dealer, Gangnam and exporter source-backed content preserved and new 
  assert.ok(business.includes('id="mpark-consumer-usedcar-20261124"'));
  assert.ok(business.includes('href="/business/used-car/#usedcar-public-mpark-20261124"'));
  assert.ok(business.includes('전국 중고차매매단지탁송｜일반 구매자도'));
- assert.ok(business.includes('스마트24가 엠파크에 입점하거나 공식 제휴한 업체라는 뜻은 아닙니다'));
+ assert.ok(business.includes('전국대리운전이 엠파크에 입점하거나 공식 제휴한 업체라는 뜻은 아닙니다'));
  assert.ok(page.indexOf('id="usedcar-public-mpark-20261124"')<page.indexOf('id="gangnam-imported-testdrive-corporate-20261123"'));
  assert.ok(page.includes('min-height:52px')&&page.includes(':focus-visible')&&page.includes('@media(max-width:560px)'));
  assert.ok(read('package.json').includes('usedcar-mpark-consumer-seo-20261124.test.cjs'));
