@@ -344,6 +344,43 @@ const sitemapOwnedReview={
 };
 console.log('NATIONWIDE_SITEMAP_OWNED_REVIEW '+JSON.stringify({...sitemapOwnedReview,top:sitemapOwnedQueue.slice(0,12).map(x=>({id:x.id,keyword:x.keyword,route:x.route,source:x.source,sitemapOwner:x.sitemapOwner,referenceCount:x.publicLocationCandidates.length}))}));
 
+// Keep non-owned guides separate from the publication queue. The registry is
+// source metadata only; absent ownership does not prove live noindex or a crawl error.
+const offSitemapQueue=pendingDossiers.filter(item=>{
+ const route='/'+item.kind+'/'+canonicalRegionPaths.get(item.region)+'/';
+ return !sitemapOwnedRoutes.has(route);
+}).map(item=>({
+ id:item.id,region:item.region,province:item.province,kind:item.kind,keyword:item.keyword,
+ source:item.source,route:'/'+item.kind+'/'+canonicalRegionPaths.get(item.region)+'/',
+ hasSourceCandidate:item.hasSourceCandidate,
+ hasPublicLocationReference:item.publicLocationCandidates.length>0,
+ hasExactCompanion:Boolean(item.companionGuide),
+ issues:item.issues,naverIndexed:null
+}));
+const countBy=(items,key)=>Object.fromEntries([...items.reduce((m,item)=>{
+ const k=key(item);m.set(k,(m.get(k)||0)+1);return m;
+},new Map())].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])));
+const offSitemapReview={
+ scope:'source editorial triage outside ownership registry; no live crawl, index or publication claim',
+ pending:offSitemapQueue.length,
+ byService:countBy(offSitemapQueue,x=>x.kind),
+ byProvince:countBy(offSitemapQueue,x=>x.province||'unknown'),
+ bySource:countBy(offSitemapQueue,x=>x.source),
+ withSourceCandidate:offSitemapQueue.filter(x=>x.hasSourceCandidate).length,
+ withPublicLocationReference:offSitemapQueue.filter(x=>x.hasPublicLocationReference).length,
+ withExactCompanion:offSitemapQueue.filter(x=>x.hasExactCompanion).length,
+ naverIndexed:null,
+ action:'Verify locality evidence and live canonical/index policy before considering sitemap inclusion'
+};
+if(offSitemapQueue.length!==sitemapOwnedReview.withoutSitemapOwner||
+ new Set(offSitemapQueue.map(x=>x.route)).size!==offSitemapQueue.length||
+ Object.values(offSitemapReview.bySource).reduce((a,b)=>a+b,0)!==offSitemapQueue.length)
+ throw Error('Off-sitemap editorial queue accounting mismatch');
+console.log('NATIONWIDE_OFF_SITEMAP_REVIEW '+JSON.stringify({...offSitemapReview,
+ candidates:offSitemapQueue.filter(x=>x.hasSourceCandidate||x.hasPublicLocationReference).slice(0,12),
+ editorialSample:offSitemapQueue.slice(0,12)
+}));
+
 const publicLocationReview={
  pending:pendingDossiers.length,
  pendingWithLocalReference:pendingDossiers.filter(x=>x.publicLocationCandidates.length).length,
@@ -390,6 +427,7 @@ const nationalAudit={
  publicLocationReview,
  publicLocationReviewQueue:readyLocalityQueue,
  sitemapOwnedReview,sitemapOwnedQueue,
+ offSitemapReview,offSitemapQueue,
  sharedNavigationCoverage,
  originalEvidenceQueue:pendingDossiers,
  balancedQueue:nationwideQueue,
@@ -418,6 +456,7 @@ const nationalMd=[
  '- 전수 검토 대기열은 상위 100건으로 자르지 않습니다. 매 차례 17개 시·도 × 대리·탁송 두 서비스에서 순환 선택합니다.',
  '- 실제 네이버 공식 색인·노출·클릭·CTR는 모두 미확인입니다. 보고서 수치를 색인 증가로 표시하지 않습니다.',
  '- 기존 사이트맵 소유권이 확인된 원본 개선 대기 '+sitemapOwnedReview.withSitemapOwner+'건 / 미등록 후보 '+sitemapOwnedReview.withoutSitemapOwner+'건 (소스 기준, 운영 및 실제 색인 별도 검증)',
+ '- 소유권 미확인 보완 대상 중 원본 근거 후보 '+offSitemapReview.withSourceCandidate+'건 / 공개 위치자료 '+offSitemapReview.withPublicLocationReference+'건 (별도 검증 전 자동 등록 금지)',
  '',
  '| 시·도 | 대리운전 | 자동차탁송 | 품질 통과 | 재검토 |',
  '|---|---:|---:|---:|---:|',

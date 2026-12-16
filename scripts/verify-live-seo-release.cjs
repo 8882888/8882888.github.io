@@ -143,10 +143,23 @@ async function main(){
    // Only broad administrative hubs are advertised in the public sitemap
    // index. Existing fine-grained 읍/면/동/리 routes still work for users,
    // but should not be promoted as thousands of repetitive index targets.
-   const publishedLocalityLevels=['province','city','county','district'];
+   // Province hubs already belong to the priority feed, not an empty
+   // duplicate province shard. Verify every canonical province URL there.
+   const {provinces}=require('../lib/homepage-v2.cjs');
+   if(provinces.length!==17||new Set(provinces.map(([,slug])=>slug)).size!==17)
+    throw Error('Expected 17 distinct province hubs');
+   for(const [,slug] of provinces)for(const kind of ['daeri','taksong']){
+    const route='/'+kind+'/'+slug+'/';
+    if(owners[route]!=='/sitemap-priority.xml'||
+       priorityXml.split('<loc>'+new URL(route,base).href+'</loc>').length-1!==1)
+     throw Error('Province hub missing or duplicated in priority sitemap: '+route);
+   }
+   if(root.includes(new URL('/sitemap-localities-province.xml',base).href))
+    throw Error('Empty duplicate province sitemap must not be promoted');
+   const publishedLocalityLevels=['city','county','district'];
    const withheldLocalityLevels=['eup','myeon','dong','ri'];
    const expectedCounts=JSON.parse(await read('/health/locality-sitemaps.json'));
-   const localityCounts={};
+   const localityCounts={province:34};
    for(const level of publishedLocalityLevels){
     const path='/sitemap-localities-'+level+'.xml';
     if(!root.includes(new URL(path,base).href))throw Error('Missing promoted locality sitemap: '+level);
@@ -157,8 +170,12 @@ async function main(){
      throw Error('Invalid promoted locality URLs: '+level);
     }
     const uniqueCount=new Set(urls.map(url=>url.href)).size;
-    if(uniqueCount!==urls.length||uniqueCount!==expectedCounts[level]){
-     throw Error('Promoted locality sitemap count mismatch: '+level+' expected '+expectedCounts[level]+' received '+uniqueCount);
+    // The health endpoint counts available routes before ownership filtering.
+    // The public XML must instead equal the exact canonical ownership set.
+    const owned=new Set(Object.keys(owners).filter(route=>owners[route]===path).map(route=>new URL(route,base).href));
+    if(uniqueCount!==urls.length||uniqueCount!==owned.size||
+       urls.some(url=>!owned.has(url.href))){
+     throw Error('Promoted locality sitemap ownership mismatch: '+level+' expected '+owned.size+' received '+uniqueCount);
     }
     for(const kind of ['daeri','taksong']){
      const sample=urls.find(url=>url.pathname.startsWith('/'+kind+'/'));

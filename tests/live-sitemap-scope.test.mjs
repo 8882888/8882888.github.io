@@ -20,7 +20,16 @@ test('only city, county and district locality feeds are promoted in public root 
 
 test('release verification keeps private broad-count diagnostics separate from published sitemap',()=>{
  const source=read('scripts/verify-live-seo-release.cjs');
- assert.match(source,/publishedLocalityLevels=\['province','city','county','district'\]/);
+ assert.match(source,/publishedLocalityLevels=\['city','county','district'\]/);
+ assert.match(source,/Province hub missing or duplicated in priority sitemap/);
+ assert.match(source,/Empty duplicate province sitemap must not be promoted/);
+ assert.match(source,/uniqueCount!==owned.size/);
+ assert.match(source,/urls.some\(url=>!owned.has\(url.href\)\)/);
+ const owners=JSON.parse(read('data/sitemap-url-owners.json'));
+ const provinces=['seoul','busan','daegu','incheon','gwangju','daejeon','ulsan','sejong','gyeonggi','gangwon','chungbuk','chungnam','jeonbuk','jeonnam','gyeongbuk','gyeongnam','jeju'];
+ for(const slug of provinces)for(const kind of ['daeri','taksong'])
+  assert.equal(owners['/'+kind+'/'+slug+'/'],'/sitemap-priority.xml');
+ assert.ok(!Object.values(owners).includes('/sitemap-localities-province.xml'));
  assert.match(source,/withheldLocalityLevels=\['eup','myeon','dong','ri'\]/);
  assert.match(source,/Missing promoted locality sitemap/);
  assert.match(source,/Thin or overlapping locality sitemap must not be promoted/);

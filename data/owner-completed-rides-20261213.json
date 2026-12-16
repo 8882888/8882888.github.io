@@ -1,0 +1,195 @@
+{
+  "sourceStart": "2026-12-12",
+  "sourceEnd": "2026-12-13",
+  "input": 46,
+  "completed": 17,
+  "excludedNonCompleted": 29,
+  "duplicatePublicSummary": 0,
+  "excludedUnresolvedRegion": 0,
+  "eligible": 17,
+  "eligibleDaeri": 13,
+  "eligibleTaksong": 4,
+  "method": "Owner-provided workbook; completed only; public administrative areas, recorded distance and fare. No private identifiers or precise addresses. Original month/day interpreted in upload year 2026. Explicit 탁, tonnage or toll inclusion marks transport. Registry validation required before publication.",
+  "records": [
+    {
+      "date": "2026-12-13",
+      "service": "daeri",
+      "departure": "울산광역시 남구 삼산동",
+      "destination": "울산광역시 울주군 온산읍",
+      "fare": "30,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 15
+    },
+    {
+      "date": "2026-12-13",
+      "service": "daeri",
+      "departure": "충청북도 청주시 흥덕구 복대동",
+      "destination": "경기도 의정부시 금오동",
+      "fare": "100,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 145.1
+    },
+    {
+      "date": "2026-12-13",
+      "service": "daeri",
+      "departure": "경기도 김포시 운양동",
+      "destination": "인천광역시 검단구 불로동",
+      "fare": "20,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 4.9
+    },
+    {
+      "date": "2026-12-13",
+      "service": "daeri",
+      "departure": "경기도 김포시 사우동",
+      "destination": "경기도 김포시 하성면",
+      "fare": "25,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 13.9
+    },
+    {
+      "date": "2026-12-12",
+      "service": "daeri",
+      "departure": "경상북도 경산시 옥곡동",
+      "destination": "경상북도 경산시 진량읍",
+      "fare": "30,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 16
+    },
+    {
+      "date": "2026-12-12",
+      "service": "daeri",
+      "departure": "경기도 여주시 점봉동",
+      "destination": "경기도 광주시 초월읍",
+      "fare": "50,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 44.2
+    },
+    {
+      "date": "2026-12-12",
+      "service": "daeri",
+      "departure": "경기도 양주시 장흥면",
+      "destination": "인천광역시 검단구 마전동",
+      "fare": "60,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 34.2
+    },
+    {
+      "date": "2026-12-12",
+      "service": "daeri",
+      "departure": "서울특별시 송파구 잠실동",
+      "destination": "경기도 광주시 초월읍",
+      "fare": "40,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 30.7
+    },
+    {
+      "date": "2026-12-12",
+      "service": "daeri",
+      "departure": "인천광역시 강화군 선원면",
+      "destination": "인천광역시 강화군 송해면",
+      "fare": "30,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 6.1
+    },
+    {
+      "date": "2026-12-12",
+      "service": "daeri",
+      "departure": "경기도 김포시 대곶면",
+      "destination": "경기도 김포시 구래동",
+      "fare": "30,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 8.6
+    },
+    {
+      "date": "2026-12-12",
+      "service": "daeri",
+      "departure": "경기도 김포시 북변동",
+      "destination": "서울특별시 은평구 불광동",
+      "fare": "30,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 25.2
+    },
+    {
+      "date": "2026-12-12",
+      "service": "daeri",
+      "departure": "경기도 김포시 대곶면",
+      "destination": "경기도 김포시 통진읍",
+      "fare": "20,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 7.8
+    },
+    {
+      "date": "2026-12-12",
+      "service": "taksong",
+      "departure": "경기도 안성시 대덕면",
+      "destination": "인천광역시 연수구 송도동",
+      "fare": "60,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 94,
+      "conditions": [
+        "통행료 포함"
+      ]
+    },
+    {
+      "date": "2026-12-12",
+      "service": "taksong",
+      "departure": "서울특별시 양천구 목동",
+      "destination": "전라남도 무안군 일로읍",
+      "fare": "130,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 331.5
+    },
+    {
+      "date": "2026-12-12",
+      "service": "daeri",
+      "departure": "부산광역시 사상구 감전동",
+      "destination": "경상남도 창원시 의창구 동읍",
+      "fare": "50,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 36.3
+    },
+    {
+      "date": "2026-12-12",
+      "service": "taksong",
+      "departure": "경기도 김포시 하성면",
+      "destination": "경기도 양주시 장흥면",
+      "fare": "55,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 43.8,
+      "conditions": [
+        "통행료 포함"
+      ]
+    },
+    {
+      "date": "2026-12-12",
+      "service": "taksong",
+      "departure": "강원특별자치도 횡성군 횡성읍",
+      "destination": "경기도 의정부시 용현동",
+      "fare": "120,000원",
+      "status": "completed",
+      "verified": true,
+      "recordedDistanceKm": 116.9,
+      "conditions": [
+        "통행료 포함"
+      ],
+      "vehicleType": "1톤 사다리차"
+    }
+  ]
+}

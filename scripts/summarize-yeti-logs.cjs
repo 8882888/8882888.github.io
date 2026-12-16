@@ -9,6 +9,8 @@ const completionKinds=new Set(['finished','closed-before-finish']);
 const robotsKinds=new Set(['contains-noindex','present-without-noindex','absent']);
 function summarize(lines){
  const out={scope:'Yeti User-Agent candidates only; not verified crawler visits or official Naver indexing',records:0,invalidRecords:0,firstAt:null,lastAt:null,status:{},completion:{finished:0,'closed-before-finish':0,unknown:0},robotsHeader:{'contains-noindex':0,'present-without-noindex':0,absent:0,unknown:0},finished2xxWithoutHeaderNoindex:0,finished2xxUnknownHeader:0,latencyMs:{count:0,mean:null,max:null},families:{}};
+ const finishedHtmlMs=[],finishedHtmlBytes=[];
+ const downloads=out.finishedHtmlDownloads={records:0,declaredSizeUnknown:0,latencyUnknown:0,gzip:0,identityOrOther:0,latencyMs:null,declaredBytes:null};
  let sum=0;
  for(const line of lines){
   const at=String(line).indexOf(marker);
@@ -31,6 +33,14 @@ function summarize(lines){
   if(typeof row.responseMs==='number'&&Number.isFinite(row.responseMs)&&row.responseMs>=0){
    sum+=row.responseMs;out.latencyMs.count++;out.latencyMs.max=Math.max(out.latencyMs.max??0,row.responseMs);
   }
+  // Completed GET HTML 200s only: HEAD, XML, failures and interrupted requests
+  // must not distort the page-download diagnostic.
+  if(completion==='finished'&&row.method==='GET'&&row.status===200&&row.responseType==='text/html'){
+   downloads.records++;
+   if(row.encoding==='gzip')downloads.gzip++;else downloads.identityOrOther++;
+   if(typeof row.responseMs==='number'&&Number.isFinite(row.responseMs)&&row.responseMs>=0)finishedHtmlMs.push(row.responseMs);else downloads.latencyUnknown++;
+   if(Number.isSafeInteger(row.declaredBytes)&&row.declaredBytes>=0)finishedHtmlBytes.push(row.declaredBytes);else downloads.declaredSizeUnknown++;
+  }
   const p=typeof row.path==='string'?row.path:'';
   // Classify by fixed families only; never emit arbitrary paths or request data.
   const family=p==='/'?'home':p==='/robots.txt'?'robots':/^\/sitemap[^/]*\.xml$/.test(p)?'sitemap':/^\/(rss|feed)\.xml$/.test(p)?'feed':p==='/daeri/'?'daeri-hub':p==='/taksong/'?'taksong-hub':p.startsWith('/daeri/')?'daeri-region-or-route':p.startsWith('/taksong/')?'taksong-region-or-route':p.startsWith('/service/')||p.startsWith('/special/')?'service':p.startsWith('/reviews/')?'review':p.startsWith('/fare/')?'fare':'other';
@@ -39,6 +49,15 @@ function summarize(lines){
   if(row.status>=400)g.http4xx5xx++;if(robots==='contains-noindex')g.noindexHeader++;
  }
  if(out.latencyMs.count)out.latencyMs.mean=Math.round(sum/out.latencyMs.count);
+ const distribution=values=>{
+  if(!values.length)return null;
+  values.sort((a,b)=>a-b);
+  const pct=p=>values[Math.ceil(values.length*p)-1];
+  return {count:values.length,p50:pct(0.5),p95:pct(0.95),max:values.at(-1)};
+ };
+ downloads.latencyMs=distribution(finishedHtmlMs);
+ downloads.declaredBytes=distribution(finishedHtmlBytes);
+ downloads.scope='Server-side completed HTML GET observations only; declared Content-Length is not measured network download size; not Naver official crawl metrics';
  return out;
 }
 if(require.main===module){

@@ -76,13 +76,19 @@ test('new paragraphs are not interchangeable boilerplate across the 28 reviewed 
 
 test('reviewed locality guidance is visible in crawler-facing HTML rather than source files alone',async()=>{
  const {spawn}=require('node:child_process');
- const port=39876,host='http://127.0.0.1:'+port;
- const child=spawn(process.execPath,['server.js'],{cwd:ROOT,env:{...process.env,PORT:String(port),PUBLIC_HOST:'jeongukdaeri.kr'},stdio:'ignore'});
+ let host=null,output='',errors='';
+ const child=spawn(process.execPath,['server.js'],{cwd:ROOT,env:{...process.env,PORT:'0',PUBLIC_HOST:'jeongukdaeri.kr'},stdio:['ignore','pipe','pipe']});
+ child.stdout.on('data',chunk=>{
+  output=(output+String(chunk)).slice(-8192);
+  const match=output.match(/Dynamic website listening on (\d+)/);
+  if(match)host='http://127.0.0.1:'+match[1];
+ });
+ child.stderr.on('data',chunk=>{errors=(errors+String(chunk)).slice(-4096);});
  try{
   let started=false;
   for(let i=0;i<90;i++){
-   if(child.exitCode!==null)throw Error('local source server exited '+child.exitCode);
-   try{const r=await fetch(host+'/health',{signal:AbortSignal.timeout(1200)});if(r.ok){started=true;break;}}catch{}
+   if(child.exitCode!==null)throw Error('local source server exited '+child.exitCode+'; '+(errors.match(/\b(?:EADDRINUSE|EACCES|MODULE_NOT_FOUND|ERR_[A-Z_]+)\b/)?.[0]||'startup error'));
+   if(host)try{const r=await fetch(host+'/health',{signal:AbortSignal.timeout(1200)});if(r.ok){started=true;break;}}catch{}
    await new Promise(resolve=>setTimeout(resolve,225));
   }
   assert(started,'local source server started');

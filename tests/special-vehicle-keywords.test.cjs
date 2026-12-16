@@ -4,7 +4,7 @@ const {spawn}=require('node:child_process');
 const path=require('node:path');
 const {resolve,AERIAL,LADDER,HEAVY}=require('../lib/special-vehicle-keywords.cjs');
 const sitemapOwners=require('../data/sitemap-url-owners.json');
-const root=path.resolve(__dirname,'..'),PORT=39862,base='http://127.0.0.1:'+PORT;
+const root=path.resolve(__dirname,'..');
 const keywords=[
  ['고소차탁송',AERIAL],['고소차량탁송',AERIAL],['고소작업차탁송',AERIAL],['고소작업차량탁송',AERIAL],
  ['1톤고소차탁송',AERIAL],['3.5톤고소차탁송',AERIAL],['3.5톤고소차량탁송',AERIAL],
@@ -33,14 +33,19 @@ test('all key aerial work truck and other special vehicle phrases resolve to thr
  assert.equal(resolve('1톤사다리차임대'),null);
 });
 test('aerial lift is one indexable, grounded canonical page; aliases never spawn separate SEO documents',async()=>{
- const cp=spawn(process.execPath,['server.js'],{cwd:root,env:{...process.env,PORT:String(PORT),PUBLIC_HOST:'jeongukdaeri.kr'},stdio:['ignore','pipe','pipe']});
- let diagnostics='';
+ const cp=spawn(process.execPath,['server.js'],{cwd:root,env:{...process.env,PORT:'0',PUBLIC_HOST:'jeongukdaeri.kr'},stdio:['ignore','pipe','pipe']});
+ let diagnostics='',startupStdout='',base='';
+ cp.stdout.on('data',chunk=>{
+  startupStdout=(startupStdout+String(chunk)).slice(-12000);
+  const match=startupStdout.match(/Dynamic website listening on (\d+)(?:\r?\n)/);
+  if(match&&Number(match[1])>0&&Number(match[1])<=65535)base='http://127.0.0.1:'+match[1];
+ });
  for(const stream of [cp.stdout,cp.stderr])stream.on('data',chunk=>{diagnostics=(diagnostics+String(chunk)).slice(-12000)});
  try{
   let live=false;
   for(let i=0;i<100;i++){
    if(cp.exitCode!==null)throw Error('server exited '+cp.exitCode+'\n'+diagnostics);
-   try{if((await fetch(base+'/health',{signal:AbortSignal.timeout(1200)})).ok){live=true;break}}catch{}
+   try{if(base&&(await fetch(base+'/health',{signal:AbortSignal.timeout(1200)})).ok){live=true;break}}catch{}
    await new Promise(r=>setTimeout(r,300));
   }
   assert.ok(live,'local Smart24 test server starts\n'+diagnostics);

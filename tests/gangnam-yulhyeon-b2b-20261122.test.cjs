@@ -114,16 +114,18 @@ test('Regional SSR and national discovery preserve source-priority order, review
  assert.ok(!s.includes('/sitemap-gangnam-market.xml'));
 });
 test('Real HTTP renders Gangnam / Yulhyeon unique SEO and returns canonical keyword redirects',async()=>{
- const port=39964,base='http://127.0.0.1:'+port;
- const cp=spawn(process.execPath,['server.js'],{cwd:root,env:{...process.env,PORT:String(port),PUBLIC_HOST:'jeongukdaeri.kr'},stdio:'ignore'});
+ const port=await new Promise((resolve,reject)=>{const probe=require('node:net').createServer();probe.once('error',reject);probe.listen(0,'127.0.0.1',()=>{const n=probe.address().port;probe.close(err=>err?reject(err):resolve(n))})});
+ const base='http://127.0.0.1:'+port;
+ const cp=spawn(process.execPath,['server.js'],{cwd:root,env:{...process.env,PORT:String(port),PUBLIC_HOST:'jeongukdaeri.kr'},stdio:['ignore','pipe','pipe']});
+ let diagnostic='';for(const stream of [cp.stdout,cp.stderr])stream.on('data',chunk=>{diagnostic=(diagnostic+chunk.toString()).slice(-12000)});
  try{
   let ready=false;
   for(let t=0;t<100;t++){
-   if(cp.exitCode!==null)throw Error('Region server exited '+cp.exitCode);
+   if(cp.exitCode!==null)throw Error('Region server exited '+cp.exitCode+'\n'+diagnostic);
    try{if((await fetch(base+'/health',{signal:AbortSignal.timeout(900)})).ok){ready=true;break}}catch{}
    await new Promise(r=>setTimeout(r,260));
   }
-  assert.ok(ready,'Gangnam SEO HTTP server must start');
+  assert.ok(ready,'Gangnam SEO HTTP server must start\n'+diagnostic);
   for(const [url,phrase] of [
    ['/daeri/seoul/gangnam-gu/','강남대리운전 | 강남역·테헤란로 법인·후불·고급·장거리'],
    ['/taksong/seoul/gangnam-gu/','강남탁송·강남수입차탁송'],
@@ -155,5 +157,5 @@ test('Real HTTP renders Gangnam / Yulhyeon unique SEO and returns canonical keyw
    assert.equal(resp.status,302,q);
    assert.equal(resp.headers.get('location'),loc,q);
   }
- }finally{cp.kill('SIGTERM')}
+ }finally{if(cp.exitCode===null&&cp.signalCode===null){await new Promise(resolve=>{const timeout=setTimeout(()=>{cp.kill('SIGKILL');resolve()},3000);cp.once('exit',()=>{clearTimeout(timeout);resolve()});cp.kill('SIGTERM')})}}
 });

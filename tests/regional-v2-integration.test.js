@@ -53,7 +53,6 @@ test('v2 official canonical pages and isolated redirect/noindex routes', {timeou
    ['taksong','/taksong/sejong/jikhal/bugang-myeon/galsan-ri/'],
    ['daeri','/daeri/sejong/jikhal/geumnam-myeon/gamseong-ri/'],
    ['taksong','/taksong/sejong/jikhal/geumnam-myeon/gamseong-ri/'],
-   ['daeri','/daeri/gyeonggi/gapyeong-gun/jojong-myeon/hyeon-ri/'],
    ['taksong','/taksong/chungbuk/goesan-gun/sosu-myeon/su-ri/']
   ];
   for(const [kind,route] of sourceOnly){
@@ -66,6 +65,21 @@ test('v2 official canonical pages and isolated redirect/noindex routes', {timeou
     'Unverified village must remain safely noindex: '+route);
    assert(html.includes('href="/fare/"')||html.includes('action="/fare/"'),
     'Village booking/quote link should not be deleted: '+route);
+  }
+  const reviewedFeed=await get('/sitemap-locality-evidence.xml');
+  assert.equal(reviewedFeed.status,200);
+  const reviewedXml=await reviewedFeed.text();
+  for(const [route,marker] of [
+   ['/daeri/gyeonggi/gapyeong-gun/jojong-myeon/hyeon-ri/','hyeon-ri-driver'],
+   ['/taksong/gyeonggi/gapyeong-gun/jojong-myeon/hyeon-ri/','hyeon-ri-transfer']
+  ]){
+   const page=await get(route);
+   assert.equal(page.status,200,route);
+   const html=await page.text();
+   assert.ok(html.includes('id="'+marker+'"'),route+' reviewed guide');
+   assert.doesNotMatch(html,/<meta\s+name="robots"\s+content="noindex/i);
+   assert.doesNotMatch(page.headers.get('x-robots-tag')||'',/noindex/i);
+   assert.ok(reviewedXml.includes('<loc>https://jeongukdaeri.kr'+route+'</loc>'),route+' sitemap');
   }
   const xml=await get('/local-service/sitemap.xml');assert.equal(xml.status,200);assert(!(await xml.text()).includes('/local-service/sejong/daeri/'));
  }finally{child.kill('SIGTERM');await new Promise(resolve=>{if(child.exitCode!==null)return resolve();const t=setTimeout(resolve,3000);child.once('exit',()=>{clearTimeout(t);resolve();});});}

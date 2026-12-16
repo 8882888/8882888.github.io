@@ -32,6 +32,16 @@ test('provider permission or quota response never fabricates quote or retries',a
  assert(html.includes('도로거리 제공 서비스의 연결 설정 또는 이용 한도 문제'),'show an accurate consultation fallback');
  assert(html.includes('확인되지 않은 거리나 요금은 표시하지 않습니다.'));
 });
+test('authentication and rate-limit HTTP status is classified even without a JSON error message',async()=>{
+ for(const status of [401,403,429]){
+  const x=getLookup([{status,body:null}]);
+  await assert.rejects(x.lookup('서울역','부산역',signal),e=>e.kind==='provider-config'&&e.status===status);
+  assert.equal(x.calls(),1);
+ }
+ const x=getLookup([{status:503,body:{error:'rate limit exceeded'}}]);
+ await assert.rejects(x.lookup('서울역','부산역',signal),e=>e.kind==='provider-config');
+ assert.equal(x.calls(),1);
+});
 test('single transient 503 is retried, but a genuine 404 is not',async()=>{
  const transient=getLookup([{status:503,body:{error:'temporarily unavailable'}},{body:{distanceKm:202,durationMinutes:192}}]);
  assert.equal((await transient.lookup('청주','대전',signal)).distanceKm,202);
@@ -73,7 +83,9 @@ test('outage preserves route for explicit copy and Kakao consultation without au
  assert.match(feedback.textContent,/복사했습니다/);
  assert.equal(chat.href,'https://open.kakao.com/o/sGV88r7h');
  assert.match(note.textContent,/자동 전송되지 않습니다/);
- assert(html.includes('result.append(contact);appendUnavailableQuoteConsultation(from,to,service)}finally'));
+ const failure=html.slice(html.indexOf('}catch(err){result.replaceChildren();'),html.indexOf('}finally{clearTimeout(timer)'));
+ assert.ok(failure.includes('appendUnavailableQuoteConsultation(from,to,service)'));
+ assert.ok(failure.indexOf('result.append(contact)')>=0&&failure.indexOf('result.append(contact)')<failure.indexOf('appendUnavailableQuoteConsultation(from,to,service)'));
 });
 test('unavailable clipboard selects customer request for manual copying',async()=>{
  const [,request,copy,feedback]=consultationPanel(undefined);
@@ -81,4 +93,15 @@ test('unavailable clipboard selects customer request for manual copying',async()
  assert.equal(request.focused,true);
  assert.equal(request.selected,true);
  assert.match(feedback.textContent,/직접 복사/);
+});
+
+test('pending and failed quotes prioritize a genuine call link; configuration failures do not offer futile retries',()=>{
+ const loading=html.slice(html.indexOf('const pendingCall='),html.indexOf('const controller=new AbortController(),timer='));
+ assert.ok(loading.includes("pendingCall.href='tel:18114294'"));
+ assert.ok(loading.includes('result.append('));
+ const failure=html.slice(html.indexOf('}catch(err){result.replaceChildren();'),html.indexOf('appendUnavailableQuoteConsultation(from,to,service)}finally'));
+ assert.ok(failure.includes("contact.href='tel:18114294'"));
+ assert.ok(failure.indexOf('result.append(contact)')<failure.indexOf('const retry='));
+ assert.ok(failure.includes("if(err?.kind!=='provider-config'){const retry="));
+ assert.ok(failure.includes('확인되지 않은 거리나 요금은 표시하지 않습니다.'));
 });

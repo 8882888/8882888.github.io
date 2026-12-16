@@ -75,3 +75,44 @@ test('shared production service-intent hero prioritizes native telephone action 
  }
  assert.ok(!enhance(legacy,'/service/golf/').includes('id="national-service-primary-call-20261209"'));
 });
+
+test('compact national daeri exposes four booking shortcuts after telephone and quote without altering taksong',()=>{
+ const legacy='<html><head><title>test</title></head><body></body></html>';
+ const html=render({legacy,kind:'daeri'});
+ const nav=html.match(/<nav id="national-daeri-quick-reservation-20261212"[^>]*>[\s\S]*?<\/nav>/)?.[0];
+ assert.ok(nav);
+ const routes=['/service/corporate/#corporate-year-end-booking-20261209','/service/corporate/#corporate-card-daeri-20261210','/service/long-distance-daeri/','/special/24-hour-service/'];
+ for(const route of routes){assert.ok(owners[route.split('#')[0]],route);assert.ok(nav.includes('href="'+route+'"'),route);}
+ const corporate=require('node:fs').readFileSync(require('node:path').join(__dirname,'../service/corporate/index.html'),'utf8');
+ for(const route of routes.filter(x=>x.includes('#')))assert.ok(corporate.includes('id="'+route.split('#')[1]+'"'));
+ assert.equal((nav.match(/<a\b/g)||[]).length,4);
+ assert.ok(html.indexOf('id="national-daeri-night-call-v2"')<html.indexOf('id="national-hub-fare-v2"'));
+ assert.ok(html.indexOf('id="national-hub-fare-v2"')<html.indexOf(nav));
+ assert.ok(!render({legacy,kind:'taksong'}).includes('id="national-daeri-quick-reservation-20261212"'));
+});
+
+test('shared national daeri first screen links year-end, corporate card, long-distance and night reservations in both layouts',()=>{
+ const {enhance}=require('../lib/service-keyword-entry');
+ const legacy='<html><head><title>test</title></head><body><header>test</header></body></html>';
+ for(const input of [legacy,render({legacy,kind:'daeri'})]){
+  const html=enhance(input,'/daeri/');
+  const nav=html.match(/<nav id="national-daeri-booking-intents-20261210"[^>]*>[\s\S]*?<\/nav>/)?.[0];
+  assert.ok(nav);
+  for(const route of ['/service/corporate/#corporate-year-end-booking-20261209','/service/corporate/#corporate-card-daeri-20261210','/service/long-distance-daeri/','/special/24-hour-service/'])assert.ok(nav.includes('href="'+route+'"'),route);
+  assert.ok(html.indexOf('id="national-service-primary-call-20261209"')<html.indexOf(nav));
+  assert.ok(!html.includes('>24시탁송 예약 안내</a>'));
+ }
+ assert.ok(!enhance(legacy,'/taksong/').includes('id="national-daeri-booking-intents-20261210"'));
+});
+
+test('overnight canonical offers direct service-specific phone and fare choices without creating new index targets',()=>{
+ const html=require('node:fs').readFileSync(require('node:path').join(__dirname,'../special/24-hour-service/index.html'),'utf8');
+ const section=html.match(/<section id="overnight-direct-booking-20261212"[^>]*>[\s\S]*?<\/section>/)?.[0];
+ assert.ok(section);
+ assert.equal((section.match(/href="tel:18114294"/g)||[]).length,2);
+ for(const term of ['24시탁송','24시간대리','24시간대리운전','전국대리운전','/fare/?service=daeri','/fare/?service=taksong','/daeri/','/service/long-distance-taksong/','즉시 배차를 보장하지 않습니다'])assert.ok(section.includes(term),term);
+ assert.equal((html.match(/<h1\b/g)||[]).length,1);
+ assert.ok(html.includes('rel="canonical" href="https://jeongukdaeri.kr/special/24-hour-service/"'));
+ assert.ok(owners['/special/24-hour-service/']);
+ assert.ok(html.indexOf('id="service-direct-call-20261203"')<html.indexOf(section));
+});

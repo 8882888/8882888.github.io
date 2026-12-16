@@ -68,3 +68,34 @@ test('historical third-party displayed fares are not advertised as current Smart
    'third-party displayed fares cannot be advertised as Smart24 quote');
  assert(section.includes('href="tel:18114294"'),'customer has actual consultation path');
 });
+
+test('first-screen fare telephone and four latest real completed quote presets remain separate from historical and estimated fares',()=>{
+ const batch=JSON.parse(read('data/owner-completed-rides-20261212.json'));
+ const header=fare.slice(fare.indexOf('<body><header>'),fare.indexOf('</header>'));
+ assert.match(header,/<a id="fare-first-call-20261212" class="fare-first-call" href="tel:18114294"/);
+ assert(fare.indexOf('id="fare-first-call-20261212"')<fare.indexOf('id="quote-form"'));
+ assert.match(fare,/header \.fare-first-call\{[^}]*min-height:48px/);
+ assert.match(fare,/html\.regional-fare-embed body>header/);
+ const start=fare.indexOf('<section id="fare-owner-completed-presets-20261212"');
+ const stop=fare.indexOf('</section>',start);
+ assert(start>fare.indexOf('id="quote-form"')&&stop>start);
+ const html=fare.slice(start,stop);
+ assert.match(html,/2026년 12월 11일/);
+ assert.match(html,/당시 기록요금이며 현재 확정요금이 아닙니다/);
+ const buttons=[...html.matchAll(/<button type="button" data-fare-service="(daeri|taksong)" data-fare-from="([^"]+)" data-fare-to="([^"]+)">([^]*?)<\/button>/g)];
+ assert.equal(buttons.length,4);
+ assert.equal(new Set(buttons.map(x=>x.slice(1,4).join('|'))).size,4);
+ for(const [,kind,from,to,body] of buttons){
+  const row=batch.records.find(x=>x.service===kind&&x.departure===from&&x.destination===to);
+  assert(row&&row.verified&&row.status==='completed'&&row.date==='2026-12-11');
+  assert(body.includes('기록거리 '+row.recordedDistanceKm+'km'));
+  assert(body.includes('당시 '+row.fare));
+  assert.equal(body.includes('통행료 포함'),row.conditions?.includes('통행료 포함')===true);
+  if(row.vehicleType)assert(body.includes(row.vehicleType));
+  if(row.paymentType)assert(body.includes(row.paymentType));
+  assert(body.includes('새 예상요금 조회'));
+ }
+ assert.equal(buttons.filter(x=>x[1]==='daeri').length,2);
+ assert.equal(buttons.filter(x=>x[1]==='taksong').length,2);
+ assert(html.includes('href="tel:18114294"'));
+});

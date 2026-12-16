@@ -8,8 +8,6 @@ const data=require('../data/service-center-keywords-20261117.json');
 const sitemapOwners=require('../data/sitemap-url-owners.json');
 
 const BASE='https://jeongukdaeri.kr';
-const PORT=39872;
-const LOCAL='http://127.0.0.1:'+PORT;
 const ROOT=path.resolve(__dirname,'..');
 const brands=['현대서비스센터탁송','벤츠서비스센터탁송','볼보서비스센터탁송'];
 const brandPath=name=>'/taksong/type/'+Buffer.from(name,'utf8').toString('hex')+'/';
@@ -61,17 +59,23 @@ test('schema helper links only public canonical page, service and accurate bread
 });
 
 test('service-center pages remain indexable, are linked from sitemap, and expose truthful JSON-LD',async()=>{
- const child=spawn(process.execPath,['server.js'],{cwd:ROOT,env:{...process.env,PORT:String(PORT),PUBLIC_HOST:'jeongukdaeri.kr'},stdio:['ignore','ignore','pipe']});
- let startupStderr='';
+ const child=spawn(process.execPath,['server.js'],{cwd:ROOT,env:{...process.env,PORT:'0',PUBLIC_HOST:'jeongukdaeri.kr'},stdio:['ignore','pipe','pipe']});
+ let startupStderr='',startupStdout='',LOCAL='';
+ // Let the OS assign an unused port, and use only this child's announced address.
+ child.stdout.on('data',chunk=>{
+  startupStdout=(startupStdout+chunk.toString()).slice(-12000);
+  const match=startupStdout.match(/Dynamic website listening on (\d+)(?:\r?\n)/);
+  if(match&&Number(match[1])>0&&Number(match[1])<=65535)LOCAL='http://127.0.0.1:'+match[1];
+ });
  child.stderr.on('data',chunk=>{startupStderr=(startupStderr+chunk.toString()).slice(-12000);});
  try{
   let ready=false;
   for(let i=0;i<120;i++){
    if(child.exitCode!==null)throw Error('server exited '+child.exitCode+'\n'+startupStderr);
-   try{if((await fetch(LOCAL+'/health',{signal:AbortSignal.timeout(1300)})).ok){ready=true;break}}catch{}
+   try{if(LOCAL&&(await fetch(LOCAL+'/health',{signal:AbortSignal.timeout(1300)})).ok){ready=true;break}}catch{}
    await new Promise(resolve=>setTimeout(resolve,200));
   }
-  assert(ready,'local server started\n'+startupStderr);
+  assert(ready,'local server started\n'+startupStdout+'\n'+startupStderr);
   const sitemapFeeds=['/sitemap.xml','/sitemap-priority.xml'];
   const sitemapBodies=new Map();
   for(const feed of sitemapFeeds){
@@ -111,6 +115,17 @@ test('service-center pages remain indexable, are linked from sitemap, and expose
    }else{
     const name=brands.find(b=>brandPath(b)===p);
     assert(html.includes(name+' 안내'),name+' visible page');
+    const cardPath='/assets/service-center-card-'+Buffer.from(name,'utf8').toString('hex')+'.png';
+    assert(html.includes('property="og:image" content="'+BASE+cardPath+'"'));
+    assert(html.includes('src="'+cardPath+'"'));
+    assert(html.includes('alt="'+name+' 상담 안내 명함 1811-4294"'));
+    const image=await fetch(LOCAL+cardPath,{signal:AbortSignal.timeout(30000)});
+    assert.equal(image.status,200);
+    assert.match(image.headers.get('content-type'),/^image\/png/);
+    const png=Buffer.from(await image.arrayBuffer());
+    assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+    assert.equal(png.readUInt32BE(16),1200);
+    assert.equal(png.readUInt32BE(20),800);
     assert(html.includes('상용차·대형트럭 서비스센터와 구분'),name+' truck/passenger distinction');
    }
   }
@@ -119,4 +134,11 @@ test('service-center pages remain indexable, are linked from sitemap, and expose
   const robotsTxt=await robots.text();
   assert(!/Disallow:\s*\/taksong(?:\/types?|\/type\/)/.test(robotsTxt),'crawler block not allowed on audited service pages');
  }finally{child.kill();}
+});
+
+test('brand card visual whitelist rejects arbitrary paths and external hosts',()=>{
+ const {isSafeVisual}=require('../lib/visual-policy');
+ for(const name of brands)assert.equal(isSafeVisual(BASE+'/assets/service-center-card-'+Buffer.from(name,'utf8').toString('hex')+'.png'),true);
+ assert.equal(isSafeVisual(BASE+'/assets/service-center-card-1234.png'),false);
+ assert.equal(isSafeVisual('https://example.com/assets/service-center-card-'+Buffer.from(brands[0],'utf8').toString('hex')+'.png'),false);
 });

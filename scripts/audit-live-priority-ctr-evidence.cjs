@@ -10,11 +10,12 @@ const fetchBase=process.env.LIVE_SITE_URL||publicBase;
 const priority=read('data/priority-regions.json').pages;
 const focus=read('data/naver-regional-focus-sixth-100.json').priority;
 const baseline=read('data/naver-search-baseline-20261105.json');
+// The explicit SEO registry is the final override in servicePage(), not
+// the earlier legacy Gangneung defaults. Keep live checks on that source.
+const seoByPath=new Map(read('data/seo-pages.json').pages.map(x=>[x.path,x]));
 const targets=[
- {region:'강원특별자치도 강릉시',kind:'daeri',path:'/daeri/gangwon/gangreung-si/',
-  headline:'강릉대리운전 | 야간·심야 귀가 요금조회·전화예약'},
- {region:'강원특별자치도 강릉시',kind:'taksong',path:'/taksong/gangwon/gangreung-si/',
-  headline:'강릉탁송·자동차탁송 비용조회 | 장거리 차량이동·예약'}
+ {region:'강원특별자치도 강릉시',kind:'daeri',path:'/daeri/gangwon/gangreung-si/',terms:['강릉대리운전','요금조회','전화예약','심야','장거리']},
+ {region:'강원특별자치도 강릉시',kind:'taksong',path:'/taksong/gangwon/gangreung-si/',terms:['강릉탁송','자동차탁송','비용조회','장거리','차량회수']}
 ];
 function ensure(ok,message){if(!ok)throw Error(message)}
 function uniqueMatch(html,re,message){
@@ -46,15 +47,23 @@ async function main(){
    const html=await res.text();
    const title=uniqueMatch(html,/<title>([^<]*)<\/title>/g,'title')[1];
    const h1=uniqueMatch(html,/<h1(?:\s[^>]*)?>([^<]*)<\/h1>/g,'H1')[1];
-   const expectedTitle=item.headline+' | 전국대리운전';
+   const metadata=seoByPath.get(item.path);
+   ensure(metadata?.title&&metadata?.description,'missing final SEO registry metadata');
+   const suffix=' | 전국대리운전';
+   const expectedTitle=metadata.title.endsWith(suffix)?metadata.title:metadata.title+suffix;
+   const expectedH1=expectedTitle.slice(0,-suffix.length);
+   ensure(item.terms.every(term=>expectedH1.includes(term)),'final registry lacks priority commercial intent');
    ensure(title===expectedTitle,'stale or incorrect live title: '+title);
-   ensure(h1===item.headline,'stale or incorrect live H1: '+h1);
+   ensure(h1===expectedH1,'stale or incorrect live H1: '+h1);
    ensure(html.includes('<link rel="canonical" href="'+publicBase+item.path+'">'),'canonical URL missing or different');
    uniqueMatch(html,/<link rel="canonical"[^>]*>/g,'canonical');
    const desc=uniqueMatch(html,/<meta name="description" content="([^"]*)">/g,'description')[1];
-   ensure(desc.includes(guide.topic),'description missing reviewed region topic');
-   ensure(desc.includes(guide.detail.split(/[.!?。]/)[0].trim().slice(0,16)),'description missing locale-specific source details');
+   ensure(desc===metadata.description,'live description differs from explicit SEO registry');
+   ensure(desc.includes('1811-4294')&&desc.includes('강릉'),'description lacks local booking intent');
    ensure(desc.length<=170,'meta too long');
+   // The concise CTR snippet is intentionally distinct from the full editorial.
+   // Preserve BOTH reviewed topic and substantive details on the visible page.
+   ensure(html.includes(guide.topic),'reviewed region topic missing from live body');
    ensure(html.includes('<meta name="robots" content="index,follow,max-image-preview:large">'),'no indexable meta');
    ensure(html.includes(guide.detail),'source-reviewed priority guide not visible');
    ensure(html.includes(editorial.pickup)&&html.includes(editorial.handover),'substantive original pickup/handover paragraphs missing');

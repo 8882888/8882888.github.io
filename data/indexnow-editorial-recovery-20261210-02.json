@@ -1,0 +1,11 @@
+{
+  "sourceRevision": "3b5362e56ae068ed21060f48791d3a6fd0c0c810",
+  "identities": [
+    "daeri|경기도 성남시 분당구 금곡동",
+    "daeri|경기도 오산시 탑동",
+    "daeri|경기도 양주시 백석읍",
+    "daeri|경기도 양주시 은현면",
+    "daeri|경기도 시흥시 계수동"
+  ],
+  "reason": "Recover exactly five deployed PR #1002 changes missed by notifier run 48459139702 (no genuinely modified published URLs); no repeat submissions."
+}

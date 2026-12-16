@@ -23,7 +23,10 @@ test('2,900 regional pages are triaged without pretending to have Naver index da
  assert.deepEqual(e.totals,report.totals);
  assert.equal(e.naverIndexed,null);
  assert.equal(e.googleIndexed,null);
- assert.equal(e.queue.length,100);
+ // The evidence queue contains up to 100 actual unresolved records, never padding.
+ assert.equal(e.queue.length,Math.min(100,report.totals.needsReview));
+ assert.equal(report.evidenceQueueCount,e.queue.length);
+ assert.equal(new Set(e.queue.map(x=>x.kind+'|'+x.region)).size,e.queue.length);
  const c=e.evidenceCounts;
  assert.equal(Object.values(c).reduce((n,x)=>n+x.total,0),2900);
  assert.equal(Object.values(c).reduce((n,x)=>n+x.needsReview,0),report.totals.needsReview);
@@ -52,7 +55,9 @@ test('nationwide locality reference queue separates exact location evidence from
  const summary=report.publicLocationReview,queue=report.publicLocationReviewQueue;
  assert.equal(summary.pending,report.totals.needsReview);
  assert.equal(summary.readyForSourceReview,queue.length);
- assert(summary.pendingWithLocalReference>=queue.length&&queue.length>0);
+ assert(summary.pendingWithLocalReference>=queue.length);
+ assert(summary.pendingWithLocalReference<=summary.pending);
+ if(summary.pendingWithLocalReference===0)assert.equal(queue.length,0,'no remaining exact location references must yield an empty queue');
  assert.equal(new Set(queue.map(x=>x.kind+'|'+x.region)).size,queue.length);
  for(const x of queue){
   assert(x.issues.length>0&&!x.curatedLocalGuide&&!x.sourceGuideReviewed);

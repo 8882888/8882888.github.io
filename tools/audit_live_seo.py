@@ -198,7 +198,27 @@ def run():
                 errors.append("unexpected HTTP status or redirect")
             if expected_title and parser.title.strip() != expected_title:
                 errors.append("old/mismatched SEO title: " + parser.title.strip()[:85])
-            if marker not in body:
+            if marker == "review-mobile-booking-bar":
+                # Regional landing pages now use their dedicated booking-first
+                # section; verify working destinations, not just an old CSS token.
+                kind = path.strip("/").split("/")[0]
+                section = re.search(r'<section\b[^>]*id="regional-booking-first"[^>]*>(.*?)</section>', body, re.S)
+                legacy = re.search(r'<nav\b[^>]*class="review-mobile-booking-bar"[^>]*>(.*?)</nav>', body, re.S)
+                booking = section or legacy
+                if not booking:
+                    errors.append("regional booking controls missing")
+                else:
+                    links = re.findall(r'href="([^"]+)"', booking.group(1))
+                    phone = "tel:18775245" if path == "/taksong/jeju/" else "tel:18114294"
+                    if phone not in links:
+                        errors.append("regional booking phone missing")
+                    if not any(urlsplit(html.unescape(link)).path == "/fare/" and parse_qs(urlsplit(html.unescape(link)).query).get("service") == [kind] for link in links):
+                        errors.append("regional service-specific fare link missing")
+            elif path == "/":
+                # Legacy and compact home use different section IDs.
+                if not any('id="' + key + '"' in body for key in ("special-business-top-links-20261103", "business-services-v2", "nationwide-b2b-entry-20261114")):
+                    errors.append("homepage business entry missing")
+            elif marker not in body:
                 errors.append("expected deployed content marker absent")
             if path in BLOG_HASHTAG_ARTICLES:
                 tag_match = re.search(r'<p class="tags"[^>]*>([^<]+)</p>', body)
@@ -292,8 +312,9 @@ def run():
                     errors.append("fare lookup must appear before homepage hero and service choices")
                 if 'class="mobile-consult-actions"' not in body or 'href="tel:18114294"' not in body:
                     errors.append("mobile phone/fare conversion bar missing")
-                if 'id="home-business-service-links-20261104"' not in body:
-                    errors.append("consolidated homepage B2B links missing (possibly older deployed revision)")
+                for target in ("/business/", "/business/used-car/", "/business/rental-car/", "/business/export-port/", "/business/auction/"):
+                    if 'href="' + target + '"' not in body:
+                        errors.append("homepage B2B destination missing: " + target)
                 for stale_id in ("service-center-home-priority-20261102",
                                  "fleet-export-dealer-home-20261102",
                                  "rental-capital-special-home-20261102",
