@@ -16,4 +16,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node scripts/audit-korean-site-identity-20261204.mjs --audit-regions
+      - name: Validate candidate source and current live baseline (pre-deployment)
+        if: github.event_name == 'pull_request'
+        run: node scripts/audit-korean-site-identity-20261204.mjs --audit-regions --predeploy
+      - name: Strict live verification (after deployment)
+        if: github.event_name == 'workflow_dispatch'
+        run: node scripts/audit-korean-site-identity-20261204.mjs --audit-regions

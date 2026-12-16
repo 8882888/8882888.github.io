@@ -52,15 +52,17 @@ test('nationwide transport metadata and distinct service guide explain users act
  assert(source.includes('taksongTrustFirst+nationwideServiceIntentHub(kind)+operationalNotice'),'preserve source-first navigation');
 });
 test('both canonical pages render short distinct meta titles and practical links with correct HTTP',async()=>{
- const child=spawn(process.execPath,['server.js'],{cwd:root,env:{...process.env,PORT:'39884',PUBLIC_HOST:'jeongukdaeri.kr'},stdio:'ignore'});
+ const child=spawn(process.execPath,['server.js'],{cwd:root,env:{...process.env,PORT:'39884',PUBLIC_HOST:'jeongukdaeri.kr'},stdio:['ignore','ignore','pipe']});
+ let startupError='';
+ child.stderr.on('data',chunk=>{startupError=(startupError+String(chunk)).slice(-3000);});
  try{
   let ready=false;
   for(let i=0;i<110;i++){
-   if(child.exitCode!==null)throw Error('local service stopped with code '+child.exitCode);
+   if(child.exitCode!==null)throw Error('local service stopped with code '+child.exitCode+'; '+startupError);
    try{if((await fetch(host+'/health',{signal:AbortSignal.timeout(850)})).ok){ready=true;break}}catch{}
    await new Promise(resolve=>setTimeout(resolve,180));
   }
-  assert(ready,'server should start');
+  assert(ready,'server should start; '+startupError);
   const titles=new Set(),descs=new Set();
   for(const route of routes){
    const response=await fetch(host+route,{redirect:'manual',headers:{'user-agent':'Mozilla/5.0 (compatible; Yeti/1.1; +https://naver.me/spd)'},signal:AbortSignal.timeout(24000)});
