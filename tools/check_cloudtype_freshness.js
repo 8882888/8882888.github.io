@@ -18,6 +18,7 @@ const guardCounts=[...serverSource.matchAll(/naverFocus(\d+)\.length!==(\d+)/g)]
  .map(match=>Number(match[1]));
 const expectedCount=Math.max(...guardCounts);
 if(!Number.isInteger(expectedCount)||expectedCount<500)throw Error('Cannot determine complete curated guide count from source');
+const specialistPaths=["route-taksong/index.html","설악산탁송/index.html","지리산탁송/index.html","special/24-hour-service/index.html","special/cycling-trail-transport/index.html","special/national-cycling-tour/index.html"];
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function check(){
  const u=base+'/health/seo.json?deploy_check='+serverHash.slice(0,14);
@@ -42,6 +43,31 @@ async function check(){
  if(actualCount!==expectedCount)mismatches.push('curated guide count: live '+actualCount+' / source '+expectedCount);
  if(!String(resp.headers.get('cache-control')||'').includes('no-store'))mismatches.push('health endpoint not marked no-store');
  if(mismatches.length)throw Error(mismatches.join('; '));
+
+ // Verify the exact original files and their actual rendered titles after rollout.
+ // This is deployment verification, never a claim of search engine indexing.
+ const specialistPages=[];
+ for(const file of specialistPaths){
+  if(hashes[file]!==sha(file))throw Error(file+' source fingerprint does not match GitHub');
+  const local=fs.readFileSync(path.join(__dirname,'..',file),'utf8');
+  const route='/'+file.slice(0,-'index.html'.length);
+  const title=local.match(/<title>([^<]+)<\/title>/i)?.[1]?.trim();
+  if(!title)throw Error(file+' missing source title');
+  const canonical='https://jeongukdaeri.kr'+route;
+  const url=base+route.split('/').map(encodeURIComponent).join('/')+'?deploy_check='+sha(file).slice(0,16);
+  const response=await fetch(url,{signal:AbortSignal.timeout(15000),headers:{Accept:'text/html','Cache-Control':'no-cache'},redirect:'error'});
+  if(!response.ok)throw Error(route+' HTTP '+response.status);
+  const live=await response.text(),head=live.split(/<\/head>/i)[0];
+  const liveTitle=head.match(/<title>([^<]+)<\/title>/i)?.[1]?.trim();
+  const ogTitles=[...head.matchAll(/<meta\s+property="og:title"\s+content="([^"]*)"[^>]*>/gi)].map(m=>m[1]);
+  if(liveTitle!==title||ogTitles.length!==1||ogTitles[0]!==title)throw Error(route+' rendered title or OG title differs from source: '+liveTitle);
+  if(!head.includes('rel="canonical" href="'+canonical+'"'))throw Error(route+' canonical missing or changed');
+  if(/noindex/i.test(response.headers.get('x-robots-tag')||'')||/<meta[^>]+name=["']robots["'][^>]+noindex/i.test(head))throw Error(route+' unexpected noindex');
+  if(!live.includes('href="tel:18114294"'))throw Error(route+' missing representative booking phone');
+  const oldBrand=/스마트전국대리운전 스마트24탁송|스마트24탁송 홈|스마트24 차량회수 상담|스마트24 전국대리운전·탁송/;
+  if(oldBrand.test(live))throw Error(route+' retired public identity remains');
+  specialistPages.push(route);
+ }
 
  // Verify the live rendered title and description, not only the health JSON.
  const taksongRes=await fetch(base+'/taksong/',{
@@ -127,7 +153,7 @@ async function check(){
   const loc='<loc>'+base+tradePath+'</loc>';
   if(priorityXml.split(loc).length!==2)throw Error('Live priority sitemap trade URL missing or duplicated: '+tradePath);
  }
- return {release:serverHash.slice(0,16),guideCount:expectedCount,homepageSha:homeHash.slice(0,16),seoPagesSha:seoPagesHash.slice(0,16),taksongTitle:liveTaksongTitle,regionalGuideSha:regionalGuideHash.slice(0,16),curatedRegionalSourcesSha:curatedFingerprint.sha256.slice(0,16),curatedRegionalFiles:curatedFingerprint.count,priorityGuidesSha:priorityGuidesHash.slice(0,16),serviceKeywordSha:serviceKeywordHash.slice(0,16),tourismGuide:'verified',businessPortal:'source-hash+priority-sitemap verified'};
+ return {release:serverHash.slice(0,16),guideCount:expectedCount,homepageSha:homeHash.slice(0,16),seoPagesSha:seoPagesHash.slice(0,16),taksongTitle:liveTaksongTitle,regionalGuideSha:regionalGuideHash.slice(0,16),curatedRegionalSourcesSha:curatedFingerprint.sha256.slice(0,16),curatedRegionalFiles:curatedFingerprint.count,priorityGuidesSha:priorityGuidesHash.slice(0,16),serviceKeywordSha:serviceKeywordHash.slice(0,16),specialistPages,tourismGuide:'verified',businessPortal:'source-hash+priority-sitemap verified'};
 }
 async function main(){
  const attempts=Math.min(6,Math.max(1,Number(process.env.DEPLOY_CHECK_ATTEMPTS)||4));
