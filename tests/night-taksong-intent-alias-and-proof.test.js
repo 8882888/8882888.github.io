@@ -112,3 +112,11 @@ let regionalChecks=0;for(const region of combinedRows){for(const [term,kind,quot
 for(const doc of combinedDocs){for(const [term,kind] of combinedTerms)for(const [action,quote] of combinedActions){const hit=combinedEngine.resolve(doc.province+term+action);assert.ok(hit,doc.province+term+action);assert.equal(hit.region.full_name,doc.province);assert.equal(hit.kind,kind);assert.equal(hit.quote,quote);assert.equal(hit.url,quote?combinedEngine.estimateUrl(hit.region,kind):hit.canonical+'#local-service-booking');}}
 for(const q of ['광주야간신용카드대리운전전화예약','중구서비스센터출고탁송비용조회','없는지역서비스센터출고탁송비용조회','서울특별시 야간카드대리운전기사모집','전국야간카드대리운전전화예약'])assert.equal(combinedEngine.resolveCombinedBooking(q),null,q);
 console.log('PASS nationwide combined booking grammar: '+regionalChecks+' representative locality checks, '+(combinedDocs.length*combinedTerms.length*combinedActions.length)+' province grammar checks');
+
+// The generic combined matcher must not activate the legacy long-distance rewrite.
+const combinedGuard=combinedEngine.resolve('강원특별자치도 정선군 장거리법인카드대리운전요금조회');
+assert.equal(combinedGuard.combinedBooking,true);
+assert.equal(combinedGuard.quote,true);
+const ordinaryLongGuard=combinedEngine.resolve('강원특별자치도 정선군 장거리대리운전요금');
+assert.ok(ordinaryLongGuard&&!ordinaryLongGuard.combinedBooking);
+assert.ok(read('server.js').includes('!exactAdministrativeIntent.combinedBooking&&/^(?:장거리|시외|지역)/'));
