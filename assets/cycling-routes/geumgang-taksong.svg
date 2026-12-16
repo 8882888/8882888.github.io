@@ -1,14 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
-<title id="title">금강길자전거종주탁송 · 텍스트 안내</title>
-<desc id="desc">자동차·사람 그림 없이 자전거 종주 코스와 차량 회수 상담 방법만 표시하는 안내 카드.</desc>
-<rect width="1200" height="630" fill="#f2f7fd"/>
-<rect width="1200" height="116" fill="#0a466f"/>
-<text x="60" y="78" font-family="sans-serif" font-size="40" font-weight="700" fill="#ffffff">스마트24 전국 자동차탁송 · 1811-4294</text>
-<text x="60" y="228" font-family="sans-serif" font-size="58" font-weight="900" fill="#073b68">금강길자전거종주탁송</text>
-<rect x="60" y="260" width="1080" height="3" fill="#b5cce2"/>
-<text x="60" y="340" font-family="sans-serif" font-size="37" font-weight="700" fill="#144974">대청댐 → 금강하구둑</text>
-<text x="60" y="412" font-family="sans-serif" font-size="31" fill="#325e78">대청댐·세종보·공주보·금강하구둑</text>
-<rect x="60" y="452" width="1080" height="115" rx="16" fill="#e0efff"/>
-<text x="600" y="510" text-anchor="middle" font-family="sans-serif" font-size="31" font-weight="800" fill="#064675">자동차 회수 · 주차장 위치와 인계 시각 확인</text>
-<text x="600" y="550" text-anchor="middle" font-family="sans-serif" font-size="24" fill="#31516d">실제 배차 가능 여부와 요금은 상담 후 확정</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc"><title id="title">금강길자전거종주탁송 요금표</title><desc id="desc">대청댐 ↔ 금강하굿둑 양방향 개별 견적. 부분 종주도 실제 주차장 기준 상담. 안내 카드이며 실제 사진이 아닙니다.</desc><rect width="1200" height="630" fill="#f4f8fc"/><rect width="1200" height="148" fill="#123d65"/><g font-family="sans-serif" text-anchor="middle"><text x="600" y="68" font-size="52" font-weight="900" fill="#ffffff">금강 자전거길 종주탁송</text><text x="600" y="124" font-size="33" font-weight="700" fill="#ffffff">코스별 차량회수 요금표</text><rect x="32" y="176" width="1136" height="245" rx="18" fill="#ffffff" stroke="#b8cede" stroke-width="3"/><text x="600" y="247" font-size="43" font-weight="800" fill="#17304f">대청댐 ↔ 금강하굿둑</text><text x="600" y="343" font-size="72" font-weight="900" fill="#123d65">양방향 개별 견적</text><text x="600" y="395" font-size="29" font-weight="700" fill="#17304f">부분 종주도 실제 주차장 기준 상담</text><text x="600" y="463" font-size="31" fill="#17304f">출발지 차량 인수 · 도착지 차량 인계</text><rect x="32" y="490" width="1136" height="112" rx="16" fill="#123d65"/><text x="600" y="568" font-size="66" font-weight="900" fill="#ffffff">1811-4294</text></g></svg>

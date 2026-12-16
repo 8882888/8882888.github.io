@@ -95,8 +95,11 @@
  ];
  function routeVisualMatch(query,service){
   const term=String(query||'').replace(/\s+/g,'');
-  if(/대리운전|대리$/.test(term))return null;
-  const route=verifiedRouteVisuals.find(r=>r.aliases.includes(term));
+  if(service==='daeri'||/대리운전|대리$/.test(term))return null;
+  const river=/^(영산강|금강|섬진강)(?:길)?자전거(?:길)?종주(?:탁송)?(?:요금표|요금|비용|예약)?$/.exec(term);
+  const mountain=/^(설악산|지리산)(?:종주|차량)?탁송(?:요금표|요금|비용|예약)?$/.exec(term);
+  const exactName=river?river[1]+'자전거길':mountain?mountain[1]+'탁송':null;
+  const route=exactName?verifiedRouteVisuals.find(r=>r.name===exactName):verifiedRouteVisuals.find(r=>r.aliases.includes(term));
   if(!route)return null;
   return {status:'matched',region:route.name,cards:[{
    kind:'taksong',displayKeyword:route.course?route.name+' 종주탁송':route.mountain?route.name+' 코스별 요금·차량회수':route.name+' · 기존 안내 이미지',

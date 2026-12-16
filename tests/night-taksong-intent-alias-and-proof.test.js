@@ -146,3 +146,7 @@ const jiriFareFirst=read('지리산탁송/index.html');assert.ok(jiriFareFirst.i
 
 // Exact river cycling queries share their dedicated fare-first landing page.
 for(const [slug,name,id] of [["yeongsan","영산강","yeongsan-owner-fares-20261128"],["geumgang","금강","outdoor-course-fare-20261216"],["seomjin","섬진강","seomjin-owner-fares-20261128"]]){const page=read('route-taksong/courses/'+slug+'/index.html');const fare=page.indexOf('id="'+id+'"');assert.ok(fare>0&&fare<page.indexOf('id="smart24-course-menu-20261128"')&&fare<page.indexOf('id="outdoor-course-booking-20261216"'),name);assert.equal((page.match(/<h1\b/g)||[]).length,1,name);for(const tail of ['','탁송','탁송요금표','탁송예약']){const q=name+'길자전거종주'+tail;assert.equal(keyword.resolve(q).url,'/route-taksong/courses/'+slug+'/',q);}}
+
+// Mobile outdoor fare images: retain original fares and use high contrast.
+for(const [q,image] of [['설악산탁송요금표','/assets/seoraksan-taksong-fares.svg'],['지리산탁송요금표','/assets/jirisan-taksong-fares.svg'],['영산강길자전거종주','/assets/cycling-routes/yeongsan-taksong.svg'],['금강길자전거종주','/assets/cycling-routes/geumgang-taksong.svg'],['섬진강길자전거종주','/assets/cycling-routes/seomjin-taksong.svg']]){assert.equal(keyword.resolve(q).image,image,q);const svg=read(image.slice(1));assert.ok(svg.includes('1811-4294'));assert.ok(!/fill="#(?:ffdf57|fff04b|ffe474)"/i.test(svg));}
+assert.ok(!read('lib/keyword-card-expansion.js').includes('fill="#fff04b"'));
