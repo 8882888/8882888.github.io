@@ -190,6 +190,9 @@ checks.push(['50','Non-keyword records and ambiguous city stay unmodified',async
  const ambiguous=await get('/api/region-card-preview?q='+encodeURIComponent('광주'));
  const data=JSON.parse(ambiguous.body);
  assert.equal(data.status,'ambiguous');assert.equal(data.cards.length,0);
+ for(const [q,target] of [['담양영산강자전거길종주탁송','/route-taksong/courses/yeongsan/'],['광양섬진강자전거길','/route-taksong/courses/seomjin/'],['강릉동해안자전거길종주','/route-taksong/courses/eastcoast/'],['안동낙동강자전거길종주탁송','/route-taksong/courses/nakdonggang/'],['공주금강자전거길탁송','/route-taksong/courses/geumgang/'],['괴산오천자전거길종주탁송','/route-taksong/courses/ocheon/'],['남한강자전거길종주탁송','/route-taksong/#national-cycle-bidirectional-3'],['강원랜드대리운전빠른배차','/daeri/gangwon/jeongseon-gun/sabuk-eup/#gangwonland-quick-dispatch-20261216']]){
+  const response=await fetch(new URL('/?q='+encodeURIComponent(q),base),{redirect:'manual',signal:AbortSignal.timeout(25000)});assert.equal(response.status,302,q);assert.equal(response.headers.get('location'),target,q);const result=await get(target);assert.equal(result.res.status,200,q);assert.ok(result.body.includes(target.includes('#')?'id="'+target.split('#')[1]+'"':'id="outdoor-course-booking-20261216"'),q);
+ }
  const purpose='/service/taksong-purpose/#vehicle-inspection-tuning-20261215',heavy='/service/heavy-truck-taksong/#heavy-truck-inspection-tuning-20261215';
  for(const [query,target] of [['전국자동차검사대행',purpose],['구조변경검사대행',purpose],['캠핑카 구조변경검사대행',purpose],['전기차정기검사대행',purpose],['5톤화물차검사소탁송',heavy],['25.5톤덤프트럭구조변경검사대행',heavy],['윙바디튜닝검사대행',heavy],['고소차검사소입고탁송',heavy]]){
   for(const entry of ['/','/keyword-search/','/region/']){
