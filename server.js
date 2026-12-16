@@ -3777,6 +3777,27 @@ const resolvedLiveCardAliases=raw=>{
  const major=found.filter(r=>['시도','시','군','구'].includes(r.level));
  return major.length===1?major:found;
 };
+// District abbreviations belong to directional searches, not the single-locality resolver.
+const directionalDistrictAliases=new Map();
+for(const r of regions){
+ if(r.level!=='구'||!r.name.endsWith('구'))continue;
+ const short=r.name.slice(0,-1);
+ if(short.length<2)continue;
+ const ancestors=regionAncestors(r).slice(0,-1);
+ const names=[short,...ancestors.flatMap(a=>[a.name+short,seoRegionBase(a)+short])];
+ for(const name of names){
+  const key=compact(name);
+  if(!directionalDistrictAliases.has(key))directionalDistrictAliases.set(key,[]);
+  directionalDistrictAliases.get(key).push(r);
+ }
+}
+function resolveDirectionalAliases(raw){
+ const key=compact(raw),base=resolvedLiveCardAliases(raw);
+ const exact=base.filter(r=>compact(r.full_name)===key);
+ if(exact.length===1)return exact;
+ const extra=directionalDistrictAliases.get(key)||[];
+ return [...new Map([...base,...extra].map(r=>[r.slug,r])).values()];
+}
 function directionalServiceTarget(query,resolve,defaultService='taksong',onChoices=null){
  const input=String(query||'').normalize('NFKC').trim();
  if(!input||input.length>180)return null;
@@ -3999,7 +4020,7 @@ if(regionalKeywordImageMatch){
 }
 if(pathname==='/keyword-card/directional-route.svg'){
  const q=clean(u.searchParams.get('q')||'');
- const target=directionalServiceTarget(q,resolvedLiveCardAliases);
+ const target=directionalServiceTarget(q,resolveDirectionalAliases);
  if(!target)return respond(res,404,'출발지와 도착지를 확인하세요.');
  const p=new URL(target,'https://jeongukdaeri.kr').searchParams;
  const kind=p.get('service'),from=p.get('from'),to=p.get('to');
@@ -4232,7 +4253,14 @@ if(combinedChoice&&!ganghwaLocalIntent.resolve(explicitKeyword)){
  res.setHeader('X-Robots-Tag','noindex, follow');res.setHeader('Cache-Control','no-store');
  return respond(res,200,layout('지역 선택 · 대리운전·자동차탁송','동일한 지역명 중 실제 출발 지역을 선택하세요.',body,'https://'+(process.env.PUBLIC_HOST||'jeongukdaeri.kr')+'/region/'));
 }
-const directionalTarget=directionalKeyword&&directionalServiceTarget(directionalKeyword,resolvedLiveCardAliases,u.searchParams.get('service')==='daeri'?'daeri':'taksong');
+let directionalChoices=null;
+const directionalTarget=directionalKeyword&&directionalServiceTarget(directionalKeyword,resolveDirectionalAliases,u.searchParams.get('service')==='daeri'?'daeri':'taksong',x=>directionalChoices=x);
+if(directionalChoices?.candidates.length){
+ const list=directionalChoices.candidates.map(c=>'<li><a href="/?q='+encodeURIComponent(c.query)+'&amp;service='+directionalChoices.kind+'">'+esc(c.name)+'</a></li>').join('');
+ const body='<section id="directional-locality-choice-20261217"><h1>출발지와 도착지의 정확한 지역을 선택하세요</h1><p>'+esc(directionalKeyword)+' 검색은 여러 행정구역 조합과 일치합니다.</p><ul>'+list+'</ul><p><a href="/route-search/">출발·도착 직접 입력</a> · <a href="tel:18114294">예약 상담 1811-4294</a></p></section>';
+ res.setHeader('X-Robots-Tag','noindex, follow');res.setHeader('Cache-Control','no-store');
+ return respond(res,200,layout('출발·도착 지역 선택','동일한 지역명 중 정확한 이동 구간을 선택하세요.',body,'https://'+(process.env.PUBLIC_HOST||'jeongukdaeri.kr')+'/route-search/'));
+}
 if(directionalTarget){
  res.writeHead(302,{location:directionalTarget,'cache-control':'no-store'});
  return res.end();
@@ -4586,7 +4614,7 @@ if(pathname==='/api/locality-suggest'){
 if(pathname==='/api/region-card-preview'){
  const query=clean(u.searchParams.get('q')||'');
  let pairChoices=null;
- const pairTarget=directionalServiceTarget(query,resolvedLiveCardAliases,u.searchParams.get('service')==='daeri'?'daeri':'taksong',x=>pairChoices=x);
+ const pairTarget=directionalServiceTarget(query,resolveDirectionalAliases,u.searchParams.get('service')==='daeri'?'daeri':'taksong',x=>pairChoices=x);
  if(pairTarget||pairChoices?.candidates.length){
   const params=pairTarget?new URL(pairTarget,'https://jeongukdaeri.kr').searchParams:null;
   const kind=params?.get('service')||pairChoices.kind,requested=u.searchParams.get('service');
