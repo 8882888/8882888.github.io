@@ -143,3 +143,6 @@ for(const p of ["special/national-cycling-tour/index.html","route-taksong/course
 console.log('PASS mountain fare first and 14 course-specific vehicle diagrams');
 
 const jiriFareFirst=read('지리산탁송/index.html');assert.ok(jiriFareFirst.indexOf('id="original-mountain-fare-visual"')<jiriFareFirst.indexOf('id="mountain-route-fare-table-202611"'));assert.ok(jiriFareFirst.indexOf('id="mountain-route-fare-table-202611"')<jiriFareFirst.indexOf('id="jirisan-traverse-abbreviations-20261106"'));assert.ok(jiriFareFirst.indexOf('id="mountain-route-fare-table-202611"')<jiriFareFirst.indexOf('id="jirisan-booking-20261214"'));
+
+// Exact river cycling queries share their dedicated fare-first landing page.
+for(const [slug,name,id] of [["yeongsan","영산강","yeongsan-owner-fares-20261128"],["geumgang","금강","outdoor-course-fare-20261216"],["seomjin","섬진강","seomjin-owner-fares-20261128"]]){const page=read('route-taksong/courses/'+slug+'/index.html');const fare=page.indexOf('id="'+id+'"');assert.ok(fare>0&&fare<page.indexOf('id="smart24-course-menu-20261128"')&&fare<page.indexOf('id="outdoor-course-booking-20261216"'),name);assert.equal((page.match(/<h1\b/g)||[]).length,1,name);for(const tail of ['','탁송','탁송요금표','탁송예약']){const q=name+'길자전거종주'+tail;assert.equal(keyword.resolve(q).url,'/route-taksong/courses/'+slug+'/',q);}}

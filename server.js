@@ -4392,7 +4392,9 @@ if(searchIntent){
   '낙동강하굿둑상주상풍교탁송':'/route-taksong/courses/nakdonggang/'
  }[normalized])||null;
  const exactCycle=[
-  [/^섬진강(?:길)?자전거(?:길)?종주(?:탁송)?$/,'/route-taksong/courses/seomjin/'],
+  [/^영산강(?:길)?자전거(?:길)?종주(?:탁송)?(?:요금표|요금|비용|예약)?$/,'/route-taksong/courses/yeongsan/'],
+  [/^금강(?:길)?자전거(?:길)?종주(?:탁송)?(?:요금표|요금|비용|예약)?$/,'/route-taksong/courses/geumgang/'],
+  [/^섬진강(?:길)?자전거(?:길)?종주(?:탁송)?(?:요금표|요금|비용|예약)?$/,'/route-taksong/courses/seomjin/'],
   [/^낙동강(?:길)?자전거(?:길)?종주?(?:탁송)?$/,'/route-taksong/courses/nakdonggang/'],
   [/^백두대간자전거(?:길)?종주(?:탁송)?$/,'/special/cycling-trail-transport/#baekdudaegan-cycling'],
   [/^국토종주자전거길종주(?:탁송)?$/,'/special/cycling-trail-transport/#national-cycle-tour']
