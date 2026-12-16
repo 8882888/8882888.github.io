@@ -232,6 +232,13 @@ function resolveRegionalCardKeyword(query){
  const region=focus&&regionByFullName.get(focus.region);
  if(region)return {region,kind:focus.kind,url:servicePath(region,focus.kind)};
  const normalized=keywordExpansion.normalizeCompanyKeyword(query);
+ const combinedChoices=nationwideExplorer.combinedBookingChoices(query);
+ if(combinedChoices){
+  const specialist=ganghwaLocalIntent.resolve(query);
+  const matched=specialist&&specialist.match(/^\/(daeri|taksong)\/(.+)\/$/);
+  const locality=matched&&byPath.get(matched[2]);
+  if(locality&&matched[1]===combinedChoices.kind)return {region:locality,kind:matched[1],canonical:specialist,url:specialist};
+ }
  return nationwideExplorer.resolve(query)||nationwideExplorer.resolvePlaceCategory(normalized);
 }
 
@@ -4185,7 +4192,7 @@ const searchIntent=keywordEntryPath?(explicitKeyword||searchReferrerKeyword)
  :(pathname==='/region/'&&!exactCardPreviewIntent?explicitKeyword:null);
 const directionalKeyword=searchIntent||(pathname==='/region/'?explicitKeyword:null);
 const combinedChoice=explicitKeyword&&(keywordEntryPath||pathname==='/region/')?nationwideExplorer.combinedBookingChoices(explicitKeyword):null;
-if(combinedChoice){
+if(combinedChoice&&!ganghwaLocalIntent.resolve(explicitKeyword)){
  const requested=u.searchParams.get('service');
  const candidates=requested&&['daeri','taksong'].includes(requested)&&requested!==combinedChoice.kind?[]:combinedChoice.candidates;
  const list=candidates.map(c=>'<li><a href="/?q='+encodeURIComponent(c.query)+'&amp;service='+combinedChoice.kind+'">'+esc(c.name+' '+combinedChoice.term)+'</a></li>').join('');
