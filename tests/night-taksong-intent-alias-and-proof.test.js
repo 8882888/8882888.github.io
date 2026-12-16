@@ -62,3 +62,9 @@ assert.equal(Object.keys(outdoor.partialAliases).length,1080);
 for(const [q,url] of Object.entries(outdoor.partialAliases)){assert.equal(outdoor.resolve(q,'taksong'),url,q);assert.equal(outdoor.resolve(q,'daeri'),null,q);const [p,fragment]=url.split('#');assert.ok(owners[p],p);assert.ok(read(decodeURI(p).slice(1)+'index.html').includes('id="'+fragment+'"'),url);}
 for(const q of ['중삼종주탁송','승촌보탁송','성중종주기사모집'])assert.ok(!Object.hasOwn(outdoor.partialAliases,q),q);
 console.log('PASS exact partial cycling and Jirisan directional aliases');
+
+// Parking and road-riding exact booking intents.
+assert.equal(Object.keys(outdoor.parkingAliases).length,188);
+for(const [q,url] of Object.entries(outdoor.parkingAliases)){assert.equal(outdoor.resolve(q,'taksong'),url,q);assert.equal(outdoor.resolve(q,'daeri'),null,q);const [p,id]=url.split('#');assert.ok(owners[p],p);assert.ok(read(decodeURI(p).slice(1)+'index.html').includes('id="'+id+'"'),url);}
+for(const q of ['오색공영주차장대리운전','백두대간자전거길기사모집','백두대간자전거길법령'])assert.ok(!Object.hasOwn(outdoor.parkingAliases,q),q);
+console.log('PASS exact parking and Baekdu road-riding aliases');
