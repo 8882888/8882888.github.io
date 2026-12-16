@@ -59,3 +59,46 @@ test('customer directory remains available for fare lookup and intentionally noi
  assert.equal(isNoindex(out.body),true);
  assert.match(out.body,/area-2/);
 });
+
+test('nationwide directional keyword resolver supports qualified pairs, service variants and reverse direction without guessing',()=>{
+ const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+ const src=fs.readFileSync(path.join(__dirname,'../server.js'),'utf8');
+ const start=src.indexOf('function directionalServiceTarget('),end=src.indexOf('const liveCardLabel=',start);
+ assert(start>=0&&end>start);
+ const resolveTarget=vm.runInNewContext(src.slice(start,end)+'\ndirectionalServiceTarget',{URLSearchParams});
+ const rows={
+  '서울':['서울특별시'],'부산':['부산광역시'],'대구':['대구광역시'],'인천':['인천광역시'],
+  '울산':['울산광역시'],'경주':['경상북도 경주시'],'포항':['경상북도 포항시'],
+  '기장군':['부산광역시 기장군'],'정관읍':['부산광역시 기장군 정관읍'],'강화군양도면':['인천광역시 강화군 양도면'],
+  '강남구':['서울특별시 강남구'],'해운대구':['부산광역시 해운대구'],
+  '중구':['서울특별시 중구','부산광역시 중구'],'광주':['광주광역시','경기도 광주시'],
+  '부산광역시중구':['부산광역시 중구'],'서울특별시중구':['서울특별시 중구'],
+  '서울강남구':['서울특별시 강남구'],'대구수성구':['대구광역시 수성구'],
+  '세종나성동':['세종특별자치시 (직할) 나성동'],'대구광역시':['대구광역시']
+ };
+ const lookup=q=>(rows[q.replace(/\s+/g,'')]||[]).map(full_name=>({full_name,name:full_name.split(' ').at(-1)}));
+ const cases=[
+ ['부산대구탁송','부산광역시','대구광역시','taksong'],
+ ['대구부산대리운전','대구광역시','부산광역시','daeri'],
+ ['울산 경주 장거리탁송요금조회','울산광역시','경상북도 경주시','taksong'],
+ ['경주포항24시탁송예약','경상북도 경주시','경상북도 포항시','taksong'],
+ ['포항에서 경주까지 대리비','경상북도 포항시','경상북도 경주시','daeri'],
+ ['기장군+강남구 탁송비용','부산광역시 기장군','서울특별시 강남구','taksong'],
+ ['정관읍 → 강화군양도면 자동차탁송','부산광역시 기장군 정관읍','인천광역시 강화군 양도면','taksong'],
+ ['부산광역시중구에서 서울특별시중구 대리운전','부산광역시 중구','서울특별시 중구','daeri'],
+ ['대구수성구+서울강남구 24시카드대리운전전화예약','대구광역시 수성구','서울특별시 강남구','daeri'],
+ ['세종나성동대구광역시탁소예약','세종특별자치시 (직할) 나성동','대구광역시','taksong'],
+ ['서울부산','서울특별시','부산광역시','taksong']
+ ];
+ for(const [q,from,to,service] of cases){
+  const target=resolveTarget(q,lookup);
+  assert(target,q);
+  const u=new URL(target,'https://jeongukdaeri.kr');
+  assert.equal(u.pathname,'/route-search/',q);
+  assert.equal(u.searchParams.get('from'),from,q);
+  assert.equal(u.searchParams.get('to'),to,q);
+  assert.equal(u.searchParams.get('service'),service,q);
+  assert.equal(u.searchParams.has('auto'),false,q);
+ }
+ for(const q of ['중구부산탁송','광주대구대리','부산부산탁송','서울강남구탁송','없는지역부산탁송','부산↔대구탁송','대구부산','부산탁송'])assert.equal(resolveTarget(q,lookup),null,q);
+});
