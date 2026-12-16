@@ -32,3 +32,9 @@ for(const p of ['설악산탁송/index.html','지리산탁송/index.html','speci
 
 const priorityBooking=require('../lib/priority-booking-nav-20261215.cjs');
 for(const k of ['daeri','taksong','home']){const html=priorityBooking.render(k);assert.ok(html.includes('id="priority-booking-nav-20261215"'));const entries=k==='home'?[...priorityBooking.groups.daeri,...priorityBooking.groups.taksong]:priorityBooking.groups[k];for(const [p,l] of entries){assert.ok(priorityOwners[p],p);assert.ok(html.includes('href="'+p+'"'));assert.ok(html.includes(l));}assert.equal((html.match(/<a href=/g)||[]).length,entries.length);}
+
+// Protect the requested national keyword discovery and existing mountain canonicals.
+const requiredNational=['/special/24-hour-service/','/설악산탁송/','/지리산탁송/','/special/cycling-trail-transport/','/special/national-cycling-tour/','/route-taksong/centers/'];
+for(const url of requiredNational){assert.ok(priorityOwners[url]);assert.ok(priorityBooking.render('home').includes('href="'+url+'"'));assert.ok(priorityBooking.render('taksong').includes('href="'+url+'"'));}
+assert.equal(new Set(priorityBooking.groups.taksong.map(x=>x[0])).size,priorityBooking.groups.taksong.length);
+for(const name of ['설악산탁송','지리산탁송']){const html=fs.readFileSync(path.join(root,name,'index.html'),'utf8');const title=html.match(/<title>([^<]+)<\/title>/)[1];const desc=html.match(/<meta name="description" content="([^"]+)"/)[1];assert.ok(title.startsWith(name)&&title.endsWith('전국대리운전'));assert.ok(html.includes('property="og:title" content="'+title+'"'));assert.ok(html.includes('property="og:description" content="'+desc+'"'));assert.ok([...desc].length<=80&&desc.includes('1811-4294'));assert.ok(html.includes('href="https://jeongukdaeri.kr/'+name+'/"'));}
