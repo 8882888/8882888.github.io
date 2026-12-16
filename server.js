@@ -1427,7 +1427,7 @@ function regionalAreaIdentity(r,kind){
  const parents=chain.slice(0,-1).filter(a=>sitemapOwnerByPath[servicePath(a,kind)]);
  const serviceLabel=kind==='taksong'?'탁송':'대리운전';
  const links=parents.map(a=>'<a href="'+esc(servicePath(a,kind))+'">'+esc(seoRegionLabel(a)+serviceLabel)+'</a>').join(' · ');
- const localLabel=seoRegionLabel(r),formalLabel=localLabel===r.name?localLabel:r.full_name;
+ const localLabel=seoRegionLabel(r),formalLabel=localLabel===r.name?localLabel:name;
  const localSearchLabel=esc(formalLabel+serviceLabel);
  const serviceAliases=[...new Set([formalLabel,localLabel].flatMap(place=>kind==='taksong'?[place+'자동차탁송',place+'탁송']:[place+'대리운전',place+'대리']))].filter(term=>term!==formalLabel+serviceLabel);
  const aliasGuide=serviceAliases.length?'<p>같은 지역 서비스 안내: '+serviceAliases.map(esc).join(' · ')+'. 이용 목적과 출발·도착 조건에 따라 상담합니다.</p>':'';
@@ -2647,9 +2647,9 @@ function nationwideCoveragePage(){
  return cachedNationwideCoverage=layout('전국 17개 시·도 탁송·대리운전 지역 안내',coverageDescription,'<script type="application/ld+json">'+coverageJsonLd+'</script>'+body,coverageUrl);
 }
 function regionPage(r){
- const fullName=r.full_name||[r.parent_name==='대한민국'?'':r.parent_name,r.name].filter(Boolean).join(' ');
+ const fullName=regionalAreaHierarchy(r).map(x=>x.name).join(' ')||r.full_name||r.name;
  const full=esc(fullName),short=esc(r.name),context=esc(regionContext(r));
- const ancestors=regionAncestors(r);
+ const ancestors=regionalAreaHierarchy(r);
  const breadcrumb='<nav aria-label="지역 경로"><a href="/region/">전국 지역</a> / '+ancestors.map((x,i)=>i===ancestors.length-1?'<strong>'+esc(x.name)+'</strong>':'<a href="'+canonical(x.slug)+'">'+esc(x.name)+'</a>').join(' / ')+'</nav>';
  const title=fullName+' 대리운전·탁송 | '+shortPlace(r.name)+' 대리운전·탁송 상담';
  const localReviewLinks=localReviewHubSlugs.has(r.slug)?'<section><h2>'+full+' 후기·운행기록 우선 확인</h2><ul>'+Object.entries(require('./lib/review-first-500').names).map(([kind,label])=>'<li><a href="/reviews/local/'+kind+'/'+r.slug+'/">'+full+' '+esc(label)+' 후기·예약 안내</a></li>').join('')+'</ul></section>':'';
@@ -2674,15 +2674,16 @@ function regionPage(r){
     '</a></li>').join('')+'</ul></section>'
   :'';
  const records=matches.length?'<ul>'+matches.map(x=>'<li>'+esc([x.date,x.departure+' → '+x.destination,x.fare].filter(Boolean).join(' · '))+'</li>').join('')+'</ul>':regionalUsage(r,'taksong')+'<p><a href="'+servicePath(r,'daeri')+'">'+esc(fullName)+' 대리운전 이용 안내 보기</a></p>';
- const children=childrenByParent.get(r.slug)||[];
+ const children=nationwideExplorer.childrenFor(r);
  const parent=r.parent_slug?bySlug.get(r.parent_slug):null;
+ const visibleParent=ancestors.length>1?ancestors.at(-2):null;
  const serviceTip=({시도:'광역권 이동은 출발 시·군·구와 도착 시·군·구를 함께 알려주시면 상담에 도움이 됩니다.',시:'시내와 외곽의 기사 이동 거리가 다를 수 있어 출발 지점을 구체적으로 알려주세요.',군:'읍·면 지역은 기사 복귀 교통편이 제한될 수 있으므로 희망 출발 시간을 미리 알려주세요.',구:'같은 구 안에서도 번화가와 주거지의 출발 여건이 다를 수 있어 상세 주소가 필요합니다.',읍:'읍 소재지와 외곽 마을의 출발 조건이 다를 수 있으므로 도로명주소 또는 인근 건물을 알려주세요.',면:'면 지역은 야간에 기사 접근 및 복귀 이동이 어려울 수 있으므로 사전 상담을 권합니다.',동:'같은 동에서도 건물 출입구나 주차장 위치에 따라 인수 장소가 달라질 수 있습니다.',리:'리 단위 마을은 주소만으로 위치가 모호할 수 있으므로 진입로·주차 위치와 가까운 지점을 알려주세요.'})[r.level]||'출발 위치를 자세히 알려주세요.';
  const siblingList=parent?(childrenByParent.get(parent.slug)||[]).filter(x=>x.slug!==r.slug).slice(0,8):[];
  const localGuide='<section><h2>'+full+' 출발지 확인 안내</h2><p>'+esc(serviceTip)+'</p><p>지역 구분: '+esc(ancestors.map(x=>x.name).join(' → '))+'</p><p>상담 시 출발 주소와 목적지, 희망 시간, 차량 종류를 알려주시면 조건을 확인할 수 있습니다. 실제 배차 가능 여부는 확인 후 안내합니다.</p></section>';
  const bookingSection='<section><h2>'+full+' 대리운전·탁송 예약 · 예상요금 · 빠른배차 안내</h2><h3>'+full+' 예약 방법</h3><p>출발지와 도착지, 이용 날짜와 시간, 차량 종류를 알려주시면 대리운전 또는 탁송 예약 상담을 진행합니다. 인수·인계 장소와 경유지, 장거리·야간 여부도 함께 확인합니다.</p><h3>'+full+' 예상요금 확인</h3><p>예상요금은 실제 도로거리, 이동 시간, 기사 접근·복귀 조건, 차량 상태, 통행료 및 예약 시간에 따라 달라질 수 있습니다. 홈페이지 참고요금 계산기를 이용할 수 있으며, 최종 요금은 상담 후 안내합니다.</p><p><a href="/fare/?from='+encodeURIComponent(fullName)+'&service=taksong">'+full+' 출발 탁송요금 조회 →</a> · <a href="/fare/?from='+encodeURIComponent(fullName)+'&service=daeri">'+full+' 출발 대리운전 요금 조회 →</a></p><h3>'+full+' 빠른배차 문의</h3><p>정확한 출발 주소와 주차 위치, 희망 출발 시각을 알려주시면 배차 가능 여부를 신속히 확인하는 데 도움이 됩니다. 야간·외곽·장거리에서는 기사 수급에 따라 지연될 수 있으며 즉시 배차는 보장되지 않습니다.</p><p><a class="cta" href="tel:18114294">예약·요금·빠른배차 상담 '+PHONE+'</a></p></section>';
  const areaGuide=localAreaGuides[r.name];
  const localAreaSection=areaGuide?'<section><h2>'+full+' 대리운전·탁송 인근 지역 연결 안내</h2><p>'+esc(areaGuide.description)+'</p><p>주요 출발지: '+areaGuide.places.map(esc).join(' · ')+'</p><h3>인근 지역 이동 상담</h3><ul>'+areaGuide.nearby.map(name=>{const candidates=regions.filter(x=>x.name===name);const sameParent=candidates.find(x=>x.parent_slug===r.parent_slug&&x.slug!==r.slug);const sameProvince=candidates.find(x=>x.full_name.startsWith(fullName.split(' ')[0]+' ')&&x.slug!==r.slug);const dest=sameParent||sameProvince||(candidates.length===1?candidates[0]:null);return '<li>'+(dest?'<a href="'+canonical(dest.slug)+'">'+esc(name)+' 대리운전·탁송</a>':esc(name+' 대리운전·탁송'))+'</li>'}).join('')+'</ul><p>지역별 실제 배차 가능 여부와 요금은 상담 후 확인하며 해당 지역에 기사가 상주한다는 뜻은 아닙니다.</p></section>':'';
- const nearby=siblingList.length?'<section><h2>'+esc(parent.full_name)+'의 다른 지역 안내</h2><ul>'+siblingList.map(x=>'<li><a href="'+canonical(x.slug)+'">'+esc(x.name)+' 대리운전·탁송</a></li>').join('')+'</ul></section>':'';
+ const nearby=siblingList.length?'<section><h2>'+esc(regionalAreaHierarchy(parent).map(x=>x.name).join(' '))+'의 다른 지역 안내</h2><ul>'+siblingList.map(x=>'<li><a href="'+canonical(x.slug)+'">'+esc(x.name)+' 대리운전·탁송</a></li>').join('')+'</ul></section>':'';
  const scenarioByLevel={
  시도:[['광역권 장거리 차량 이동','출발 시·군·구와 도착 시·군·구가 확정된 차량 이동은 실제 주행거리뿐 아니라 기사 복귀 동선까지 확인해야 합니다.'],['다른 지역에서 차량 가져오기','중고차 구매·차량 인도처럼 차량 소유자와 인수 장소가 다르면 인수 가능 시간과 인계 담당자를 먼저 확인합니다.']],
  시:[['시내에서 외곽으로 차량 보내기','시내 출발과 외곽 출발은 기사 접근 조건이 다릅니다. 출발 건물과 실제 차량 주차 위치를 함께 알려주세요.'],['장거리 운전 대신 자동차탁송','차량을 직접 장거리 운전하기 어려울 때는 차량 인수 시각과 목적지 인계 가능 시간을 함께 정해야 합니다.']],
@@ -2703,7 +2704,7 @@ function regionPage(r){
  <section><h2>${full} ${matches.length?'실제 공개 운행정보':'상황별 이용 안내'}</h2>${records}</section>
  ${archivedVillageEvidence}
  ${nearby}
- ${parent?'<section><h2>상위 지역 안내</h2><p><a href="'+canonical(parent.slug)+'">'+esc(parent.full_name)+' 대리운전·탁송</a></p></section>':''}
+ ${visibleParent?'<section><h2>상위 지역 안내</h2><p><a href="'+canonical(visibleParent.slug)+'">'+esc(regionalAreaHierarchy(visibleParent).map(x=>x.name).join(' '))+' 대리운전·탁송</a></p></section>':''}
  ${children.length?'<section><h2>인접 행정 단계의 하위 지역 찾기</h2><ul>'+children.map(x=>'<li><a href="'+canonical(x.slug)+'">'+esc(x.name)+' 지역 안내</a> · <a href="'+servicePath(x,'taksong')+'">'+esc(x.name)+'탁송</a> · <a href="'+servicePath(x,'daeri')+'">'+esc(x.name)+'대리운전</a></li>').join('')+'</ul></section>':''}`;
  const imageUrl="https://"+(process.env.PUBLIC_HOST||"jeongukdaeri.kr")+cardPngPath(r.slug,'taksong');
  const imageData=JSON.stringify({"@context":"https://schema.org","@type":"ImageObject",contentUrl:imageUrl,url:imageUrl,name:fullName+" 스마트탁송 지역 대표 이미지",description:fullName+" 자동차탁송과 상담 대표번호 1811-4294",width:1200,height:800,encodingFormat:"image/png",representativeOfPage:true}).replace(/</g,"\\u003c");
@@ -3281,14 +3282,15 @@ function serviceHub(kind){
  return layout(isT?'전국자동차탁송 요금 확인·인수인계｜실제 운행기록·후기':seoRules.get('/daeri/').title,isT?'자동차탁송 인수인계와 출발·도착 예상요금 확인, 실제 운행기록·후기. 설악산·지리산 산행 및 자전거 종주 차량 회수 상담 1811-4294.':'전국대리운전 예상요금 조회와 예약 상담. 장거리·골프장·일일기사·법인 서비스와 실제 운행기록을 확인하세요. '+PHONE,(isT?body.replace('</section>','</section>'+focusedDriverSection+serviceCardSection+hubCard):body.replace('</section>','</section>'+provinceLinks).replace(ownerReview.national('daeri'),ownerReview.national('daeri')+focusedDriverSection+serviceCardSection+hubCard)),'https://'+host+'/'+kind+'/','https://'+host+hubImage);
 }
 function regionKeywordLabel(r,kind,short=false){
- const parts=r.full_name.split(' ');
+ const parts=r.full_name.split(' ').filter(p=>!['(직할)','직할'].includes(p));
  const location=short?r.name:parts.length>1?parts.slice(1).join(''):r.name;
  return location+(kind==='daeri'?'대리운전':'탁송');
 }
 function regionKeywordDirectory(kind,page=1){
  const host=process.env.PUBLIC_HOST||'jeongukdaeri.kr',label=kind==='daeri'?'대리운전':'탁송';
- const size=250,total=Math.ceil(regions.length/size),requested=Number(page),current=Math.min(total,Math.max(1,Number.isSafeInteger(requested)?requested:1));
- const items=regions.slice((current-1)*size,current*size);
+ const publicRegions=regions.filter(r=>!['(직할)','직할'].includes(r.name));
+ const size=250,total=Math.ceil(publicRegions.length/size),requested=Number(page),current=Math.min(total,Math.max(1,Number.isSafeInteger(requested)?requested:1));
+ const items=publicRegions.slice((current-1)*size,current*size);
  const links=items.map(r=>'<li><a href="'+servicePath(r,kind)+'">'+esc(regionKeywordLabel(r,kind))+'</a></li>').join('');
  const nav='<p>'+(current>1?'<a href="/keywords/'+kind+'/?page='+(current-1)+'">이전</a> · ':'')+'페이지 '+current+' / '+total+(current<total?' · <a href="/keywords/'+kind+'/?page='+(current+1)+'">다음</a>':'')+'</p>';
  const body='<section><h2>전국 행정구역 '+label+' 키워드</h2><p>지역명과 '+label+'을 조합한 목록입니다. 키워드를 클릭하면 해당 지역의 서비스 상세 안내와 요금조회로 이동합니다. 실제 서비스 가능 여부와 요금은 별도 확인이 필요합니다.</p><p><a href="/keywords/taksong/">탁송 키워드</a> · <a href="/keywords/daeri/">대리운전 키워드</a></p>'+nav+'<ul>'+links+'</ul>'+nav+'</section>';
