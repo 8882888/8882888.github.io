@@ -4255,6 +4255,10 @@ if(combinedChoice&&!ganghwaLocalIntent.resolve(explicitKeyword)){
 }
 let directionalChoices=null;
 const directionalTarget=directionalKeyword&&directionalServiceTarget(directionalKeyword,resolveDirectionalAliases,u.searchParams.get('service')==='daeri'?'daeri':'taksong',x=>directionalChoices=x);
+// Keep existing curated Sokcho guides for ambiguous short names; the guide
+// does not select a destination, and explicit full-name pair search still works.
+const curatedDirectionalGuide=directionalChoices?.candidates.length&&sokchoRoutes.resolve(directionalKeyword);
+if(curatedDirectionalGuide){res.writeHead(302,{location:curatedDirectionalGuide,'cache-control':'no-store'});return res.end();}
 if(directionalChoices?.candidates.length){
  const list=directionalChoices.candidates.map(c=>'<li><a href="/?q='+encodeURIComponent(c.query)+'&amp;service='+directionalChoices.kind+'">'+esc(c.name)+'</a></li>').join('');
  const body='<section id="directional-locality-choice-20261217"><h1>출발지와 도착지의 정확한 지역을 선택하세요</h1><p>'+esc(directionalKeyword)+' 검색은 여러 행정구역 조합과 일치합니다.</p><ul>'+list+'</ul><p><a href="/route-search/">출발·도착 직접 입력</a> · <a href="tel:18114294">예약 상담 1811-4294</a></p></section>';
