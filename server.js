@@ -3779,24 +3779,38 @@ const resolvedLiveCardAliases=raw=>{
 };
 function directionalServiceTarget(query,resolve,defaultService='taksong'){
  const input=String(query||'').normalize('NFKC').trim();
- const explicit=input.match(/^(.{2,80}?)(?:에서|→|->)\s*(.{2,80}?)\s*(자동차탁송|차량탁송|탁송|대리운전|대리)$/);
- let from,to,service;
+ if(!input||input.length>180)return null;
+ const serviceMatch=input.match(/(24시간자동차탁송|24시자동차탁송|장거리자동차탁송|장거리차량탁송|장거리탁송|24시간탁송|24시탁송|새벽탁송|심야탁송|야간탁송|자동차탁송|차량탁송|탁송|탁소|장거리카드대리운전|24시카드대리운전|신용카드대리운전|체크카드대리운전|카드대리운전|장거리대리운전|24시간대리운전|24시대리운전|심야대리운전|야간대리운전|새벽대리운전|대리운전|장거리대리|대리)(?:전화예약|요금조회|비용조회|요금견적|비용견적|예약|요금|비용|견적|비)?$/);
+ const service=serviceMatch?.[1],pair=(serviceMatch?input.slice(0,serviceMatch.index):input).trim();
+ if(pair.length<4||pair.length>160)return null;
+ const kind=service?(/탁송$|탁소$/.test(service)?'taksong':'daeri'):defaultService;
+ const lookup=value=>resolve(value.trim()).filter(r=>r&&r.full_name&&!['(직할)','직할'].includes(r.name));
+ const make=(a,b)=>'/route-search/?'+new URLSearchParams({from:a.full_name,to:b.full_name,service:kind});
+ // Explicitly separated names have precedence; never guess either endpoint.
+ const explicit=pair.match(/^(.{2,80}?)\s*(?:에서|→|->|\+|~|↔)\s*(.{2,80}?)(?:까지)?$/);
+ // A double-headed arrow does not specify a travel direction.
+ if(pair.includes('↔'))return null;
  if(explicit){
-  [,from,to,service]=explicit;
- }else{
-  const joined=input.replace(/\s+/g,'').match(/^(.+?)(자동차탁송|차량탁송|탁송|대리운전|대리)?$/);
-  if(!joined||joined[1].length>80)return null;
-  const [,pair,suffix]=joined;
-  if(pair.startsWith('서울')&&pair.length>=4){from='서울';to=pair.slice(2);}
-  else if(pair.endsWith('서울')&&pair.length>=4){from=pair.slice(0,-2);to='서울';}
-  else return null;
-  if(!suffix&&resolve(pair).length)return null;
-  service=suffix;
+  if(!service)return null;
+  const a=lookup(explicit[1]),b=lookup(explicit[2]);
+  return a.length===1&&b.length===1&&a[0].full_name!==b[0].full_name?make(a[0],b[0]):null;
  }
- const origins=resolve(from.trim()),destinations=resolve(to.trim());
- if(origins.length!==1||destinations.length!==1||origins[0].full_name===destinations[0].full_name)return null;
- const kind=service?(service.endsWith('탁송')?'taksong':'daeri'):defaultService;
- return '/route-search/?'+new URLSearchParams({from:origins[0].full_name,to:destinations[0].full_name,service:kind});
+ const joined=pair.replace(/\s+/g,'');
+ // A single real administrative name wins over a coincidental split.
+ if(joined.length>80||lookup(joined).length)return null;
+ // Preserve the historical suffix-less Seoul-only route search.
+ if(!service&&!joined.startsWith('서울')&&!joined.endsWith('서울'))return null;
+ const choices=new Map();let ambiguous=false;
+ for(let i=2;i<=joined.length-2;i++){
+  const a=lookup(joined.slice(0,i)),b=lookup(joined.slice(i));
+  if(!a.length||!b.length)continue;
+  if(a.length!==1||b.length!==1){ambiguous=true;continue;}
+  if(a[0].full_name===b[0].full_name)continue;
+  choices.set(a[0].full_name+'\0'+b[0].full_name,[a[0],b[0]]);
+ }
+ if(ambiguous||choices.size!==1)return null;
+ const [a,b]=choices.values().next().value;
+ return make(a,b);
 }
 const liveCardLabel=(r,kind)=>seoRegionLabel(r)+(kind==='daeri'?'대리운전':'탁송');
 const liveCardPublicData=(r,kind)=>({
