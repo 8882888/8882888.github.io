@@ -4406,7 +4406,7 @@ if(searchIntent){
  // regional booking/quote intent. Distinct mountain, facility, and corridor
  // landing pages retain their established precedence.
  const exactAdministrativeIntent=nationwideExplorer.resolve(searchIntent);
- if(exactAdministrativeIntent&&/^(?:장거리|시외|지역)/.test(exactAdministrativeIntent.term)&&target===exactAdministrativeIntent.canonical){
+ if(exactAdministrativeIntent&&!exactAdministrativeIntent.combinedBooking&&/^(?:장거리|시외|지역)/.test(exactAdministrativeIntent.term)&&target===exactAdministrativeIntent.canonical){
   target=exactAdministrativeIntent.url;
  }
  if(target){res.writeHead(302,{location:target.startsWith('/fare/?')?target:encodeURI(target),'cache-control':'no-store','vary':'Referer'});return res.end();}
