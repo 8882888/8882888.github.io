@@ -74,3 +74,10 @@ const seorakParkingHtml=read('설악산탁송/index.html');
 assert.ok((seorakParkingHtml.match(/<h2\b/g)||[]).length<=12);
 assert.ok(seorakParkingHtml.indexOf('id="mountain-route-fare-table-202611"')<seorakParkingHtml.indexOf('id="seorak-parking-guide-20261216"'));
 assert.ok(seorakParkingHtml.includes('<div id="seorak-parking-guide-20261216"><h3>'));
+
+// Card booking intent is exact; never collect card credentials or assume completed payment.
+assert.equal(Object.keys(nationalBooking.cardTerms).length,150);
+for(const [q,[kind,target]] of Object.entries(nationalBooking.cardTerms)){assert.equal(kind,'daeri');assert.equal(nationalBooking.resolve(q,'daeri'),target,q);assert.equal(nationalBooking.resolve(q,'taksong'),null,q);const [p,id]=target.split('#');assert.ok(owners[p],p);assert.ok(read(p.slice(1)+'index.html').includes('id="'+id+'"'),target);}
+for(const q of ['대구카드대리운전','광주카드대리운전','카드대리운전기사모집','카드대리운전법령'])assert.ok(!Object.hasOwn(nationalBooking.cardTerms,q));
+const cardGuideHtml=read('service/card-daeri/index.html');assert.ok(cardGuideHtml.includes('id="card-first-screen-call-20261215"'));assert.ok(cardGuideHtml.includes('카드번호 전체, 비밀번호 또는 보안코드'));assert.equal((cardGuideHtml.match(/<form\b/g)||[]).length,1);
+console.log('PASS card booking exact aliases and privacy-safe phone guidance');
