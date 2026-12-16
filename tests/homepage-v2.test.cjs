@@ -56,7 +56,7 @@ test('production national SEO release fingerprint includes compact homepage sour
  const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),os=require('node:os');
  const {seoRelease}=require('../lib/national-seo-release-proof.cjs');
  const source=fs.readFileSync(path.join(__dirname,'../lib/national-seo-release-proof.cjs'),'utf8');
- const fixed=[...source.match(/const fixed=\[([^\]]+)\]/)[1].matchAll(/'([^']+)'/g)].map(m=>m[1]);
+ const fixed=[...source.match(/const fixed=\[([^\]]+)\]/)[1].matchAll(/(['"])([^'"]+)\1/g)].map(m=>m[2]);
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'compact-release-proof-'));
  try{
   const completedBatches=['20261129','20261204','20261205','20261206','20261208','20261209','20261210'].map(date=>'data/owner-completed-rides-'+date+'.json');
@@ -68,7 +68,7 @@ test('production national SEO release fingerprint includes compact homepage sour
   assert.throws(()=>seoRelease(root),/Missing required public completed batch 20261210/);
   fs.writeFileSync(latest,'fixture');
   assert.deepEqual(seoRelease(root),before);
-  for(const file of ["index.html","lib/homepage-v2.cjs","assets/homepage-service-layout.css","assets/kakao-consult-icon.svg","lib/national-hub-v2.cjs","lib/priority-discovery-v2.cjs","lib/regional-answer-v2.cjs"]){assert.ok(fixed.includes(file),file);const target=path.join(root,file);fs.writeFileSync(target,'updated');assert.notEqual(seoRelease(root).revision,before.revision,file);fs.writeFileSync(target,'fixture');assert.equal(seoRelease(root).revision,before.revision);}
+  for(const file of ["index.html","lib/homepage-v2.cjs","assets/homepage-service-layout.css","assets/kakao-consult-icon.svg","lib/national-hub-v2.cjs","lib/priority-discovery-v2.cjs","lib/regional-answer-v2.cjs","assets/cycling-routes/vehicle-handover-20261217.svg","assets/cycling-routes/visual-national-20261217.svg"]){assert.ok(fixed.includes(file),file);const target=path.join(root,file);fs.writeFileSync(target,'updated');assert.notEqual(seoRelease(root).revision,before.revision,file);fs.writeFileSync(target,'fixture');assert.equal(seoRelease(root).revision,before.revision);}
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
 
