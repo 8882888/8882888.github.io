@@ -1679,6 +1679,10 @@ async function get(p){return fetch('http://127.0.0.1:'+port+p)}
     statsHome.includes('/routes/taksong/area-532/area-765/')&&
     statsHome.includes('/routes/reviewed/'),
     'homepage must link natural-language priority route pages and real ride evidence');
+  const outdoorDiscovery=statsHome.match(/<section id="outdoor-course-direct-discovery-20261217"[\s\S]*?<\/section>/)?.[0];
+  assert.ok(outdoorDiscovery,'direct crawlable outdoor course links on homepage');
+  const owners=require('../data/sitemap-url-owners.json');
+  for(const [url,label] of [["/route-taksong/courses/yeongsan/","영산강 자전거길 종주탁송"],["/route-taksong/courses/seomjin/","섬진강 자전거길 종주탁송"],["/route-taksong/courses/geumgang/","금강 자전거길 종주탁송"],["/route-taksong/courses/eastcoast/","동해안 자전거길 종주탁송"],["/route-taksong/courses/nakdonggang/","낙동강 자전거길 종주탁송"],["/route-taksong/courses/ocheon/","오천 자전거길 종주탁송"],["/special/national-cycling-tour/","국토종주 자전거길 종주탁송"]]){assert.ok(outdoorDiscovery.includes('href="'+url+'"'),label);assert.equal(owners[url],'/sitemap-priority.xml',url);const page=await get(url);assert.equal(page.status,200,url);const body=await page.text();assert.ok(body.includes('rel="canonical"')&&body.includes('index,follow'),url);}
   const noCacheHome=await get('/');
   assert.match(noCacheHome.headers.get('cache-control')||'',/no-store|no-cache/,
     'production HTML should revalidate after phone source UI deployments');

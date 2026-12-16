@@ -56,7 +56,7 @@ test('production national SEO release fingerprint includes compact homepage sour
  const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),os=require('node:os');
  const {seoRelease}=require('../lib/national-seo-release-proof.cjs');
  const source=fs.readFileSync(path.join(__dirname,'../lib/national-seo-release-proof.cjs'),'utf8');
- const fixed=[...source.match(/const fixed=\[([^\]]+)\]/)[1].matchAll(/'([^']+)'/g)].map(m=>m[1]);
+ const fixed=[...source.match(/const fixed=\[([^\]]+)\]/)[1].matchAll(/(['"])([^'"]+)\1/g)].map(m=>m[2]);
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'compact-release-proof-'));
  try{
   const completedBatches=['20261129','20261204','20261205','20261206','20261208','20261209','20261210'].map(date=>'data/owner-completed-rides-'+date+'.json');
