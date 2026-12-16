@@ -68,3 +68,9 @@ assert.equal(Object.keys(outdoor.parkingAliases).length,188);
 for(const [q,url] of Object.entries(outdoor.parkingAliases)){assert.equal(outdoor.resolve(q,'taksong'),url,q);assert.equal(outdoor.resolve(q,'daeri'),null,q);const [p,id]=url.split('#');assert.ok(owners[p],p);assert.ok(read(decodeURI(p).slice(1)+'index.html').includes('id="'+id+'"'),url);}
 for(const q of ['오색공영주차장대리운전','백두대간자전거길기사모집','백두대간자전거길법령'])assert.ok(!Object.hasOwn(outdoor.parkingAliases,q),q);
 console.log('PASS exact parking and Baekdu road-riding aliases');
+
+// Preserve the existing concise mountain heading budget and fare-first order.
+const seorakParkingHtml=read('설악산탁송/index.html');
+assert.ok((seorakParkingHtml.match(/<h2\b/g)||[]).length<=12);
+assert.ok(seorakParkingHtml.indexOf('id="mountain-route-fare-table-202611"')<seorakParkingHtml.indexOf('id="seorak-parking-guide-20261216"'));
+assert.ok(seorakParkingHtml.includes('<div id="seorak-parking-guide-20261216"><h3>'));
