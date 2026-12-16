@@ -83,3 +83,5 @@ test('Exact Ganghwa query variants resolve to one existing canonical HTML page w
   console.log('GANGHWA_EXACT_QUERY_HTML '+JSON.stringify({queries:3,canonical:p,verified:true}));
  }finally{child.kill();}
 });
+
+test('Ganghwa card driver queries use existing canonical',()=>{for(const q of ['강화카드대리운전','강화도심야신용카드대리운전','강화군장거리체크카드대리운전','강화법인카드대리운전'])assert.equal(seo.resolve(q),servicePath(regions.get(root),'daeri'),q);assert.equal(seo.resolve('강화카드탁송'),null);});

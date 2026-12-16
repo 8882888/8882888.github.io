@@ -58,10 +58,13 @@ test('real, pre-existing regional guide links connect the five corridors',()=>{
  assert(!section.includes('rel="nofollow"'),'regional internal links should remain crawlable');
 });
 
-test('historical third-party displayed fares are not advertised as current Smart24 quotes',()=>{
+test('historical third-party displayed fares are not advertised as current 전국대리운전 quotes',()=>{
  assert.match(section,/오더 접수 ≠ 배차·운행완료/);
  assert.match(section,/실시간 연동 피드가 아닌/);
- assert.match(section,/스마트24/);
+ assert.match(section,/전국대리운전에 접수·배차되거나 운행 완료된 주문을 의미하지 않습니다/);
+ assert.match(section,/전국대리운전 현재 요금이나 확정 배차금액으로 사용하지 않습니다/);
+ assert.match(section,/전국대리운전 확정요금·실적으로 표시하지 않으며/);
+ assert.doesNotMatch(section,/스마트24/);
  assert(!/32\.83|23\.95|109\.78|124\.13|25\.68/.test(section),
    'third-party distance should not masquerade as the calculated current route');
  assert(!/40,000원|35,000원|100,000원/.test(section),

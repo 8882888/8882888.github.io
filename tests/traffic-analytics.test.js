@@ -43,7 +43,7 @@ const fetchMock=async(url,options)=>{
   case 'site_visit_stats': return fake({today_visits:5,total_visits:9});
   case 'site_traffic_dashboard':return fake({
     today_visits:5,total_visits:9,total_phone_clicks:4,today_phone_clicks:2,
-    phone_sources:[{source:'기존 클릭 · 유입 경로 미확인',page:'',day:'',clicks:4}]
+    phone_sources:[{source:'기존 클릭 · 유입 경로 미확인',page:'',day:'',clicks:2},{source:'외부사이트',page:'/recruit/taksong/',day:'2026-12-14',clicks:1},{source:'네이버 경유(검색 여부 미확인)',page:'/fare/quote-success',day:'2026-12-14',clicks:1}]
   });
   case 'site_phone_event':return fake(null,204);
   case 'site_funnel_event':return fake(null,204);
@@ -80,7 +80,12 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
  assert.ok(!JSON.stringify(requests).includes('서울 강남구'),'No typed location stored in analytics');
  assert.ok(el('quote-success-summary-20261107').textContent.includes('성공률 80.0%'),'Real quote success rate shows measured completed attempts');
  assert.equal(el('traffic-sources-detail').hidden,true);
- assert.equal(el('phone-source-list').children.length,1);
+ assert.equal(el('phone-source-list').children.length,3);
+ assert.ok(el('phone-source-list').children[0].textContent.includes('발생 페이지 미확인'));
+ assert.ok(el('phone-source-list').children[1].textContent.includes('기사모집 페이지'));
+ assert.ok(el('phone-source-list').children[2].textContent.includes('일반 페이지(예약 여부 미확인)'));
+ assert.ok(el('traffic-stats-panel').title.includes('기사모집'));
+ assert.ok(el('traffic-stats-panel').title.includes('실제 통화·예약 건수가 아닙니다'));
  assert.ok(el('phone-source-list').children[0].textContent.includes('유입 경로 미확인'),
    'old clicks must be visible without inventing source');
  el('traffic-call-trigger').click();

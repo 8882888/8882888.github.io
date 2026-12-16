@@ -132,3 +132,25 @@ test('opted-in bulk schema preserves noindex from an HTTP header',()=>{
  const result=normalizeSeoHead(html('index,follow','',long),{xRobotsTag:'noindex,follow',includeExcludedWebPage:true,includeUnverifiedRouteWebPage:true});
  assert.equal((result.match(/"@type":"WebPage"/g)||[]).length,1);
 });
+
+test('canonical regional WebPage joins existing Korean root WebSite without duplicate identity',()=>{
+ const canonical='https://jeongukdaeri.kr/taksong/seoul/gangnam-gu/yeoksam-dong/';
+ const graph={'@context':'https://schema.org','@graph':[
+  {'@type':'WebPage','@id':canonical,url:canonical,name:'역삼동탁송'},
+  {'@type':'ImageObject',url:canonical+'card.png'},
+  {'@type':'WebPage',url:'https://other.example/page/'},
+  {'@type':'Service',name:'자동차탁송'}]};
+ const ld='<script type="application/ld+json">'+JSON.stringify(graph)+'</script>';
+ const original=html('index,follow',ld,'짧은 설명');
+ const out=normalizeSeoHead(original);
+ const nodes=JSON.parse(out.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
+ assert.deepEqual(nodes[0].isPartOf,{'@id':'https://jeongukdaeri.kr/#website'});
+ assert.deepEqual(nodes.slice(1),graph['@graph'].slice(1));
+ assert.equal(normalizeSeoHead(out),out);
+ assert.equal(normalizeSeoHead(html('noindex,follow',ld,'짧은 설명')),html('noindex,follow',ld,'짧은 설명'));
+ assert.equal(normalizeSeoHead(original,{xRobotsTag:'noindex'}),original);
+ assert.equal(out.split('</head>')[1],original.split('</head>')[1]);
+ graph['@graph'][0].isPartOf={'@id':'https://jeongukdaeri.kr/#existing'};
+ const existing=html('index,follow','<script type="application/ld+json">'+JSON.stringify(graph)+'</script>','짧은 설명');
+ assert.equal(normalizeSeoHead(existing),existing);
+});

@@ -115,6 +115,17 @@ test('service-center pages remain indexable, are linked from sitemap, and expose
    }else{
     const name=brands.find(b=>brandPath(b)===p);
     assert(html.includes(name+' 안내'),name+' visible page');
+    const cardPath='/assets/service-center-card-'+Buffer.from(name,'utf8').toString('hex')+'.png';
+    assert(html.includes('property="og:image" content="'+BASE+cardPath+'"'));
+    assert(html.includes('src="'+cardPath+'"'));
+    assert(html.includes('alt="'+name+' 상담 안내 명함 1811-4294"'));
+    const image=await fetch(LOCAL+cardPath,{signal:AbortSignal.timeout(30000)});
+    assert.equal(image.status,200);
+    assert.match(image.headers.get('content-type'),/^image\/png/);
+    const png=Buffer.from(await image.arrayBuffer());
+    assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+    assert.equal(png.readUInt32BE(16),1200);
+    assert.equal(png.readUInt32BE(20),800);
     assert(html.includes('상용차·대형트럭 서비스센터와 구분'),name+' truck/passenger distinction');
    }
   }
@@ -123,4 +134,11 @@ test('service-center pages remain indexable, are linked from sitemap, and expose
   const robotsTxt=await robots.text();
   assert(!/Disallow:\s*\/taksong(?:\/types?|\/type\/)/.test(robotsTxt),'crawler block not allowed on audited service pages');
  }finally{child.kill();}
+});
+
+test('brand card visual whitelist rejects arbitrary paths and external hosts',()=>{
+ const {isSafeVisual}=require('../lib/visual-policy');
+ for(const name of brands)assert.equal(isSafeVisual(BASE+'/assets/service-center-card-'+Buffer.from(name,'utf8').toString('hex')+'.png'),true);
+ assert.equal(isSafeVisual(BASE+'/assets/service-center-card-1234.png'),false);
+ assert.equal(isSafeVisual('https://example.com/assets/service-center-card-'+Buffer.from(brands[0],'utf8').toString('hex')+'.png'),false);
 });

@@ -87,6 +87,8 @@ test('eight reviewed service pages expose exact source information to crawlers, 
     assert(html.includes(isDaeri?'2026-11-04':'2026-11-09')&&html.includes(isDaeri?'25,000원':'110,000원'),row.keyword+' historical date and fare remain visible');
     assert(html.includes(isDaeri?'경포해변':'강릉항'),row.keyword+' locality guidance remains visible');
     assert(desc[1].includes('1811-4294'),row.keyword+' phone');
+    assert.equal(html.split('id="gangneung-booking-intents-20261210"').length-1,1,row.keyword+' one local booking section');
+    assert(html.includes('href="'+(isDaeri?'/service/card-daeri/':'/business/rental-car/')+'"'),row.keyword+' specialist booking link');
     assert(Array.from(desc[1]).length<=80,row.keyword+' concise meta');
    }
   }
