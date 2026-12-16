@@ -31,3 +31,20 @@ const section=night.match(/<section id="overnight-route-quote-20261216"[^]*?<\/s
 for(const term of ['action="/fare/"','method="get"','name="service"','value="taksong"','value="daeri"','name="from" required','name="to" required','min-height:48px','href="#overnight-national-regions-20261129"','href="#overnight-booking-choice-20261209"','href="/service/card-daeri/"','href="tel:18114294"'])assert.ok(section.includes(term),term);
 assert.ok(!section.includes('name="auto"'));assert.ok(night.indexOf('id="overnight-direct-booking-20261212"')<night.indexOf(section));
 console.log('PASS exact national booking aliases and explicit 24-hour route fare form');
+
+// National driver hub: direct fare entry and complete province discovery, without new URLs.
+const entry=require('../lib/service-keyword-entry.js');
+const shell='<html><head></head><body><header></header><main>existing</main></body></html>';
+const hub=entry.enhance(shell,'/daeri/');
+const quote=hub.match(/<section id="national-daeri-route-quote-20261216"[^]*?<\/section>/)?.[0];
+assert.ok(quote,'National driver fare form');
+for(const token of ['action="/fare/"','method="get"','name="service" value="daeri"','name="from" required','name="to" required','min-height:48px','href="tel:18114294"','개인정보는 입력하지 않아도 됩니다'])assert.ok(quote.includes(token),token);
+assert.ok(!quote.includes('name="auto"'));
+assert.ok(hub.indexOf('id="national-service-primary-call-20261209"')<hub.indexOf(quote));
+const provincePaths=["/daeri/seoul/","/daeri/busan/","/daeri/daegu/","/daeri/incheon/","/daeri/gwangju/","/daeri/daejeon/","/daeri/ulsan/","/daeri/sejong/","/daeri/gyeonggi/","/daeri/gangwon/","/daeri/chungbuk/","/daeri/chungnam/","/daeri/jeonbuk/","/daeri/jeonnam/","/daeri/gyeongbuk/","/daeri/gyeongnam/","/daeri/jeju/"];
+assert.equal(new Set(provincePaths).size,17);
+for(const url of provincePaths){assert.ok(owners[url],url);assert.ok(hub.includes('href="'+url+'"'),url);}
+assert.ok(hub.includes('href="/service/card-daeri/"'));
+assert.equal(entry.enhance(hub,'/daeri/'),hub,'Enhancement is idempotent');
+for(const url of ['/taksong/','/service/golf/','/service/corporate/','/service/long-distance-daeri/','/daeri/daegu/'])assert.ok(!entry.enhance(shell,url).includes('id="national-daeri-route-quote-20261216"'),url);
+console.log('PASS national driver direct fare entry and 17 province links');
