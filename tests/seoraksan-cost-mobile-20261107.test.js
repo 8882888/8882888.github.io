@@ -7,7 +7,7 @@ const fs=require('node:fs'),path=require('node:path');
 const html=fs.readFileSync(path.join(__dirname,'..','설악산탁송','index.html'),'utf8');
 assert(html.includes('<link rel="canonical" href="https://jeongukdaeri.kr/설악산탁송/">'),
  'Existing canonical URL must be preserved');
-const title='설악산 차량탁송 비용·코스별 요금표';
+const title='설악산탁송 | 설악산 차량탁송 비용·코스별 요금표';
 assert(html.includes('<title>'+title)&&html.includes('property="og:title" content="'+title),
  'Search and social titles must lead with exact cost/route intent');
 assert(html.includes('name="description" content="설악산 차량탁송 비용·종주 차량회수 안내.'),
