@@ -4191,6 +4191,13 @@ if(directionalTarget){
 }
 if(searchIntent){
  const normalized=compact(searchIntent).toLowerCase();
+ // Explicit inspection booking queries reuse established pages, not new indexable URLs.
+ const inspectionQuery=explicitKeyword&&u.searchParams.get('service')!=='daeri'?compact(explicitKeyword).normalize('NFKC').replace(/[·ㆍ]/g,''):'';
+ const inspectionIntent='(?:자동차검사대행|정기검사대행|종합검사대행|구조변경검사대행|튜닝검사대행|자동차튜닝검사대행|구조변경탁송|검사소탁송|검사대행탁송|튜닝검사탁송|구조변경검사탁송|검사소입고탁송|검사소출고탁송)';
+ const generalInspection=new RegExp('^(?:전국)?(?:승용차|승합차|SUV|수입차|국산차|전기차|하이브리드|캠핑카|모터홈)?'+inspectionIntent+'$','i');
+ const heavyInspection=new RegExp('^(?:전국)?(?:[0-9]{1,2}(?:\\.[0-9])?톤(?:화물차|카고|윙바디|탑차|냉동탑차|특장차|덤프트럭|암롤|고소차|탱크로리)?|화물차|특장차|특수차|카고|윙바디|탑차|냉동탑차|냉장탑차|덤프트럭|암롤|고소차|사다리차|집게차|크레인|탱크로리|물차|살수차|추레라|렉카|버스)'+inspectionIntent+'$');
+ const inspectionTarget=heavyInspection.test(inspectionQuery)?'/service/heavy-truck-taksong/#heavy-truck-inspection-tuning-20261215':generalInspection.test(inspectionQuery)?'/service/taksong-purpose/#vehicle-inspection-tuning-20261215':null;
+ if(inspectionTarget){res.writeHead(302,{location:inspectionTarget,'cache-control':'no-store'});return res.end();}
  const recruitTarget=recruitmentIntent(searchIntent);
  if(recruitTarget){res.writeHead(302,{location:recruitTarget,'cache-control':'no-store'});return res.end();}
 

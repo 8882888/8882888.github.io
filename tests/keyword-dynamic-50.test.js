@@ -190,6 +190,18 @@ checks.push(['50','Non-keyword records and ambiguous city stay unmodified',async
  const ambiguous=await get('/api/region-card-preview?q='+encodeURIComponent('광주'));
  const data=JSON.parse(ambiguous.body);
  assert.equal(data.status,'ambiguous');assert.equal(data.cards.length,0);
+ const purpose='/service/taksong-purpose/#vehicle-inspection-tuning-20261215',heavy='/service/heavy-truck-taksong/#heavy-truck-inspection-tuning-20261215';
+ for(const [query,target] of [['전국자동차검사대행',purpose],['구조변경검사대행',purpose],['캠핑카 구조변경검사대행',purpose],['전기차정기검사대행',purpose],['5톤화물차검사소탁송',heavy],['25.5톤덤프트럭구조변경검사대행',heavy],['윙바디튜닝검사대행',heavy],['고소차검사소입고탁송',heavy]]){
+  for(const entry of ['/','/keyword-search/','/region/']){
+   const response=await fetch(new URL(entry+'?q='+encodeURIComponent(query),base),{redirect:'manual',signal:AbortSignal.timeout(25000)});
+   assert.equal(response.status,302,query+' '+entry);assert.equal(response.headers.get('location'),target,query+' '+entry);
+  }
+ }
+ for(const target of [purpose,heavy]){const result=await get(target);assert.equal(result.res.status,200);assert.ok(result.body.includes('id="'+target.split('#')[1]+'"'));}
+ for(const query of ['구조변경검사대행법령','자동차검사대행방법','광주자동차검사대행']){
+  const response=await fetch(new URL('/?q='+encodeURIComponent(query),base),{redirect:'manual',signal:AbortSignal.timeout(25000)});
+  assert.ok(![purpose,heavy].includes(response.headers.get('location')),query+' must not be treated as exact nationwide booking');
+ }
 }]);
 async function main(){
  assert.equal(checks.length,50,'must have exactly 50 new keyword-specific checks');
