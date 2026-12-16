@@ -30,7 +30,7 @@ on:
 permissions:
   contents: read
 jobs:
-  browser:
+  source-images:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     # Playwright 1.56.1 has no Ubuntu 26.04 Chromium build; pin supported runner.
     runs-on: ubuntu-24.04
@@ -42,19 +42,38 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify full-resolution dimensions on all seven cycling cards
+      - name: Verify seven cycling posters, fourteen course diagrams and vehicle handover diagram
         run: |
           node - <<'NODE'
           const fs=require('node:fs'),assert=require('node:assert/strict');
-          const files=fs.readdirSync('assets/cycling-routes').filter(x=>x.endsWith('.svg'));
-          assert.equal(files.length,7,'expected seven cycling-route posters');
+          const posters=['eastcoast','geumgang','nakdonggang','nationwide','ocheon','seomjin','yeongsan'].map(x=>x+'-taksong.svg');
+          const diagrams=['national','hangang','namhangang','saejae','nakdonggang','bukhangang','geumgang','ocheon','yeongsan','seomjin','east-gangwon','east-gyeongbuk','jeju','baekdu'].map(x=>'visual-'+x+'-20261217.svg');
+          const handover='vehicle-handover-20261217.svg';
+          const files=fs.readdirSync('assets/cycling-routes').filter(x=>x.endsWith('.svg')).sort();
+          assert.deepEqual(files,[...posters,...diagrams,handover].sort(),'exact approved cycling SVG inventory');
           for(const name of files){
             const svg=fs.readFileSync('assets/cycling-routes/'+name,'utf8');
-            assert.match(svg,/<svg[^>]*width="1200"[^>]*height="630"[^>]*viewBox="0 0 1200 630"/,'missing intrinsic size '+name);
+            const height=name===handover?960:630;
+            assert.match(svg,new RegExp('<svg[^>]*width="1200"[^>]*height="'+height+'"[^>]*viewBox="0 0 1200 '+height+'"'),'missing intrinsic size '+name);
             assert.match(svg,/<title[^>]*>[^<]+<\/title>/,'accessible title '+name);
+            assert.match(svg,/<desc[^>]*>[^<]+<\/desc>/,'accessible description '+name);
           }
-          console.log('PASS cycling seven intrinsic 1200×630 SVG image dimensions');
+          console.log('PASS exact 7 posters + 14 course diagrams + 1 handover diagram dimensions and accessibility');
           NODE
+  browser:
+    needs: source-images
+    # A pull request is not deployed. Exact production revision checks run only
+    # after successful Cloudtype deployment, or on scheduled/manual live audits.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: Confirm updated cycling image is published on Cloudtype before browser audit
         run: |
           python3 - <<'PY'
