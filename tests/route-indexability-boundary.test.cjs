@@ -130,3 +130,33 @@ test('eight authored city and district corridors remain independently indexable,
   }
  }
 });
+
+test('district abbreviations use the actual legal region data and do not silently choose Gangseo',()=>{
+ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+ const root=path.join(__dirname,'..'),read=p=>fs.readFileSync(path.join(root,p),'utf8');
+ const rows=[];
+ for(let i=1;i<=17;i++){
+  const data=JSON.parse(read('data/legal-regions/'+String(i).padStart(2,'0')+'.json'));
+  for(const full_name of data.full_names){
+   const parts=full_name.split(' '),name=parts.at(-1);
+   rows.push({full_name,name,slug:'fixture-'+rows.length,level:parts.length===1?'시도':name.endsWith('구')?'구':'other'});
+  }
+ }
+ const byFull=new Map(rows.map(r=>[r.full_name,r]));
+ const compact=v=>String(v||'').replace(/\s+/g,'');
+ const regionAncestors=r=>r.full_name.split(' ').map((_,i,parts)=>byFull.get(parts.slice(0,i+1).join(' '))).filter(Boolean);
+ const seoRegionBase=r=>r.level==='시도'?r.name.replace(/특별시$|광역시$/,''):r.name;
+ const resolvedLiveCardAliases=raw=>rows.filter(r=>compact(r.full_name)===compact(raw));
+ const code=read('server.js'),start=code.indexOf('const directionalDistrictAliases=new Map();'),end=code.indexOf('function directionalServiceTarget(',start);
+ assert(start>=0&&end>start);
+ const resolve=vm.runInNewContext(code.slice(start,end)+'\nresolveDirectionalAliases',{regions:rows,regionAncestors,seoRegionBase,compact,resolvedLiveCardAliases});
+ const names=q=>Array.from(resolve(q),r=>r.full_name);
+ assert(names('강서').includes('서울특별시 강서구'));
+ assert(names('강서').includes('부산광역시 강서구'));
+ assert.deepEqual(names('서울강서'),['서울특별시 강서구']);
+ assert.deepEqual(names('부산강서'),['부산광역시 강서구']);
+ assert.deepEqual(names('서울특별시 강서구'),['서울특별시 강서구']);
+ assert(names('강남').includes('서울특별시 강남구'));
+ assert(code.includes('id="directional-locality-choice-20261217"'));
+ assert(code.includes("directionalServiceTarget(query,resolveDirectionalAliases"));
+});
