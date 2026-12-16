@@ -4,6 +4,7 @@ const assert=require('node:assert/strict');
 const create=require('../lib/route-keyword-pages');
 const provinces=['서울특별시','부산광역시','인천광역시','대전광역시','대구광역시','광주광역시'];
 const regions=provinces.map((name,i)=>({slug:'area-'+(i+1),name,full_name:name,level:'시도'}));
+regions.push({slug:'area-7',name:'강서구',full_name:'서울특별시 강서구',level:'구'});
 const origin=(n)=>regions.find(r=>r.full_name===n);
 const html=(title,description,body,canonical)=>'<html><head><title>'+title+'</title><meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="'+canonical+'"><meta name="description" content="'+description+'"></head><body>'+body+'</body></html>';
 function app(rides=[]){return create({regions,esc:x=>String(x),layout:html,label:r=>r.name,host:'jeongukdaeri.kr',servicePath:(r,k)=>'/'+k+'/'+r.slug+'/',historicalRides:rides});}
@@ -101,4 +102,19 @@ test('nationwide directional keyword resolver supports qualified pairs, service 
   assert.equal(u.searchParams.has('auto'),false,q);
  }
  for(const q of ['중구부산탁송','광주대구대리','부산부산탁송','서울강남구탁송','없는지역부산탁송','부산↔대구탁송','대구부산','부산탁송'])assert.equal(resolveTarget(q,lookup),null,q);
+});
+
+test('eight authored city and district corridors remain independently indexable, discoverable, and do not invent rides',()=>{
+ const instance=app();
+ for(const [a,b] of [['대구광역시','부산광역시'],['부산광역시','대구광역시'],['서울특별시 강서구','부산광역시'],['부산광역시','서울특별시 강서구']]){
+  for(const k of ['taksong','daeri']){
+   const p=route(a,b,k),out=instance.handle(p,uri(p));
+   assert.equal(out.status,200,p);
+   assert.equal(isNoindex(out.body),false,p);
+   assert.doesNotMatch(out.body,/실제 운행완료 후기/,p);
+   assert.ok(instance.links(origin(a),k).includes(p),p);
+   const sm='/sitemap-route-'+k+'.xml';
+   assert.ok(instance.handle(sm,uri(sm)).body.includes(p),p);
+  }
+ }
 });
