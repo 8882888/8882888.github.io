@@ -120,3 +120,9 @@ assert.equal(combinedGuard.quote,true);
 const ordinaryLongGuard=combinedEngine.resolve('강원특별자치도 정선군 장거리대리운전요금');
 assert.ok(ordinaryLongGuard&&!ordinaryLongGuard.combinedBooking);
 assert.ok(read('server.js').includes('!exactAdministrativeIntent.combinedBooking&&/^(?:장거리|시외|지역)/'));
+
+// Ambiguous combined booking keeps the original intent until an exact locality is chosen.
+for(const [q,kind,term] of [['광주야간신용카드대리운전전화예약','daeri','야간신용카드대리운전전화예약'],['중구서비스센터출고탁송비용조회','taksong','서비스센터출고탁송비용조회']]){const hit=combinedEngine.combinedBookingChoices(q);assert.ok(hit&&hit.candidates.length>=2,q);assert.equal(hit.kind,kind);assert.equal(hit.term,term);for(const candidate of hit.candidates){assert.ok(candidate.query.endsWith(term));const exact=combinedEngine.resolveCombinedBooking(candidate.query);assert.equal(exact.region.full_name,candidate.name);assert.equal(exact.kind,kind);}}
+assert.equal(combinedEngine.combinedBookingChoices('서울특별시 강남구 야간신용카드대리운전전화예약'),null);
+for(const [input,term] of [['2.5','2점5'],['3.5','3점5'],['25','25']]){const hit=combinedEngine.resolveCombinedBooking('서울특별시 '+input+'톤화물차탁송예약');assert.equal(hit.term,term+'톤화물차탁송예약');}
+console.log('PASS combined locality disambiguation and decimal tonnage preservation');

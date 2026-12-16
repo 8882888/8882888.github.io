@@ -4184,6 +4184,15 @@ const exactCardPreviewIntent=pathname==='/region/'&&explicitKeyword&&
 const searchIntent=keywordEntryPath?(explicitKeyword||searchReferrerKeyword)
  :(pathname==='/region/'&&!exactCardPreviewIntent?explicitKeyword:null);
 const directionalKeyword=searchIntent||(pathname==='/region/'?explicitKeyword:null);
+const combinedChoice=explicitKeyword&&(keywordEntryPath||pathname==='/region/')?nationwideExplorer.combinedBookingChoices(explicitKeyword):null;
+if(combinedChoice){
+ const requested=u.searchParams.get('service');
+ const candidates=requested&&['daeri','taksong'].includes(requested)&&requested!==combinedChoice.kind?[]:combinedChoice.candidates;
+ const list=candidates.map(c=>'<li><a href="/?q='+encodeURIComponent(c.query)+'&amp;service='+combinedChoice.kind+'">'+esc(c.name+' '+combinedChoice.term)+'</a></li>').join('');
+ const body='<section id="combined-locality-choice-20261216"><h1>정확한 출발 지역을 선택하세요</h1><p>'+esc(explicitKeyword)+' 검색은 같은 이름의 여러 행정구역과 일치합니다. 지역을 선택하면 기존 예약 목적을 유지합니다.</p>'+(list?'<ul>'+list+'</ul>':'<p>선택한 서비스와 검색어를 다시 확인해 주세요.</p>')+'<p><a href="/region/">전국 지역 다시 찾기</a> · <a href="tel:18114294">예약 상담 1811-4294</a></p></section>';
+ res.setHeader('X-Robots-Tag','noindex, follow');res.setHeader('Cache-Control','no-store');
+ return respond(res,200,layout('지역 선택 · 대리운전·자동차탁송','동일한 지역명 중 실제 출발 지역을 선택하세요.',body,'https://'+(process.env.PUBLIC_HOST||'jeongukdaeri.kr')+'/region/'));
+}
 const directionalTarget=directionalKeyword&&directionalServiceTarget(directionalKeyword,resolvedLiveCardAliases,u.searchParams.get('service')==='daeri'?'daeri':'taksong');
 if(directionalTarget){
  res.writeHead(302,{location:directionalTarget,'cache-control':'no-store'});
@@ -4566,6 +4575,13 @@ if(pathname==='/api/region-card-preview'){
    candidates:[],source:'전국 17개 시·도 행정구역 데이터와 일치하는 검색어입니다. 요금·배차는 상담 후 확정합니다.'};
   res.setHeader('x-robots-tag','noindex,nofollow');
   return respond(res,200,JSON.stringify(data),'application/json; charset=utf-8');
+ }
+ const combinedChoices=nationwideExplorer.combinedBookingChoices(query);
+ if(combinedChoices){
+  const requested=u.searchParams.get('service');
+  const candidates=requested&&['daeri','taksong'].includes(requested)&&requested!==combinedChoices.kind?[]:combinedChoices.candidates;
+  res.setHeader('cache-control','private, no-store, max-age=0');res.setHeader('x-robots-tag','noindex, nofollow');
+  return respond(res,200,JSON.stringify({status:candidates.length?'ambiguous':'not_found',query,locality:query,service:combinedChoices.kind,region:null,cards:[],candidates,source:'동일한 이름의 지역 중 실제 출발지를 선택하면 예약 목적이 유지됩니다.'}),'application/json; charset=utf-8');
  }
  const curated=focusKeywordByPhrase.get(compact(query));
  const normalizedKeyword=curated?curated.region+(curated.kind==='taksong'?'탁송':'대리운전'):keywordExpansion.normalizeCompanyKeyword(query);
