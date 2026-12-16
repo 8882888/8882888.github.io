@@ -231,3 +231,28 @@ test('December 10 owner export publishes only 20 privacy-safe unique completed r
  assert.throws(()=>create({...params,dec10Batch:{...dec10Batch,records:[...dec10Batch.records.slice(0,-1),dec09Batch.records.find(x=>x.service===dec10Batch.records.at(-1).service&&x.date==='2026-12-09')]}}),/Duplicate combined completed record/);
  assert.ok(fs.readFileSync(path.join(root,'server.js'),'utf8').includes("dec10Batch:load('data/owner-completed-rides-20261210.json')"));
 });
+
+test('Dec 17 upload reconciles 31 records, publishes 14 verified completions and separates 16 pending records',()=>{
+ const dec17Batch=read('data/owner-completed-rides-20261217.json');
+ const levels=new Map([...regions].map(([n,r])=>[n,{...r,level:!n.includes(' ')?'시도':n.endsWith('시')?'시':n.endsWith('군')?'군':n.endsWith('구')?'구':'other'}]));
+ const params={queue,summary,regions:levels,routeFor,owners,published,esc};
+ const latestBatch=read('data/owner-completed-rides-20261204.json'),additionalBatch=read('data/owner-completed-rides-20261205.json'),currentBatch=read('data/owner-completed-rides-20261206.json'),dec08Batch=read('data/owner-completed-rides-20261208.json'),dec09Batch=read('data/owner-completed-rides-20261209.json'),dec10Batch=read('data/owner-completed-rides-20261210.json'),dec12Batch=read('data/owner-completed-rides-20261212.json'),dec13Batch=read('data/owner-completed-rides-20261213.json');
+ Object.assign(params,{latestBatch,additionalBatch,currentBatch,dec08Batch,dec09Batch,dec10Batch,dec12Batch,dec13Batch});
+ const prior=create(params),merged=create({...params,dec17Batch});
+ assert.equal(dec17Batch.input,31);assert.equal(merged.rows,prior.rows+14);
+ assert.equal(dec17Batch.eligibleDaeri,8);assert.equal(dec17Batch.eligibleTaksong,6);
+ assert.equal(dec17Batch.nonCompleted.records.reduce((n,x)=>n+x.count,0),16);
+ for(const x of dec17Batch.records){
+  const id=identifier(x);assert.equal(prior.detail(id),null);
+  const detail=merged.detail(id);assert(detail&&detail.body.includes(x.fare)&&detail.body.includes(x.date));
+  for(const name of [x.departure,x.destination])assert(merged.list(new URLSearchParams({kind:x.service,region:name})).body.includes(id));
+ }
+ const requests=merged.requests();
+ assert.match(requests,/완료되지 않은 16건/);assert.match(requests,/문의 기록 3건/);assert.match(requests,/예약 기록/);assert.match(requests,/배차 기록/);
+ assert.doesNotMatch(requests,/2026-12-2[5-9]|2026-12-30|\/reviews\/[a-f0-9]{16}\//);
+ assert(merged.requests(levels.get('강원특별자치도 강릉시'),'taksong').includes('25,000원'));
+ assert.throws(()=>create({...params,dec17Batch:{...dec17Batch,nonCompleted:{...dec17Batch.nonCompleted,records:[{...dec17Batch.nonCompleted.records[0],phone:'forbidden'},...dec17Batch.nonCompleted.records.slice(1)]}}}),/Invalid Dec 17 public noncompleted request/);
+ const server=fs.readFileSync(path.join(root,'server.js'),'utf8');
+ assert(server.includes("dec17Batch:load('data/owner-completed-rides-20261217.json')"));
+ assert(server.includes("ownerReview.requests(r,kind)"));
+});
