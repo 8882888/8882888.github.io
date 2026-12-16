@@ -28,7 +28,7 @@
    for(const item of found){
     if(!item||!/^\/(?:daeri|taksong)\/[a-z0-9/\-]+\/$/.test(item.service_url||'')||!/^\/fare\/\?service=(?:daeri|taksong)&from=/.test(item.quote_url||''))continue;
     const line=document.createElement('div');line.style.cssText='display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:7px 0;border-bottom:1px solid #d8e5f2';
-    const place=document.createElement('strong');place.textContent=item.full_name;place.style.cssText='flex:1 1 170px;font-size:15px';
+    const place=document.createElement('strong');place.textContent=String(item.full_name||'').replace(/(?:^|\s)(?:\(직할\)|직할)(?=\s|$)/g,' ').replace(/\s+/g,' ').trim();place.style.cssText='flex:1 1 170px;font-size:15px';
     line.append(place,link('지역 안내',item.service_url,true),link(item.service_url.startsWith('/daeri/')?'대리비견적':'탁송비견적',item.quote_url,false));
     output.append(line);
    }
