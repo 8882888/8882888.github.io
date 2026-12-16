@@ -43,3 +43,10 @@ for(const [url,target] of [['/special/24-hour-service/','/taksong/'],['/special/
 
 // Keep the national course guide distinct from the specialist booking page.
 {const hub=fs.readFileSync(path.join(root,'route-taksong/index.html'),'utf8');const head=hub.split('</head>')[0];const title=head.match(/<title>([^<]+)<\/title>/)[1];assert.equal(title,"전국자전거종주완벽정리 | 자전거길 종주탁송·정역코스 13개");assert.ok(head.includes('property="og:title" content="'+title+'"'));const schemas=[...head.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(m=>JSON.parse(m[1]));assert.ok(schemas.some(x=>x['@type']==='WebPage'&&x.name===title));assert.ok(hub.includes('href="https://jeongukdaeri.kr/route-taksong/"'));assert.ok(hub.includes('href="tel:18114294"'));assert.ok(!/스마트24|스마트전국대리운전/.test(hub));}
+
+const outdoor=require('../lib/outdoor-course-booking-20261216.cjs');
+for(const [q,target] of Object.entries(outdoor.courseAliases)){assert.equal(outdoor.resolve(q),target);assert.equal(outdoor.resolve(q,'daeri'),null);const [url,id]=target.split('#');assert.ok(priorityOwners[url],url);const html=fs.readFileSync(path.join(root,url,'index.html'),'utf8');if(id)assert.ok(html.includes('id="'+id+'"'));else{for(const marker of ['outdoor-course-booking-20261216','outdoor-course-regions-20261216','smart24-course-handover-20261128','외관 8컷','계기판','코스별 탁송요금표'])assert.ok(html.includes(marker),url+' '+marker);}}
+for(const q of ['담양탁송','광양탁송','세종자전거길','강원랜드','강원랜드탁송'])assert.equal(outdoor.resolve(q),null);
+assert.equal(outdoor.resolve('강원랜드대리운전빠른배차'),"/daeri/gangwon/jeongseon-gun/sabuk-eup/#gangwonland-quick-dispatch-20261216");assert.equal(outdoor.resolve('강원랜드대리운전빠른배차','taksong'),null);
+for(const name of ['설악산탁송','지리산탁송']){const html=fs.readFileSync(path.join(root,name,'index.html'),'utf8');assert.ok(html.includes('id="outdoor-mountain-shortcuts-20261216"'));assert.ok(html.includes('href="#mountain-route-fare-table-202611"'));}
+console.log('PASS outdoor course regional aliases, fare shortcuts and handover checks');
