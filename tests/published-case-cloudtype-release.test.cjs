@@ -56,6 +56,34 @@ test('Node health, published sitemap, RSS and latest actual case agree on the sa
   const html=await page.text();
   assert(html.includes('<link rel="canonical" href="https://jeongukdaeri.kr'+latest.path+'">'));
   assert(!/<meta[^>]*name="robots"[^>]*noindex/i.test(html));
+  // Real rendered HTML, including both sides of a recorded route and isolated consultation status.
+  const activity=await fetch(server+'/reviews/');
+  assert.equal(activity.status,200);
+  const reviews=await activity.text();
+  assert.match(reviews,/id="owner-activity-20261218"/);
+  assert.match(reviews,/완료 14건, 문의 8건, 예약 4건/);
+  assert.match(reviews,/김포시 장기동 출발 지역 상담/);
+  assert.match(reviews,/서울 관악구 봉천동 출발 지역 상담/);
+  assert.match(reviews,/지리산탁송\/#owner-activity-20261218-mountain/);
+  for(const [route,needle] of [
+   ['/daeri/gyeonggi/gimpo-si/janggi-dong/','15,000원'],
+   ['/daeri/incheon/ganghwa-gun/gilsang-myeon/','상담 문의'],
+   ['/daeri/seoul/gwanak-gu/bongcheon-dong/','요금 미확정']
+  ]){
+   const response=await fetch(server+route);assert.equal(response.status,200,route);
+   const page=await response.text();assert.ok(page.includes('id="owner-activity-20261218-region"'),route);
+   assert.ok(page.slice(page.indexOf('id="owner-activity-20261218-region"')).includes(needle),route);
+  }
+  for(const [route,fragment,keyword] of [
+   ['/taksong/types/','owner-activity-20261218-service','1톤 수동 화물차'],
+   ['/business/auction/','owner-activity-20261218-service','동일 조건 2건'],
+   ['/service/taksong/','owner-activity-20261218-service','테슬라 서비스센터'],
+   ['/지리산탁송/','owner-activity-20261218-mountain','상담 문의 3건']
+  ]){
+   const response=await fetch(server+route);assert.equal(response.status,200,route);
+   const page=await response.text();assert.ok(page.includes('id="'+fragment+'"'),route);
+   assert.ok(page.slice(page.indexOf('id="'+fragment+'"')).includes(keyword),route);
+  }
  }finally{child.kill()}
 });
 
@@ -122,3 +150,5 @@ test('specialist pages summarize only their matching completed evidence',()=>{
  assert.equal(view.serviceExamples(page,'/지리산탁송/'),page);
  assert.equal(view.serviceExamples(page,'/route-taksong/'),page);
 });
+
+require('./owner-activity-20261218.test.cjs');
