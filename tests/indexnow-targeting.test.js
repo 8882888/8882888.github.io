@@ -1150,7 +1150,7 @@ assert.deepEqual(changedPaths(revision121Files,'',{previousDocuments:revision121
  assert.doesNotThrow(()=>assertCardDaeriBody('/daeri/',html));assert.doesNotThrow(()=>assertCardDaeriBody('/service/corporate/',read(corp)));
  assert.throws(()=>assertCardDaeriBody('/daeri/','<html>stale</html>'),/not confirmed live/);
  const resolver=require('../lib/keyword-card-expansion');
- for(const q of ['카드대리운전','전국카드대리운전','카드결제대리운전','대리운전카드결제','신용카드대리운전'])assert.equal(resolver.resolve(q).url,'/daeri/');
+ for(const q of ['카드대리운전','전국카드대리운전','카드결제대리운전','대리운전카드결제','신용카드대리운전','체크카드대리운전'])assert.equal(resolver.resolve(q).url,'/service/card-daeri/');
  for(const q of ['법인카드대리운전','법인카드결제대리운전','부산법인카드대리운전'])assert.equal(resolver.resolve(q).url,'/service/corporate/');
  const catalog=require('../data/seo-keywords.json');assert.equal(catalog.total,catalog.keywords.length);assert.equal(new Set(catalog.keywords.map(x=>x.keyword)).size,catalog.total);
  assert.ok(html.indexOf('national-service-primary-call-20261209')<html.indexOf('national-card-daeri-20261210'));
