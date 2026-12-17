@@ -8,7 +8,14 @@ const child=spawn(process.execPath,['server.js'],{cwd:root,env:{...process.env,P
  assert.ok(ready);
  const res=await fetch(base+'/sitemap-priority.xml');assert.equal(res.status,200);
  const xml=await res.text(),rows=[...xml.matchAll(/<url>\s*<loc>([^<]+)<\/loc>([\s\S]*?)<\/url>/g)];
- assert.equal(Object.keys(entries).length,23);
+ assert.ok(Object.keys(entries).length>=25,'retain historical verified entries and both new canonical URLs');
+ for(const [route,sourcePr] of Object.entries({'/':1206,'/route-taksong/':1206,'/daeri/':1205,'/taksong/':1205})){
+  assert.deepEqual(entries[route],{date:'2026-12-17',sourcePr},route+' verified substantive release');
+ }
+ for(const [route,entry] of Object.entries(entries)){
+  assert.match(entry.date,/^\d{4}-\d{2}-\d{2}$/,route);
+  assert.ok(Number.isSafeInteger(entry.sourcePr)&&entry.sourcePr>0,route+' source PR required');
+ }
  const seen=new Set();for(const [,loc,tail] of rows){const p=decodeURIComponent(new URL(loc).pathname);assert.ok(!seen.has(p),p);seen.add(p);assert.equal(owners[p],'/sitemap-priority.xml',p);
  const stamp=[...tail.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)];if(entries[p]){assert.equal(stamp.length,1,p);assert.equal(stamp[0][1],entries[p].date,p)}else assert.equal(stamp.length,0,p);
  }
@@ -43,5 +50,5 @@ const child=spawn(process.execPath,['server.js'],{cwd:root,env:{...process.env,P
  assert.ok(nationalHtml.indexOf('id="national-service-primary-call-20261209"')<nationalHtml.indexOf('id="national-daeri-booking-intents-20261210"'));
  assert.ok(nationalHtml.includes('href="/service/long-distance-daeri/"'));
  assert.ok(nationalHtml.includes('href="/daeri/seoul/gangnam-gu/"'));
- console.log('PASS 23 verified lastmod entries, three commercial SEO pages and national daeri booking discovery');
+ console.log('PASS '+Object.keys(entries).length+' verified lastmod entries, three commercial SEO pages and national daeri booking discovery');
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>child.kill());
