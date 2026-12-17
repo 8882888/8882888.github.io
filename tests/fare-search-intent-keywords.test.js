@@ -13,7 +13,11 @@ const quote=home.indexOf('id="homepage-fare-form"');
 const services=home.indexOf('id="homepage-primary-services-20261106"');
 assert(quote>0&&services>quote,'Existing mobile fare form must precede category browsing without changing the approved homepage top');
 assert(home.includes('action="/fare/" method="get" id="homepage-fare-form"'),'Homepage fare form must open the canonical calculator');
-assert(home.includes('name="service"')&&home.includes('<option value="taksong">탁송</option>')&&home.includes('<option value="daeri">대리운전</option>'),'Homepage must offer both real service types');
+const form=home.match(/<form\b[^>]*id="homepage-fare-form"[^>]*>[\s\S]*?<\/form>/)?.[0];
+assert(form,'Homepage quote form must exist');
+assert.match(form,/<select name="service" required[^>]*><option value="" selected disabled>/,'Require explicit service selection');
+assert(form.includes('<option value="taksong">자동차탁송 (차량만 이동)</option>')&&form.includes('<option value="daeri">대리운전 (고객 동승)</option>'),'Homepage must offer both real service types with clear labels');
+assert.equal((form.match(/<option[^>]*\bselected\b/g)||[]).length,1,'Neither paid service may be preselected');
 assert(home.includes('href="tel:18114294"'),'Homepage phone consultation must remain available');
 assert(fare.indexOf('id="fare-cost-quote-keywords-20261107"')>fare.indexOf('id="quote-form"'),
  'Keep the mobile calculator above search guidance');
