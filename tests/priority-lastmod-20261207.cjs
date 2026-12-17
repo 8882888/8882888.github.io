@@ -63,5 +63,21 @@ const child=spawn(process.execPath,['server.js'],{cwd:root,env:{...process.env,P
   assert.equal(target.status,200,url);
   if(url.includes('#'))assert.ok((await target.text()).includes('id="'+url.split('#')[1]+'"'),url+' anchor');
  }
+ // Check rendered regional HTML, not just the national navigation source.
+ for(const [route,id,links] of [
+  ['/daeri/seoul/gangnam-gu/','regional-card-booking-link',['/service/card-daeri/','/service/card-daeri/#card-night-booking-20261216','/service/card-daeri/#card-long-booking-20261216','/service/corporate/#corporate-card-daeri-20261210']],
+  ['/taksong/daegu/','regional-service-center-booking-link',['/service/taksong/#service-center-direct-quote-20261215','/service/taksong/#service-center-brand-routes-20261102','/taksong/types/','/service/heavy-truck-taksong/#truck-service-center-booking-20261215']]
+ ]){
+  const response=await fetch(base+route);assert.equal(response.status,200,route);
+  const html=await response.text(),start=html.indexOf('id="'+id+'"');
+  assert.ok(start>=0,route+' eligible specialist booking links');
+  const block=html.slice(start,html.indexOf('</p>',start));
+  for(const url of links){
+   assert.ok(block.includes('href="'+url+'"'),route+' '+url);
+   const [target,anchor]=url.split('#');assert.ok(owners[target],url+' canonical sitemap owner');
+   const dest=await fetch(base+target);assert.equal(dest.status,200,url);
+   if(anchor)assert.ok((await dest.text()).includes('id="'+anchor+'"'),url+' anchor');
+  }
+ }
  console.log('PASS '+Object.keys(entries).length+' verified lastmod entries, three commercial SEO pages and national daeri booking discovery');
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>child.kill());
