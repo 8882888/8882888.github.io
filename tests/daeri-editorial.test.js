@@ -397,7 +397,7 @@ async function get(p){
  assert.ok(canonicalGangneungHtml.includes('rel="canonical" href="https://jeongukdaeri.kr/taksong/gangwon/gangreung-si/"'));
  assert.ok(canonicalGangneungHtml.includes('id="gangneung-customer-journey-20261125"'));
  assert.ok(canonicalGangneungHtml.includes('tel:18114294'));
- const batch13CorePages=[{"route":"/route-taksong/","marker":"route-original-ref","ids":["224445317658","224452067282","224451230156","224430920625"],"jeju":false},{"route":"/region/","marker":"region-original-ref","ids":["224450113520","224449909441","224450005690"],"jeju":false},{"route":"/taksongdaeri/","marker":"booking-original-ref","ids":["224445451429","224452072174"],"jeju":false},{"route":"/fare/","marker":"fare-original-ref","ids":["224445451429","224452072174"],"jeju":false},{"route":"/fare/jeju/","marker":"jeju-fare-original-ref","ids":["224415828744","224408142163","224433990134"],"jeju":true}];
+ const batch13CorePages=[{"route":"/route-taksong/","marker":"route-original-ref","ids":["224445317658","224452067282"],"jeju":false},{"route":"/region/","marker":"region-original-ref","ids":["224450113520","224449909441","224450005690"],"jeju":false},{"route":"/taksongdaeri/","marker":"booking-original-ref","ids":["224445451429","224452072174"],"jeju":false},{"route":"/fare/","marker":"fare-original-ref","ids":["224445451429","224452072174"],"jeju":false},{"route":"/fare/jeju/","marker":"jeju-fare-original-ref","ids":["224415828744","224408142163","224433990134"],"jeju":true}];
  for(const item of batch13CorePages){
   const resp=await fetch('http://127.0.0.1:3000'+item.route);
   assert.equal(resp.status,200,item.route+' HTTP 200');
@@ -408,6 +408,15 @@ async function get(p){
   assert.ok(html.includes(item.jeju?'tel:18775245':'tel:18114294'),item.route+' phone appropriate');
   for(const id of item.ids)assert.ok(originalById.has(id)&&html.includes(originalById.get(id).url),item.route+' original '+id);
  }
+ // Mountain originals belong to their dedicated landing pages, not the bicycle hub.
+ const cycleHub=await get('/route-taksong/');
+ for(const [route,id] of [['/설악산탁송/','224451230156'],['/지리산탁송/','224430920625']]){
+  const mountain=await get(encodeURI(route));
+  assert.ok(originalById.has(id)&&mountain.includes(originalById.get(id).url),route+' preserves mountain original '+id);
+  assert.ok(!cycleHub.includes(originalById.get(id).url),'mountain original must not compete in cycling hub');
+  assert.ok(cycleHub.includes(route),'cycling hub retains a navigation link to '+route);
+ }
+ assert.ok(!/<h[23][^>]*>[^<]*(?:설악산|지리산)[^<]*<\/h[23]>/.test(cycleHub),'cycling hub has no mountain keyword headings');
  assert.ok((await get('/route-taksong/')).includes('name="q"')||(await get('/route-taksong/')).includes('id="center"'),'cycling center search present');
  assert.ok((await get('/region/')).includes('method="get" action="/region/"')&&(await get('/region/')).includes('name="q"'),'dynamic region search form retained');
  assert.ok((await get('/fare/')).includes('id="quote-form"')&&(await get('/fare/')).includes('/assets/road-fare.js'),'main fare calculator intact');
