@@ -2,8 +2,8 @@
   "note": "Known substantive source modifications, not sitemap generation or crawler dates. Omit unknown dates; update only with verified content changes.",
   "entries": {
     "/": {
-      "date": "2026-12-09",
-      "sourcePr": 996
+      "date": "2026-12-17",
+      "sourcePr": 1206
     },
     "/service/long-distance-daeri/": {
       "date": "2026-12-09",
@@ -82,8 +82,8 @@
       "sourcePr": 913
     },
     "/daeri/": {
-      "date": "2026-12-10",
-      "sourcePr": 997
+      "date": "2026-12-17",
+      "sourcePr": 1205
     },
     "/daeri/seoul/gangnam-gu/": {
       "date": "2026-12-09",
@@ -92,6 +92,14 @@
     "/service/corporate/": {
       "date": "2026-12-09",
       "sourcePr": 996
+    },
+    "/route-taksong/": {
+      "date": "2026-12-17",
+      "sourcePr": 1206
+    },
+    "/taksong/": {
+      "date": "2026-12-17",
+      "sourcePr": 1205
     }
   }
 }
