@@ -79,5 +79,18 @@ const child=spawn(process.execPath,['server.js'],{cwd:root,env:{...process.env,P
    if(anchor)assert.ok((await dest.text()).includes('id="'+anchor+'"'),url+' anchor');
   }
  }
+ // All exact national card intents share their booking URL with the dynamic keyword image.
+ const cards=require('../lib/national-24h-booking-20261216.cjs'),expansion=require('../lib/keyword-card-expansion');
+ for(const [term,[kind,url]] of Object.entries(cards.cardTerms)){
+  const topic=expansion.resolve(term);
+  assert.equal(topic?.kind,kind,term);
+  assert.equal(topic.url,url,term+' preview and booking destination agree');
+  assert.equal(topic.slug,url.startsWith('/service/corporate/')?'corporate-card-daeri':'personal-card-daeri',term);
+ }
+ for(const term of ['카드대리운전','전국카드대리운전','신용카드대리운전','체크카드대리운전','카드결제대리운전']){
+  assert.equal(expansion.resolve(term)?.url,'/service/card-daeri/',term);
+ }
+ for(const term of ['설악산탁송','지리산탁송'])assert.equal(expansion.resolve(term)?.url,'/'+term+'/',term);
+ assert.equal(expansion.resolve('부산카드대리운전')?.slug,'personal-card-daeri');
  console.log('PASS '+Object.keys(entries).length+' verified lastmod entries, three commercial SEO pages and national daeri booking discovery');
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>child.kill());
