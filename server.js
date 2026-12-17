@@ -3822,6 +3822,11 @@ function directionalServiceTarget(query,resolve,defaultService='taksong',onChoic
  const joined=pair.replace(/\s+/g,'');
  // A single real administrative name wins over a coincidental split.
  if(joined.length>80||lookup(joined).length)return null;
+ // The nationwide legal-region resolver knows qualified aliases that the
+ // directional alias table may not contain (e.g. county + township).
+ // A verified single-locality service search must not become a two-stop route.
+ const singleLocality=service&&nationwideExplorer.resolve(input);
+ if(singleLocality?.region&&singleLocality.kind===kind)return null;
  // Preserve the historical suffix-less Seoul-only route search.
  if(!service&&!joined.startsWith('서울')&&!joined.endsWith('서울'))return null;
  const choices=new Map();let ambiguous=false;
