@@ -58,3 +58,30 @@ test('Node health, published sitemap, RSS and latest actual case agree on the sa
   assert(!/<meta[^>]*name="robots"[^>]*noindex/i.test(html));
  }finally{child.kill()}
 });
+
+test('owner review direction counts reconcile and national links use only owned regional routes',()=>{
+ // Synthetic test fixtures only: never imported by the production review data.
+ const {create}=require('../lib/owner-completed-reviews-20261129.cjs');
+ const names=['서울특별시','서울특별시 강남구','서울특별시 강남구 역삼동','서울특별시 강남구 논현동','경기도','경기도 수원시'];
+ const regions=new Map(names.map((full_name,i)=>[full_name,{full_name,slug:'fixture-'+i}]));
+ const routeFor=(r,kind)=>'/'+kind+'/'+r.slug+'/';
+ const owners=Object.fromEntries([0,1,4].map(i=>['/daeri/fixture-'+i+'/',true]));
+ const queue=[
+  ['2026-11-20',names[2],names[5],'50,000원',25],
+  ['2026-11-19',names[5],names[3],'60,000원',30],
+  ['2026-11-18',names[2],names[3],'15,000원',0]
+ ].map(([date,departure,destination,fare,recordedDistanceKm])=>({date,departure,destination,fare,recordedDistanceKm,service:'daeri',status:'completed',verified:true,ownerExport20261129:true}));
+ const view=create({queue,summary:{eligible:3,eligibleDaeri:3,eligibleTaksong:0},regions,routeFor,owners,published:[],esc:String});
+ const regional=view.regional(regions.get(names[1]),'daeri');
+ assert.match(regional,/지역 외부로 출발 1건 · 외부에서 도착 1건 · 지역 내부 이동 1건/);
+ assert.match(regional,/15,000원~60,000원/);
+ assert.match(regional,/거리 확인 2건: 25km~30km/);
+ const national=view.national('daeri');
+ const nav=national.match(/<nav aria-label="최근 완료 기록 출발·도착 지역별 서비스">[\s\S]*?<\/nav>/)?.[0];
+ assert(nav,'national discovery must include eligible parent routes');
+ assert(nav.includes('href="/daeri/fixture-1/"'));
+ assert(nav.includes('href="/daeri/fixture-4/"'));
+ assert(!nav.includes('fixture-2/')&&!nav.includes('fixture-3/')&&!nav.includes('fixture-5/'));
+ assert.equal((nav.match(/href="\/daeri\/fixture-1\/"/g)||[]).length,1);
+ assert.equal(view.regional(regions.get(names[2]),'daeri'),'','unowned pages must not render review evidence');
+});
