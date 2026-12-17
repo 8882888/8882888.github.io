@@ -85,3 +85,40 @@ test('owner review direction counts reconcile and national links use only owned 
  assert.equal((nav.match(/href="\/daeri\/fixture-1\/"/g)||[]).length,1);
  assert.equal(view.regional(regions.get(names[2]),'daeri'),'','unowned pages must not render review evidence');
 });
+
+test('specialist pages summarize only their matching completed evidence',()=>{
+ // Synthetic fixtures, isolated from all published data.
+ const {create}=require('../lib/owner-completed-reviews-20261129.cjs');
+ const names=['서울특별시','경기도','부산광역시'];
+ const regions=new Map(names.map((full_name,i)=>[full_name,{full_name,slug:'fixture-'+i}]));
+ const queue=[];
+ const records=[
+  ['2026-12-13','daeri',0,1,'200,000원',120,{paymentType:'법인카드'}],
+  ['2026-12-13','daeri',1,2,'300,000원',250,{paymentType:'법인카드'}],
+  ['2026-12-12','daeri',2,0,'99,000원',50,{}],
+  ['2026-12-13','taksong',0,2,'400,000원',310,{vehicleType:'5톤 화물차'}],
+  ['2026-12-12','taksong',1,0,'150,000원',80,{vehicleType:'1톤 사다리차'}],
+  ['2026-12-12','taksong',2,1,'240,000원',220,{}]
+ ].map(([date,service,from,to,fare,recordedDistanceKm,extra])=>({date,service,departure:names[from],destination:names[to],fare,recordedDistanceKm,status:'completed',verified:true,...extra}));
+ const dec13Batch={records,eligible:6,eligibleDaeri:3,eligibleTaksong:3,completed:6,duplicatePublicSummary:0,excludedUnresolvedRegion:0,input:6,excludedNonCompleted:0};
+ const view=create({queue,summary:{eligible:0,eligibleDaeri:0,eligibleTaksong:0},dec13Batch,regions,routeFor:(r,k)=>'/'+k+'/'+r.slug+'/',owners:{},published:[],esc:String});
+ const page='<main></main>';
+ for(const route of ['/service/corporate/','/service/long-distance-daeri/']){
+  const html=view.serviceExamples(page,route);
+  assert.match(html,/해당 조건의 완료 기록 2건/);
+  assert.match(html,/200,000원~300,000원/);
+  assert.match(html,/120km~250km/);
+  assert(!html.includes('99,000원'));
+  assert.equal(view.serviceExamples(html,route),html);
+ }
+ const freight=view.serviceExamples(page,'/taksong/types/');
+ assert.match(freight,/150,000원~400,000원/);
+ assert.match(freight,/80km~310km/);
+ assert(!freight.includes('240,000원'));
+ const long=view.serviceExamples(page,'/service/long-distance-taksong/');
+ assert.match(long,/240,000원~400,000원/);
+ assert(!long.includes('150,000원'));
+ assert.equal(view.serviceExamples(page,'/설악산탁송/'),page);
+ assert.equal(view.serviceExamples(page,'/지리산탁송/'),page);
+ assert.equal(view.serviceExamples(page,'/route-taksong/'),page);
+});
