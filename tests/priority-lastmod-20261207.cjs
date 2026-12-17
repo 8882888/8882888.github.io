@@ -50,5 +50,18 @@ const child=spawn(process.execPath,['server.js'],{cwd:root,env:{...process.env,P
  assert.ok(nationalHtml.indexOf('id="national-service-primary-call-20261209"')<nationalHtml.indexOf('id="national-daeri-booking-intents-20261210"'));
  assert.ok(nationalHtml.includes('href="/service/long-distance-daeri/"'));
  assert.ok(nationalHtml.includes('href="/daeri/seoul/gangnam-gu/"'));
+ const intent=require('../lib/service-keyword-entry');
+ const shell='<html><head></head><body><header></header><main></main></body></html>';
+ const driver=intent.enhance(shell,'/daeri/');
+ for(const url of ['/설악산탁송/','/지리산탁송/','/route-taksong/#national-cycling-bidirectional-20261124','/service/card-daeri/'])assert.ok(driver.includes('href="'+url+'"'),url);
+ assert.ok(!driver.includes('산행·자전거길 종주 차량회수 안내'));
+ const transport=intent.enhance(shell,'/taksong/');
+ for(const url of ['/service/taksong/','/service/taksong/#service-center-brand-routes-20261102','/service/taksong/#service-center-direct-quote-20261215','/service/taksong-purpose/','/taksong/types/']){
+  assert.ok(transport.includes('href="'+url+'"'),url);
+  assert.ok(owners[url.split('#')[0]],url+' canonical sitemap owner');
+  const target=await fetch(base+url.split('#')[0]);
+  assert.equal(target.status,200,url);
+  if(url.includes('#'))assert.ok((await target.text()).includes('id="'+url.split('#')[1]+'"'),url+' anchor');
+ }
  console.log('PASS '+Object.keys(entries).length+' verified lastmod entries, three commercial SEO pages and national daeri booking discovery');
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>child.kill());
