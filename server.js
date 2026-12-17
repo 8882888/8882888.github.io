@@ -3798,7 +3798,7 @@ function resolveDirectionalAliases(raw){
  const extra=directionalDistrictAliases.get(key)||[];
  return [...new Map([...base,...extra].map(r=>[r.slug,r])).values()];
 }
-function directionalServiceTarget(query,resolve,defaultService='taksong',onChoices=null){
+function directionalServiceTarget(query,resolve,defaultService='taksong',onChoices=null,resolveSingleLocality=null){
  const input=String(query||'').normalize('NFKC').trim();
  if(!input||input.length>180)return null;
  const serviceMatch=input.match(/(24시간자동차탁송|24시자동차탁송|장거리자동차탁송|장거리차량탁송|장거리탁송|24시간탁송|24시탁송|새벽탁송|심야탁송|야간탁송|자동차탁송|차량탁송|탁송|탁소|장거리카드대리운전|24시카드대리운전|신용카드대리운전|체크카드대리운전|카드대리운전|장거리대리운전|24시간대리운전|24시대리운전|심야대리운전|야간대리운전|새벽대리운전|대리운전|장거리대리|대리)(?:전화예약|요금조회|비용조회|요금견적|비용견적|예약|요금|비용|견적|비)?$/);
@@ -3822,6 +3822,11 @@ function directionalServiceTarget(query,resolve,defaultService='taksong',onChoic
  const joined=pair.replace(/\s+/g,'');
  // A single real administrative name wins over a coincidental split.
  if(joined.length>80||lookup(joined).length)return null;
+ // The nationwide legal-region resolver knows qualified aliases that the
+ // directional alias table may not contain (e.g. county + township).
+ // A verified single-locality service search must not become a two-stop route.
+ const singleLocality=service&&typeof resolveSingleLocality==='function'&&resolveSingleLocality(input);
+ if(singleLocality?.region&&singleLocality.kind===kind)return null;
  // Preserve the historical suffix-less Seoul-only route search.
  if(!service&&!joined.startsWith('서울')&&!joined.endsWith('서울'))return null;
  const choices=new Map();let ambiguous=false;
@@ -4020,7 +4025,7 @@ if(regionalKeywordImageMatch){
 }
 if(pathname==='/keyword-card/directional-route.svg'){
  const q=clean(u.searchParams.get('q')||'');
- const target=directionalServiceTarget(q,resolveDirectionalAliases);
+ const target=directionalServiceTarget(q,resolveDirectionalAliases,'taksong',null,nationwideExplorer.resolve);
  if(!target)return respond(res,404,'출발지와 도착지를 확인하세요.');
  const p=new URL(target,'https://jeongukdaeri.kr').searchParams;
  const kind=p.get('service'),from=p.get('from'),to=p.get('to');
@@ -4254,7 +4259,7 @@ if(combinedChoice&&!ganghwaLocalIntent.resolve(explicitKeyword)){
  return respond(res,200,layout('지역 선택 · 대리운전·자동차탁송','동일한 지역명 중 실제 출발 지역을 선택하세요.',body,'https://'+(process.env.PUBLIC_HOST||'jeongukdaeri.kr')+'/region/'));
 }
 let directionalChoices=null;
-const directionalTarget=directionalKeyword&&directionalServiceTarget(directionalKeyword,resolveDirectionalAliases,u.searchParams.get('service')==='daeri'?'daeri':'taksong',x=>directionalChoices=x);
+const directionalTarget=directionalKeyword&&directionalServiceTarget(directionalKeyword,resolveDirectionalAliases,u.searchParams.get('service')==='daeri'?'daeri':'taksong',x=>directionalChoices=x,nationwideExplorer.resolve);
 // Keep existing curated Sokcho guides for ambiguous short names; the guide
 // does not select a destination, and explicit full-name pair search still works.
 const curatedDirectionalGuide=directionalChoices?.candidates.length&&sokchoRoutes.resolve(directionalKeyword);
@@ -4618,7 +4623,7 @@ if(pathname==='/api/locality-suggest'){
 if(pathname==='/api/region-card-preview'){
  const query=clean(u.searchParams.get('q')||'');
  let pairChoices=null;
- const pairTarget=directionalServiceTarget(query,resolveDirectionalAliases,u.searchParams.get('service')==='daeri'?'daeri':'taksong',x=>pairChoices=x);
+ const pairTarget=directionalServiceTarget(query,resolveDirectionalAliases,u.searchParams.get('service')==='daeri'?'daeri':'taksong',x=>pairChoices=x,nationwideExplorer.resolve);
  if(pairTarget||pairChoices?.candidates.length){
   const params=pairTarget?new URL(pairTarget,'https://jeongukdaeri.kr').searchParams:null;
   const kind=params?.get('service')||pairChoices.kind,requested=u.searchParams.get('service');
