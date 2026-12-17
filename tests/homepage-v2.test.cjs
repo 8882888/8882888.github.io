@@ -138,7 +138,7 @@ test('mobile consultation links retain at least 48px height and 112px width',()=
 
 
 test('compact homepage satisfies live mobile fare and four-field privacy contracts',()=>{
- for(const marker of ['id="homepage-mobile-first-20261107"','id="homepage-primary-services-20261106"','action="/fare/" method="get" id="homepage-fare-form"','<option value="taksong">탁송</option>','<option value="daeri">대리운전</option>','v.length===4','v.every(x=>String(x??\'\').trim())','allowed.map(k=>r[k])','phonePattern.test','rrnPattern.test'])assert.ok(html.includes(marker),marker);
+ for(const marker of ['id="homepage-mobile-first-20261107"','id="homepage-primary-services-20261106"','action="/fare/" method="get" id="homepage-fare-form"','<select name="service" required>','<option value="" selected disabled>대리운전 또는 탁송 선택</option>','<option value="taksong">자동차탁송 (차량만 이동)</option>','<option value="daeri">대리운전 (고객 동승)</option>','v.length===4','v.every(x=>String(x??\'\').trim())','allowed.map(k=>r[k])','phonePattern.test','rrnPattern.test'])assert.ok(html.includes(marker),marker);
  assert.ok(html.indexOf('id="homepage-fare-top"')<html.indexOf('id="homepage-primary-services-20261106"'));
 });
 
@@ -187,4 +187,18 @@ test('homepage native one-tap telephone action is visible before scrolling and f
  assert.doesNotMatch(sticky,/onclick=|target=|javascript:/i);
  assert.match(html,/\.homepage-one-tap-call\{position:fixed;left:0;right:0;bottom:0;z-index:11000/);
  assert.match(html,/min-height:60px/);
+});
+
+test('original fallback and compact homepage require an explicit quote service before submission',()=>{
+ const fs=require('node:fs'),path=require('node:path');
+ const original=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+ const template=fs.readFileSync(path.join(__dirname,'../lib/homepage-v2.cjs'),'utf8');
+ for(const html of [original,template]){
+  const form=html.match(/<form\b[^>]*id="homepage-fare-form"[^>]*>[\s\S]*?<\/form>/)?.[0];
+  assert.ok(form);
+  assert.match(form,/<select name="service" required[^>]*><option value="" selected disabled>/);
+  assert.equal((form.match(/<option[^>]*\bselected\b/g)||[]).length,1);
+  for(const kind of ['daeri','taksong'])assert.ok(form.includes('value="'+kind+'"'));
+  assert.match(form,/name="auto" value="1"/);
+ }
 });
