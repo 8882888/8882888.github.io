@@ -208,10 +208,10 @@ test('Direct cycling quotes use original 12 visible endpoints in both directions
  assert.ok(section.includes('양방향 견적 안내는 실제 완료 운행이 아닙니다'));
  assert.ok(!info.includes('안내.">><meta property="og:url"'));
 });
-test('Jirisan all six original fare rows keep historic prices and distinct forward/reverse quote links',()=>{
+test('Jirisan all six winter fare rows show 130000 KRW and distinct forward/reverse quote links',()=>{
  const html=read('지리산탁송/index.html');
  const section=html.match(/<section id="mountain-route-fare-table-202611"[\s\S]*?<\/section>/)?.[0]||'';
- const pairs=[["성삼재","중산리","12만원"],["성삼재","대원사","12만원"],["화엄사","중산리","12만원"],["화엄사","대원사","10만원"],["백무동","중산리","10만원"],["백무동","대원사","10만원"]];
+ const pairs=[["성삼재","중산리","13만원"],["성삼재","대원사","13만원"],["화엄사","중산리","13만원"],["화엄사","대원사","13만원"],["백무동","중산리","13만원"],["백무동","대원사","13만원"]];
  const rows=[...section.matchAll(/<tr><td[^>]*>([\s\S]*?)<\/tr>/g)].map(m=>m[1]);
  assert.equal(rows.length,6);
  for(const [i,[a,b,price]] of pairs.entries()){
