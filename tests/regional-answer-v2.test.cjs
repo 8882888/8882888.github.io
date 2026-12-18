@@ -29,7 +29,10 @@ for(const kind of ['daeri','taksong'])for(const level of levels)for(const eviden
  const centerEligible=kind==='taksong'&&level!=='unknown'&&(['시도','시','군','구'].includes(level)||evidenceType!=='none');
  const center='<p id="regional-service-center-booking-link"><a href="/service/taksong/#service-center-direct-quote-20261215">국산차·수입차 서비스센터 입고·출고탁송</a> · <a href="/service/taksong/#service-center-brand-routes-20261102">블루핸즈·오토큐·수입차 브랜드별 정비센터탁송</a> · <a href="/taksong/types/">화물차·특수차 차종별 탁송</a> · <a href="/service/heavy-truck-taksong/#truck-service-center-booking-20261215">대형트럭 정비탁송 별도 상담</a></p>';
  assert.equal(actual.split('id="regional-service-center-booking-link"').length-1,centerEligible?1:0,label);
- assert.equal(actual,centerEligible?expectedWithCard.replace('</form>','</form>'+center):expectedWithCard,label);
+ const expectedSpecialists=centerEligible?expectedWithCard.replace('</form>','</form>'+center):expectedWithCard;
+ const overnight='<p id="regional-overnight-booking-link">'+esc(name)+' '+(kind==='taksong'?'야간·새벽 차량탁송은 희망 인수·인계 시각을':'야간·새벽 대리운전은 희망 출발 시각과 만날 장소를')+' 상담 시 알려주세요. <a href="/special/24-hour-service/">'+(kind==='taksong'?'24시탁송 예약 안내':'24시대리운전 예약 안내')+'</a> · 시간대별 배차 가능 여부 사전 확인</p>';
+ assert.equal(actual.split('id="regional-overnight-booking-link"').length-1,level==='unknown'?0:1,label);
+ assert.equal(actual,level==='unknown'?expectedSpecialists:expectedSpecialists.replace('</form>','</form>'+overnight),label);
  count++;
 }
 test('all 576 regional answer variants preserve prior HTML except approved service consultation links',()=>assert.equal(count,576));
