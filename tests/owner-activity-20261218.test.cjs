@@ -1,0 +1,45 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {test}=require('node:test');
+const {create}=require('../lib/owner-activity-20261218.cjs');
+const batch=require('../data/owner-activity-20261218.json');
+const names=new Set(batch.records.flatMap(x=>[x.originRegion,x.destinationRegion,x.viaRegion]).filter(Boolean));
+for(const full of [...names]){const parts=full.split(' ');for(let i=1;i<parts.length;i++)names.add(parts.slice(0,i).join(' '))}
+const regions=new Map([...names].map((full_name,i)=>[full_name,{full_name,slug:'area-'+i}]));
+const routeFor=(r,k)=>'/'+k+'/'+r.slug+'/';
+const owners=Object.fromEntries([...regions.values()].flatMap(r=>['daeri','taksong'].map(k=>[routeFor(r,k),true])));
+const view=create({batch,regions,routeFor,owners,esc:String});
+const count=(html,status)=>[...html.matchAll(new RegExp('data-activity-status="'+status+'" data-activity-count="(\\d+)"','g'))].reduce((n,m)=>n+Number(m[1]),0);
+test('all 29 verified records are included without conflating status or repeating identical routes',()=>{
+ assert.deepEqual(view.counts,{total:29,general:26,mountain:3});
+ const html=view.index();
+ assert.equal(count(html,'completed'),14);assert.equal(count(html,'inquiry'),8);assert.equal(count(html,'reserved'),4);
+ assert.match(html,/김포시 장기동 출발 지역 상담/);assert.match(html,/요금 미확정/);
+ assert.match(html,/서울 관악구 봉천동/);
+ assert.doesNotMatch(html,/성삼재|화엄사/);
+ assert.match(html,/오산경매장[^<]*<\/h4><p>[\s\S]*?동일 조건 2건/);
+ assert.doesNotMatch(html,/01[016789][ -]?\d{3,4}[ -]?\d{4}|\d{6}[- ]?\d{7}/);
+ const mountain=view.enhance('<main></main>','/지리산탁송/');
+ assert.equal(count(mountain,'inquiry'),3);assert.equal(count(mountain,'completed'),0);
+ assert.match(mountain,/성삼재/);assert.match(mountain,/화엄사/);
+ assert.match(mountain,/예정 날짜\(기록상\) 2026-12-25/);
+ assert.equal(view.enhance(mountain,'/지리산탁송/'),mountain);
+});
+test('regional directions and specialist placement use only actual record types',()=>{
+ const src=regions.get('경기도 김포시 장기동');
+ const dest=regions.get('경기도 고양시 일산서구 일산동');
+ assert.match(view.regional(src,'daeri'),/고양시 일산서구 일산동/);
+ assert.match(view.regional(dest,'daeri'),/김포시 장기동/);
+ assert.doesNotMatch(view.regional(src,'taksong'),/15,000원/);
+ assert.match(view.regional(src,'taksong'),/서비스 구분 미확인|지역별 차량 이동 상담/);
+ const inactive=create({batch,regions,routeFor,owners:{},esc:String});
+ assert.equal(inactive.regional(src,'daeri'),'');
+ const truck=view.enhance('<main></main>','/taksong/types/');
+ assert.match(truck,/1톤 수동 화물차/);assert.match(truck,/250.3km/);assert.equal(count(truck,'completed'),1);
+ const auction=view.enhance('<main></main>','/business/auction/');
+ assert.equal(count(auction,'completed'),2);
+ assert.equal(view.enhance('<main></main>','/설악산탁송/'),'<main></main>');
+ assert.equal(view.enhance('<main></main>','/route-taksong/'),'<main></main>');
+ const tampered=structuredClone(batch);tampered.records[0].status='completed';
+ assert.throws(()=>create({batch:tampered,regions,routeFor,owners,esc:String}),/Invalid|reconciliation/);
+});
