@@ -99,7 +99,7 @@ check('39 Seoraksan text-only fare SVG available',async()=>{await asset('/assets
 check('40 Jirisan text-only fare SVG available',async()=>{await asset('/assets/jirisan-taksong-fares.svg','image/svg+xml')});
 // E — fare integrity, authentic review evidence and tracking privacy
 check('41 Seoraksan six legacy price routes preserved',async()=>{const r=await page('/설악산탁송/');assert.equal(r.res.status,200);hasAll(r.body,['mountain-route-fare-table-202611','오색','한계령','백담사','남교리','7만원','8만원'])});
-check('42 Jirisan six legacy price routes preserved',async()=>{const r=await page('/지리산탁송/');assert.equal(r.res.status,200);hasAll(r.body,['mountain-route-fare-table-202611','성삼재','중산리','대원사','화엄사','12만원','10만원'])});
+check('42 Jirisan six current winter fare routes preserved',async()=>{const r=await page('/지리산탁송/');assert.equal(r.res.status,200);hasAll(r.body,['mountain-route-fare-table-202611','성삼재','중산리','대원사','화엄사','13만원']);const table=r.body.match(/<table\b[^>]*id="mountain-route-fare-table-202611"[^>]*>[\s\S]*?<\/table>/);if(table)assert.equal((table[0].match(/13만원/g)||[]).length,6)});
 check('43 Cycling historical fares and anchor preserved',async()=>{const r=await page('/special/cycling-trail-transport/');assert.equal(r.res.status,200);hasAll(r.body,['cycling-route-fare-table-202611','경포대','통일전망대','영산강','섬진강','금강','오천'])});
 check('44 Current fares explicitly not guaranteed',async()=>{const h=(await page('/special/cycling-trail-transport/')).body;assert.ok(h.includes('현재 확정 견적이 아닙니다')||h.includes('현재 확정견적이 아닙니다'))});
 check('45 Completed rides explicitly separated from Naver posts',async()=>{const r=await page('/reviews/history/');assert.equal(r.res.status,200);hasAll(r.body,['history-original-distinction','네이버 블로그 공개 원문 자료실'])});
