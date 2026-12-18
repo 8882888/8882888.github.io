@@ -29,9 +29,11 @@ jobs:
       - run: node --check scripts/audit-regional-overnight-coverage.cjs
       - name: Audit deployed regional pages
         env:
-          AUDIT_OFFSET: ${{ inputs.offset || '0' }}
-          AUDIT_LIMIT: ${{ inputs.limit || '100' }}
-        run: node scripts/audit-regional-overnight-coverage.cjs | tee regional-coverage.json
+          AUDIT_OFFSET: ${{ inputs.offset || '100' }}
+          AUDIT_LIMIT: ${{ inputs.limit || '300' }}
+        run: |
+          set -o pipefail
+          node scripts/audit-regional-overnight-coverage.cjs | tee regional-coverage.json
       - uses: actions/upload-artifact@v4
         with:
           name: regional-coverage
