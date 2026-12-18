@@ -1,0 +1,38 @@
+name: Regional overnight coverage audit
+on:
+  pull_request:
+    paths:
+      - 'scripts/audit-regional-overnight-coverage.cjs'
+      - '.github/workflows/regional-overnight-coverage.yml'
+  workflow_dispatch:
+    inputs:
+      offset:
+        description: Start offset
+        default: '0'
+      limit:
+        description: Batch size (1-300)
+        default: '100'
+permissions:
+  contents: read
+concurrency:
+  group: regional-overnight-coverage
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check scripts/audit-regional-overnight-coverage.cjs
+      - name: Audit deployed regional pages
+        env:
+          AUDIT_OFFSET: ${{ inputs.offset || '0' }}
+          AUDIT_LIMIT: ${{ inputs.limit || '100' }}
+        run: node scripts/audit-regional-overnight-coverage.cjs | tee regional-coverage.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: regional-coverage
+          path: regional-coverage.json
