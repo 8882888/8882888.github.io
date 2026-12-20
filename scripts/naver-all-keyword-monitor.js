@@ -9,6 +9,17 @@ const PRIORITY = ['강원랜드대리운전','전국대리운전','전국자동�
 const EXTRA = ['법인카드대리운전','법인대리운전','야간대리운전','새벽대리운전','장거리대리운전','대리운전요금','대리비조회','차량 탁송 비용 조회','자동차탁송비용','장거리탁송','화물차탁송요금','화물차대리운전','장거리화물차탁송','법인화물차탁송','화물차탁송 세금계산서','특수차탁송','대형차탁송','탱크로리탁송','암롯탁송','25톤암롤탁송','25톤카고탁송','25톤탱크로리탁송','5톤탁송','5톤무진동탁송','무진동화물차탁송','군포복합물류센터탁송','군포복합물류센터 5톤탁송','캠핑카탁송','트레일러탁송','자동차검사대행','구조변경검사대행','강원랜드새벽대리운전','정선카지노대리운전','사북대리운전','고한대리운전','하이원대리운전','설악산탁송','지리산탁송','덕유산탁송','낙동강자전거길종주','섬진강자전거길종주','섬진강자전거길 완벽정리','국토종주자전거길 완벽정리','동해안자전거길종주탁송완벽정리','인천공항탁송','수출차량탁송','경매장탁송','폐차장탁송','서비스센터탁송','골프장대리운전','일일기사','프리미엄대리운전','렌터카탁송','사고대차탁송'];
 const COMPETITORS = [...new Set([...COMPARISONS,'kdaeri.co.kr','66mobility.kr','carbd.co.kr','gooddelivery.co.kr'])];
 const SPECIAL_TARGETS = Object.freeze({
+  '강원랜드대리운전':'/daeri/gangwon/jeongseon-gun/sabuk-eup/',
+  '강원랜드새벽대리운전':'/daeri/gangwon/jeongseon-gun/sabuk-eup/',
+  '정선카지노대리운전':'/daeri/gangwon/jeongseon-gun/sabuk-eup/',
+  '사북대리운전':'/daeri/gangwon/jeongseon-gun/sabuk-eup/',
+  '고한대리운전':'/daeri/gangwon/jeongseon-gun/gohan-eup/',
+  '하이원대리운전':'/daeri/gangwon/jeongseon-gun/',
+  '낙동강자전거길종주':'/route-taksong/courses/nakdonggang/',
+  '섬진강자전거길종주':'/route-taksong/courses/seomjin/',
+  '섬진강자전거길 완벽정리':'/route-taksong/courses/seomjin/',
+  '동해안자전거길종주탁송완벽정리':'/route-taksong/courses/eastcoast/',
+  '국토종주자전거길 완벽정리':'/special/national-cycling-tour/',
   '전국대리운전':'/daeri/','전국자동차탁송':'/taksong/',
   '전국화물차탁송':'/service/heavy-truck-taksong/','화물차탁송비용':'/service/heavy-truck-taksong/',
   '화물차탁송요금':'/service/heavy-truck-taksong/','법인화물차탁송':'/service/heavy-truck-taksong/',
@@ -16,6 +27,13 @@ const SPECIAL_TARGETS = Object.freeze({
   '24시대리운전':'/special/24-hour-service/','24시탁송':'/special/24-hour-service/',
   '자동차탁송 비용 조회':'/fare/','차량 탁송 비용 조회':'/fare/'
 });
+function targetFor(query,truckQueries){
+  return SPECIAL_TARGETS[query]||TARGET_LANDINGS[query]||(truckQueries.has(query)?'/service/heavy-truck-taksong/':null);
+}
+function truckTargetQueries(inv){
+  return new Set([...inv.types,...inv.truckCostQueries,...inv.tons.flatMap(t=>[t+'탁송',t+'화물차탁송']),
+    ...EXTRA.filter(q=>/화물차|탱크로리|암롯|암롤|무진동|군포복합물류센터|특수차|대형차|캠핑카|트레일러|^5톤/.test(q))]);
+}
 function pathOf(url) {
   try {const u=new URL(url);if(!['jeongukdaeri.kr','www.jeongukdaeri.kr'].includes(u.hostname))return null;return decodeURIComponent(u.pathname).replace(/\/?$/,'/');}catch{return null;}
 }
@@ -70,7 +88,7 @@ function plan(inv, now=new Date()) {
       curatedCycleHours:Math.ceil(curated.length/24),regionalCycleHours:Math.ceil(inv.regional.length/60)}};
 }
 async function main(){
-  const selected=plan(inventory());
+  const inv=inventory(), selected=plan(inv), truckQueries=truckTargetQueries(inv);
   const report={...selected,checkedAt:new Date().toISOString(),source:'Naver web-document API top 100, not integrated search or URL indexing',results:[]};
   const id=process.env.NAVER_SEARCH_CLIENT_ID, secret=process.env.NAVER_SEARCH_CLIENT_SECRET;
   const save=()=>fs.writeFileSync('naver-all-keyword-result.json',JSON.stringify(report,null,2)+'\n');
@@ -83,7 +101,7 @@ async function main(){
       const res=await fetch(endpoint,{headers:{'X-NCP-APIGW-API-KEY-ID':id,'X-NCP-APIGW-API-KEY':secret},signal:AbortSignal.timeout(12000)});
       if(!res.ok)throw Error('HTTP '+res.status);
       const data=await res.json();if(!Array.isArray(data.items))throw Error('Invalid response');
-      report.results.push(diagnose({query,inspected:data.items.length,matches:inspect(data.items),comparisons:Object.fromEntries(COMPETITORS.map(d=>[d,inspect(data.items,d)])),targetPath:SPECIAL_TARGETS[query]||TARGET_LANDINGS[query]||null}));
+      report.results.push(diagnose({query,inspected:data.items.length,matches:inspect(data.items),comparisons:Object.fromEntries(COMPETITORS.map(d=>[d,inspect(data.items,d)])),targetPath:targetFor(query,truckQueries)}));
     }catch(e){failures++;report.results.push({query,error:e.message});if(/HTTP (401|403|429)/.test(e.message)||failures>=5)break;}
   }
   report.unattempted=selected.queries.length-report.results.length;
@@ -103,4 +121,4 @@ async function main(){
   if(failures||report.unattempted)throw Error('Partial search monitoring; inspect artifact');
 }
 if(require.main===module)main().catch(e=>{console.error(e.message);process.exitCode=1;});
-module.exports={inventory,plan,rotation,PRIORITY,SUFFIXES,diagnose,SPECIAL_TARGETS};
+module.exports={inventory,plan,rotation,PRIORITY,SUFFIXES,diagnose,SPECIAL_TARGETS,targetFor,truckTargetQueries};

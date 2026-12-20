@@ -121,3 +121,8 @@ test('commented or scripted metadata and blank H1 cannot pass',()=>{
  assert.ok(inspectHtml(source.replace('</head>','<title>다른 제목</title></head>'),url,new Headers()).issues.includes('multiple_titles'));
  assert.deepEqual(inspectHtml(source,url,new Headers()).issues,[]);
 });
+
+test('commercial and specialty landing pages have sitemap ownership and Yeti coverage',()=>{
+ const owners=require('../data/sitemap-url-owners.json');
+ for(const route of ["/service/card-daeri/","/service/heavy-truck-taksong/","/special/24-hour-service/","/daeri/gangwon/jeongseon-gun/sabuk-eup/","/daeri/gangwon/jeongseon-gun/gohan-eup/","/설악산탁송/","/지리산탁송/","/route-taksong/courses/nakdonggang/","/route-taksong/courses/seomjin/","/route-taksong/courses/eastcoast/","/special/national-cycling-tour/","/fare/"]){assert.ok(TARGETS.includes(route),route);assert.ok(owners[route],route);}
+});

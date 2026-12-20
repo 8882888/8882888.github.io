@@ -30,3 +30,10 @@ const exact=diagnose({targetPath:'/service/card-daeri/',matches:[{url:'https://w
 assert.equal(exact.visibility,'target-found');assert.equal(exact.targetBestPosition,4);
 assert.equal(diagnose({matches:[],comparisons:{}}).visibility,'site-not-found');
 assert.equal(diagnose({error:'HTTP 429'}).visibility,'query-error');
+
+const {targetFor,truckTargetQueries}=require('../scripts/naver-all-keyword-monitor');
+const truckTargets=truckTargetQueries(inv);
+for(const q of [...inv.truckCostQueries,...inv.types,...inv.tons.map(t=>t+'화물차탁송')]) assert.equal(targetFor(q,truckTargets),'/service/heavy-truck-taksong/',q);
+assert.equal(targetFor('강원랜드대리운전',truckTargets),'/daeri/gangwon/jeongseon-gun/sabuk-eup/');
+assert.equal(targetFor('섬진강자전거길종주',truckTargets),'/route-taksong/courses/seomjin/');
+assert.equal(targetFor('서울특별시 강남구 역삼동대리운전',truckTargets),null);

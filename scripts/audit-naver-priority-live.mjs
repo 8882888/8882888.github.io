@@ -21,6 +21,18 @@ const paths=[...new Set([
  '/taksong/daegu/','/daeri/daegu/','/taksong/busan/gijang-gun/',
  '/taksong/jeju/','/region/innovation-cities/','/special/cycling-trail-transport/',
  '/route-taksong/centers/',
+ // Commercial and specialty search landings.
+ '/service/card-daeri/',
+ '/service/heavy-truck-taksong/',
+ '/special/24-hour-service/',
+ '/daeri/gangwon/jeongseon-gun/sabuk-eup/',
+ '/daeri/gangwon/jeongseon-gun/gohan-eup/',
+ '/설악산탁송/',
+ '/지리산탁송/',
+ '/route-taksong/courses/nakdonggang/',
+ '/route-taksong/courses/seomjin/',
+ '/route-taksong/courses/eastcoast/',
+ '/special/national-cycling-tour/',
  // Explicitly protect the province hubs and four innovation-city search targets.
  ...provincePages,
  '/daeri/gangwon/wonju-si/','/taksong/gangwon/wonju-si/',
