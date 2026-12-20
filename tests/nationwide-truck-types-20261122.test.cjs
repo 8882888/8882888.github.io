@@ -269,3 +269,15 @@ test('water tanker, oil tanker and armroll photos are credited as overseas examp
  assert.ok(quote.includes('tel:18114294'));
  for(const m of quote.matchAll(/href="#([^"]+)"/g))assert.ok(html.includes('id="'+m[1]+'"'),m[1]);
 });
+
+test('all known tonne and body-style cost/quote inquiries use existing specialist guides',()=>{
+ for(const weight of guide.allWeights){assert.equal(guide.resolveGeneral(weight+'톤탁송비용'),HEAVY+'#special-truck-tonnage-20261126');}
+ for(const t of guide.allTypes)for(const alias of t.aliases){const expected=guide.resolveGeneral(alias+'탁송');assert.ok(expected,alias);for(const tail of ['비용','요금조회','견적','예약','문의','업체'])assert.equal(guide.resolveGeneral(alias+'탁송'+tail),expected,alias+tail);}
+ assert.equal(guide.resolve('부산25톤탱크로리탁송비용'),target('부산광역시'));
+ assert.equal(guide.resolveGeneral('5톤무진동수리탁송'),HEAVY+'#truck-b2b-logistics-20261221');
+ assert.equal(guide.resolveGeneral('군포복합물류센터5톤탁송'),HEAVY+'#truck-b2b-logistics-20261221');
+ assert.equal(guide.resolveGeneral('서울에서부산까지5톤탁송비용'),null);
+ assert.equal(guide.resolveGeneral('5톤화물운송비용'),null);
+ assert.equal(guide.resolveGeneral('5톤사다리차임대비용'),null);
+ assert.ok(fs.readFileSync(path.join(root,'service/heavy-truck-taksong/index.html'),'utf8').includes('id="truck-b2b-logistics-20261221"'));
+});

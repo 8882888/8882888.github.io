@@ -45,3 +45,9 @@ test('main server connects DB result rows and alias queries to canonical pages',
  assert(server.includes('id="home-reviewed-regional-guides"'));
  assert(!server.includes("filter(x=>typeof x.path==='string'&&/^\\/(?:taksong|daeri)"),'old DB raw-path filter must be removed');
 });
+
+test('supplemental card/night/fee intent variants preserve exact locality without creating pages',()=>{
+ const {supplementalVariants}=require('../lib/keyword-canonical-bridge');
+ const lookup=q=>q==='서울강남구대리운전'?{kind:'daeri',canonical:'/daeri/seoul/gangnam-gu/'}:q==='서울강남구탁송'?{kind:'taksong',canonical:'/taksong/seoul/gangnam-gu/'}:null;
+ for(const [kind,words] of Object.entries(supplementalVariants))for(const word of words){assert.equal(resolveRegionalKeywordVariant('서울 강남구 '+word,lookup),'/'+kind+'/seoul/gangnam-gu/');assert.equal(resolveRegionalKeywordVariant('알수없는지역'+word,lookup),null);}
+});
