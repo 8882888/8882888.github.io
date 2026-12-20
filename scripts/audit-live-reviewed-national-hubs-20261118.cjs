@@ -7,11 +7,12 @@ const origin=process.env.PRODUCTION_URL||'https://jeongukdaeri.kr';
 const reviewed=JSON.parse(fs.readFileSync(path.join(__dirname,'../data/priority-regions.json'),'utf8')).pages;
 const kindToService={daeri:'대리운전',taksong:'자동차탁송'};
 async function main(){
+ const {fetchHttpWithRetry}=await import('../lib/http-audit-retry.mjs');
  const details=[];
  for(const kind of ['daeri','taksong']){
-  const route='/'+kind+'/',r=await fetch(new URL(route,origin),{redirect:'manual',headers:{'User-Agent':'Smart24-live-crawl-priority-audit/1.0','Cache-Control':'no-cache'},signal:AbortSignal.timeout(24000)});
+  const route='/'+kind+'/',r=await fetchHttpWithRetry(new URL(route,origin),{redirect:'manual',headers:{'User-Agent':'Smart24-live-crawl-priority-audit/1.0','Cache-Control':'no-cache'},timeoutMs:24000,maxAttempts:3,retryDelayMs:750});
   if(r.status!==200||/noindex/i.test(r.headers.get('x-robots-tag')||''))throw Error(route+' HTTP/index response unexpected');
-  const html=await r.text(),start=html.indexOf('<section id="national-commercial-intents-'+kind+'"'),end=html.indexOf('</section>',start);
+  const html=r.body,start=html.indexOf('<section id="national-commercial-intents-'+kind+'"'),end=html.indexOf('</section>',start);
   if(start<0||end<start)throw Error(route+' edited national navigation missing');
   const section=html.slice(start,end+10),localityStart=section.indexOf('<h3>개별 정보가 검토된 주요 지역'),localityEnd=section.indexOf('<p><a href="/coverage/"',localityStart);
   if(localityStart<0||localityEnd<0)throw Error(route+' edited reviewed region directory missing');
@@ -22,7 +23,7 @@ async function main(){
   for(const a of current)if(!allowed.has(a[2]))throw Error('Unreviewed mass-listed city/county in '+route+': '+a[2]);
   if(!html.includes('id="national-verified-history-links"'))throw Error(route+' historical verified evidence section lost');
   if(!html.includes('<link rel="canonical" href="'+new URL(route,origin).href+'">'))throw Error(route+' canonical mismatch');
-  details.push({route,http:200,reviewedLocalLinks:current.length,onlyReviewed:true,fullRegionNavigationPreserved:true,verifiedRideLinksPreserved:true});
+  details.push({route,http:200,reviewedLocalLinks:current.length,attempts:r.attempts,onlyReviewed:true,fullRegionNavigationPreserved:true,verifiedRideLinksPreserved:true});
  }
  console.log(JSON.stringify({source:'LIVE_HTTP_NOT_NAVER_INDEX_OR_CTR',checks:details,indexed:null,naverClicks:null,naverCtr:null},null,2));
  console.log('PASS two existing nationwide landing pages promote only reviewed local service content; no Naver index claim');

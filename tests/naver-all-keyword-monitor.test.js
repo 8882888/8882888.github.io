@@ -37,3 +37,14 @@ for(const q of [...inv.truckCostQueries,...inv.types,...inv.tons.map(t=>t+'화�
 assert.equal(targetFor('강원랜드대리운전',truckTargets),'/daeri/gangwon/jeongseon-gun/sabuk-eup/');
 assert.equal(targetFor('섬진강자전거길종주',truckTargets),'/route-taksong/courses/seomjin/');
 assert.equal(targetFor('서울특별시 강남구 역삼동대리운전',truckTargets),null);
+
+const {regionalTargetMap}=require('../scripts/naver-all-keyword-monitor');
+const fixture=[{full_name:'서울특별시 강남구 역삼동',name:'역삼동',path:'seoul/gangnam-gu/yeoksam-dong'}, {full_name:'서울특별시 중구 신당동',name:'신당동',path:'seoul/jung-gu/sindang-dong'}, {full_name:'대구광역시 달서구 신당동',name:'신당동',path:'daegu/dalseo-gu/sindang-dong'},{full_name:'세종특별자치시 직할',name:'직할',path:'sejong/jikhal'}];
+const regionTargets=regionalTargetMap(fixture,[{region:fixture[0].full_name,kind:'daeri',keyword:'강남역삼동심야대리운전'}]);
+for(const s of SUFFIXES)assert.equal(targetFor(fixture[0].full_name+s,truckTargets,regionTargets),'/'+(s.endsWith('대리운전')?'daeri':'taksong')+'/seoul/gangnam-gu/yeoksam-dong/');
+assert.equal(regionTargets.get('역삼동탁송'),'/taksong/seoul/gangnam-gu/yeoksam-dong/');
+assert.equal(regionTargets.has('신당동탁송'),false);
+assert.equal(regionTargets.get('대구광역시 달서구 신당동탁송'),'/taksong/daegu/dalseo-gu/sindang-dong/');
+assert.equal(regionTargets.get('세종특별자치시 직할대리운전'),'/daeri/sejong/');
+assert.equal(regionTargets.get('강남역삼동심야대리운전'),'/daeri/seoul/gangnam-gu/yeoksam-dong/');
+(async()=>{const {regionsFromLegal}=await import('../scripts/dynamic-url-inventory.mjs');const records=regionsFromLegal();const full=regionalTargetMap(records,inv.curatedRecords);assert.equal(records.length,inv.regions.length);assert.ok(inv.regional.every(q=>full.has(q)),'all regional queries need an exact source-backed target');console.log('Regional target mapping:',inv.regional.length);})().catch(e=>{console.error(e);process.exitCode=1;});

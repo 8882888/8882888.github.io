@@ -27,8 +27,30 @@ const SPECIAL_TARGETS = Object.freeze({
   '24시대리운전':'/special/24-hour-service/','24시탁송':'/special/24-hour-service/',
   '자동차탁송 비용 조회':'/fare/','차량 탁송 비용 조회':'/fare/'
 });
-function targetFor(query,truckQueries){
-  return SPECIAL_TARGETS[query]||TARGET_LANDINGS[query]||(truckQueries.has(query)?'/service/heavy-truck-taksong/':null);
+function targetFor(query,truckQueries,regionalTargets=new Map()){
+  return SPECIAL_TARGETS[query]||TARGET_LANDINGS[query]||regionalTargets.get(query)||(truckQueries.has(query)?'/service/heavy-truck-taksong/':null);
+}
+// Exact full name and unique final name only. Ambiguous short locality names
+// must not be assigned arbitrarily. Service paths come from the existing census,
+// with the known Sejong internal grouping redirect resolved to its final URL.
+function regionalTargetMap(records, curatedRecords=[]){
+  const targets=new Map(), ambiguous=new Set(), names=new Map(), byFull=new Map();
+  const add=(q,p)=>{if(ambiguous.has(q))return;if(targets.has(q)&&targets.get(q)!==p){targets.delete(q);ambiguous.add(q);}else targets.set(q,p);};
+  const route=(r,kind)=>('/'+kind+'/'+r.path+'/').replace(/^\/(daeri|taksong)\/sejong\/jikhal\/$/,'/$1/sejong/');
+  for(const r of records){byFull.set(r.full_name,r);names.set(r.name,(names.get(r.name)||0)+1);}
+  for(const r of records){
+    for(const name of names.get(r.name)===1?[r.full_name,r.name]:[r.full_name]){
+      for(const suffix of SUFFIXES)add(name+suffix,route(r,suffix.endsWith('대리운전')?'daeri':'taksong'));
+    }
+  }
+  // The reviewed editorial source already names the exact region and kind.
+  const exactGenerated=new Set(targets.keys());
+  for(const row of curatedRecords){
+    if(exactGenerated.has(row.keyword))continue;
+    const r=byFull.get(row.region);
+    if(r&&typeof row.keyword==='string'&&['daeri','taksong'].includes(row.kind))add(row.keyword,route(r,row.kind));
+  }
+  return targets;
 }
 function truckTargetQueries(inv){
   return new Set([...inv.types,...inv.truckCostQueries,...inv.tons.flatMap(t=>[t+'탁송',t+'화물차탁송']),
@@ -64,17 +86,18 @@ function inventory(root=ROOT) {
   const truckCostQueries=unique([...truckAliases.flatMap(t=>['비용','요금조회','견적','예약','문의','업체'].map(s=>t+'탁송'+s)),...tons.flatMap(t=>[t+'탁송비용',t+'화물차탁송비용',t+'탁송요금'])]);
   const catalog=JSON.parse(fs.readFileSync(path.join(root,'data/keywords/catalog.json'),'utf8'));
   const destinationTerms=(catalog.items||[]).filter(x=>x.state==='linked' && x.term).flatMap(x=>/자전거|종주|산행|설악산|지리산|덕유산/.test(x.term)?[x.term+'탁송']:[x.term+'대리운전',x.term+'탁송']);
-  const structuredKeywords=[];
+  const structuredKeywords=[], curatedRecords=[];
   for(const f of fs.readdirSync(path.join(root,'data')).filter(f=>/^naver-regional-focus-.*\.json$/.test(f)||/^(seo-keywords|blog-priority-regional-keywords|blog-regional-keywords|blog-regional-work-100|cycling-search-keywords-20261106|service-center-keywords-20261117)\.json$/.test(f))){
     const data=JSON.parse(fs.readFileSync(path.join(root,'data',f),'utf8'));
     const collect=(x)=>{if(!x||typeof x!=='object')return;for(const [k,v] of Object.entries(x)){if(k==='keyword'&&typeof v==='string')structuredKeywords.push(v);else if(k==='keywords'&&Array.isArray(v))structuredKeywords.push(...v.filter(t=>typeof t==='string'));if(typeof v==='object')collect(v);}};
     collect(data);
+    if(Array.isArray(data.priority))curatedRecords.push(...data.priority);
     if(f==='cycling-search-keywords-20261106.json')for(const group of Object.values(data.groups||{}))if(Array.isArray(group))structuredKeywords.push(...group.filter(t=>typeof t==='string'));
   }
   const curated=unique([...structuredKeywords,...QUERIES,...FOCUS_150,...Object.keys(TARGET_LANDINGS),...PRIORITY,...EXTRA,...types,...truckCostQueries,...tons.flatMap(t=>[t+'탁송',t+'화물차탁송']),...destinationTerms]);
   const exclude=new Set(curated);
   const regional=unique(names.flatMap(n=>SUFFIXES.map(s=>n+s))).filter(q=>!exclude.has(q));
-  return {regions, curated, regional, types, tons, truckCostQueries};
+  return {regions, curated, regional, types, tons, truckCostQueries, curatedRecords};
 }
 function rotation(items, slot, count) {
   if(!items.length)return [];
@@ -89,6 +112,13 @@ function plan(inv, now=new Date()) {
 }
 async function main(){
   const inv=inventory(), selected=plan(inv), truckQueries=truckTargetQueries(inv);
+  const {regionsFromLegal}=await import('./dynamic-url-inventory.mjs');
+  const records=regionsFromLegal(ROOT), regionalTargets=regionalTargetMap(records,inv.curatedRecords);
+  const owners=JSON.parse(fs.readFileSync(path.join(ROOT,'data/sitemap-url-owners.json'),'utf8'));
+  const mapCoverage=inv.regional.filter(q=>regionalTargets.has(q)).length;
+  if(records.length!==inv.regions.length||mapCoverage!==inv.regional.length)throw Error('Regional query target census mismatch: '+mapCoverage+'/'+inv.regional.length);
+  selected.coverage.regionalTargetMapped=mapCoverage;
+  selected.coverage.regionalTargetSitemapOwned=inv.regional.filter(q=>Object.hasOwn(owners,regionalTargets.get(q))).length;
   const report={...selected,checkedAt:new Date().toISOString(),source:'Naver web-document API top 100, not integrated search or URL indexing',results:[]};
   const id=process.env.NAVER_SEARCH_CLIENT_ID, secret=process.env.NAVER_SEARCH_CLIENT_SECRET;
   const save=()=>fs.writeFileSync('naver-all-keyword-result.json',JSON.stringify(report,null,2)+'\n');
@@ -101,7 +131,8 @@ async function main(){
       const res=await fetch(endpoint,{headers:{'X-NCP-APIGW-API-KEY-ID':id,'X-NCP-APIGW-API-KEY':secret},signal:AbortSignal.timeout(12000)});
       if(!res.ok)throw Error('HTTP '+res.status);
       const data=await res.json();if(!Array.isArray(data.items))throw Error('Invalid response');
-      report.results.push(diagnose({query,inspected:data.items.length,matches:inspect(data.items),comparisons:Object.fromEntries(COMPETITORS.map(d=>[d,inspect(data.items,d)])),targetPath:targetFor(query,truckQueries)}));
+      const targetPath=targetFor(query,truckQueries,regionalTargets);
+      report.results.push(diagnose({query,inspected:data.items.length,matches:inspect(data.items),comparisons:Object.fromEntries(COMPETITORS.map(d=>[d,inspect(data.items,d)])),targetPath,targetSitemapOwner:targetPath?owners[targetPath]||null:null}));
     }catch(e){failures++;report.results.push({query,error:e.message});if(/HTTP (401|403|429)/.test(e.message)||failures>=5)break;}
   }
   report.unattempted=selected.queries.length-report.results.length;
@@ -111,14 +142,18 @@ async function main(){
   report.targetFound=report.results.filter(r=>r.visibility==='target-found').length;
   report.otherPageOnly=report.results.filter(r=>r.visibility==='other-site-page-only').length;
   report.targetUnknown=report.results.filter(r=>!r.error&&!r.targetPath).length;
-  report.opportunities=report.results.filter(r=>!r.error&&(r.visibility==='site-not-found'||r.visibility==='other-site-page-only'||r.competitorPositionGap>0)).map(({query,visibility,siteBestPosition,targetBestPosition,bestCompetitor,targetPath})=>({query,visibility,siteBestPosition,targetBestPosition,bestCompetitor,targetPath}));
+  report.targetOutsideSitemap=report.results.filter(r=>!r.error&&r.targetPath&&!r.targetSitemapOwner).length;
+  // Non-owned dynamic pages may intentionally be noindex; don't treat their absence
+  // as a ranking failure or instruct automatic index submission.
+  report.opportunities=report.results.filter(r=>!r.error&&(!r.targetPath||r.targetSitemapOwner)&&(r.visibility==='site-not-found'||r.visibility==='other-site-page-only'||r.competitorPositionGap>0)).map(({query,visibility,siteBestPosition,targetBestPosition,bestCompetitor,targetPath,targetSitemapOwner})=>({query,visibility,siteBestPosition,targetBestPosition,bestCompetitor,targetPath,targetSitemapOwner}));
   save();
+  console.log(JSON.stringify({checked:report.checked,siteObserved:report.siteObserved,failed:report.failed,targetFound:report.targetFound,otherPageOnly:report.otherPageOnly,targetUnknown:report.targetUnknown,targetOutsideSitemap:report.targetOutsideSitemap,coverage:report.coverage}));
   if(process.env.GITHUB_STEP_SUMMARY)fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'# 전국 전체 키워드 순환 검색 점검\n\n'+Object.entries(report.coverage).map(([k,v])=>'- '+k+': '+v).join('\n')+'\n\n- 정상 조회: '+report.checked+'\n- 사이트 발견: '+report.siteObserved+'\n- 실패: '+failures+'\n- 미시도: '+report.unattempted+'\n\n웹문서 API 결과이며 통합검색 순위나 색인 확정이 아닙니다. 순환 기간은 모든 예약 실행이 정상 수행될 때의 이론값입니다.\n');
   if(process.env.GITHUB_STEP_SUMMARY){
     const lines=report.results.filter(r=>PRIORITY.includes(r.query)).map(r=>'| '+r.query+' | '+(r.siteBestPosition??'미발견')+' | '+(r.targetBestPosition??'미확인')+' | '+(r.bestCompetitor?r.bestCompetitor.domain+' '+r.bestCompetitor.position:'미확인')+' | '+(r.visibility||'오류')+' |');
-    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'\n## 주요 검색어 대표 URL 비교\n\n| 검색어 | 사이트 | 대표 URL | 경쟁 결과 | 상태 |\n|---|---:|---:|---|---|\n'+lines.join('\n')+'\n\n- 대표 URL 확인: '+report.targetFound+'\n- 다른 자사 URL만 확인: '+report.otherPageOnly+'\n- 목표 URL 미설정: '+report.targetUnknown+'\n- 개선 후보: '+report.opportunities.length+'\n');
+    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'\n## 주요 검색어 대표 URL 비교\n\n| 검색어 | 사이트 | 대표 URL | 경쟁 결과 | 상태 |\n|---|---:|---:|---|---|\n'+lines.join('\n')+'\n\n- 대표 URL 확인: '+report.targetFound+'\n- 다른 자사 URL만 확인: '+report.otherPageOnly+'\n- 목표 URL 미설정: '+report.targetUnknown+'\n- 사이트맵 미등록 대표 URL (색인 적격성 별도 검수): '+report.targetOutsideSitemap+'\n- 개선 후보: '+report.opportunities.length+'\n');
   }
   if(failures||report.unattempted)throw Error('Partial search monitoring; inspect artifact');
 }
 if(require.main===module)main().catch(e=>{console.error(e.message);process.exitCode=1;});
-module.exports={inventory,plan,rotation,PRIORITY,SUFFIXES,diagnose,SPECIAL_TARGETS,targetFor,truckTargetQueries};
+module.exports={inventory,plan,rotation,PRIORITY,SUFFIXES,diagnose,SPECIAL_TARGETS,targetFor,truckTargetQueries,regionalTargetMap};
