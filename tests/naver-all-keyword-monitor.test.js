@@ -102,3 +102,21 @@ assert.equal(routePlan.queries.length,92);assert.equal(new Set(routePlan.queries
 assert.equal(routePlan.coverage.reviewedRoutePerRun,6);
 assert.equal(routePlan.coverage.regionalOtherPerRun,18);
 assert.equal(routePlan.queries.filter(q=>routeKeys.includes(q)).length,6);
+
+const {FOCUS_GROUPS}=require('../scripts/naver-all-keyword-monitor');
+const curatedOnly=new Set(inv.curated);
+const focusSeen=new Set();
+for(let hour=0;hour<12;hour++){
+ const p=plan(inv,new Date(hour*3600000),owned,aliasKeys,routeKeys);
+ assert.equal(p.queries.length,92);
+ assert.equal(new Set(p.queries).size,92);
+ for(const [group,list] of Object.entries(FOCUS_GROUPS)){
+  const eligible=list.filter(q=>curatedOnly.has(q)&&!PRIORITY.includes(q));
+  assert.equal(p.queries.filter(q=>eligible.includes(q)).length,Math.min(2,eligible.length),group);
+  for(const q of p.queries.filter(q=>eligible.includes(q)))focusSeen.add(q);
+ }
+}
+for(const list of Object.values(FOCUS_GROUPS))for(const q of list.filter(q=>curatedOnly.has(q)&&!PRIORITY.includes(q)))assert.ok(focusSeen.has(q),q);
+assert.equal(targetFor('낙동강길종주',truckTargets),'/route-taksong/courses/nakdonggang/');
+assert.equal(targetFor('지리산종주탁송',truckTargets),'/지리산탁송/');
+assert.equal(targetFor('국토종주자전거길탁송',truckTargets),'/special/national-cycling-tour/');
