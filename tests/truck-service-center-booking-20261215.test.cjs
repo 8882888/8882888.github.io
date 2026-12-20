@@ -13,3 +13,10 @@ test('truck service-center booking precedes reference photos and preserves dedic
  assert.ok(!section.includes('/fare/'));
  assert.ok(html.includes('rel="canonical" href="https://jeongukdaeri.kr/service/heavy-truck-taksong/"'));
 });
+
+test('truck quote answer prioritizes actual costs and corporate conditions',()=>{
+ const html=fs.readFileSync(path.join(__dirname,'../service/heavy-truck-taksong/index.html'),'utf8');
+ const first=html.slice(html.indexOf('id="truck-quote-decision-151"'),html.indexOf('id="truck-service-center-booking-20261215"'));
+ for(const value of ['화물차탁송 비용은 톤수나 거리만으로 결정하지 않습니다','5톤','25톤','암롤','탱크로리','무진동','전자세금계산서','일반 승용차 요금 계산값을 화물차 확정 금액으로 적용하지 않습니다','tel:18114294'])assert.ok(first.includes(value),value);
+ assert.match(html,/<title>전국 화물차탁송 비용·견적/);
+});
