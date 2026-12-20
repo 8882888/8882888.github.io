@@ -1,0 +1,39 @@
+name: Nationwide all-keyword search visibility
+on:
+  schedule:
+    - cron: '47 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - scripts/naver-all-keyword-monitor.js
+      - tests/naver-all-keyword-monitor.test.js
+      - .github/workflows/naver-all-keyword-monitor.yml
+permissions:
+  contents: read
+concurrency:
+  group: naver-all-keyword-monitor
+  cancel-in-progress: false
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify full keyword inventory and rotation
+        run: node tests/naver-all-keyword-monitor.test.js
+      - name: Measure nationwide service and locality search visibility
+        env:
+          NAVER_SEARCH_CLIENT_ID: ${{ secrets.NAVER_SEARCH_CLIENT_ID }}
+          NAVER_SEARCH_CLIENT_SECRET: ${{ secrets.NAVER_SEARCH_CLIENT_SECRET }}
+        run: node scripts/naver-all-keyword-monitor.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nationwide-keyword-search-evidence
+          path: naver-all-keyword-result.json
+          if-no-files-found: warn
+          retention-days: 14
