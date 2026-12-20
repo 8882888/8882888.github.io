@@ -48,3 +48,15 @@ assert.equal(regionTargets.get('대구광역시 달서구 신당동탁송'),'/ta
 assert.equal(regionTargets.get('세종특별자치시 직할대리운전'),'/daeri/sejong/');
 assert.equal(regionTargets.get('강남역삼동심야대리운전'),'/daeri/seoul/gangnam-gu/yeoksam-dong/');
 (async()=>{const {regionsFromLegal}=await import('../scripts/dynamic-url-inventory.mjs');const records=regionsFromLegal();const full=regionalTargetMap(records,inv.curatedRecords);assert.equal(records.length,inv.regions.length);assert.ok(inv.regional.every(q=>full.has(q)),'all regional queries need an exact source-backed target');console.log('Regional target mapping:',inv.regional.length);})().catch(e=>{console.error(e);process.exitCode=1;});
+
+const owned=new Set(inv.regional.slice(0,100));
+const balanced=plan(inv,new Date('2026-12-21T00:00:00Z'),owned);
+assert.equal(balanced.queries.length,92);assert.equal(new Set(balanced.queries).size,92);
+assert.equal(balanced.queries.filter(q=>owned.has(q)).length,12);
+const allRegional=new Set(inv.regional);
+assert.equal(balanced.queries.filter(q=>allRegional.has(q)&&!owned.has(q)).length,48);
+assert.equal(balanced.coverage.regionalOwnedCycleHours,Math.ceil(100/12));
+assert.equal(balanced.coverage.regionalOtherCycleHours,Math.ceil((inv.regional.length-100)/48));
+const observedOwned=new Set(Array.from({length:9},(_,i)=>plan(inv,new Date(i*3600000),owned).queries.filter(q=>owned.has(q))).flat());
+assert.equal(observedOwned.size,owned.size);
+const allOwned=plan(inv,new Date(0),allRegional);assert.equal(allOwned.coverage.regionalOwnedPerRun,60);assert.equal(allOwned.queries.length,92);

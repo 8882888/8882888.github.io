@@ -103,22 +103,33 @@ function rotation(items, slot, count) {
   if(!items.length)return [];
   return Array.from({length:Math.min(count,items.length)},(_,i)=>items[((slot*count+i)%items.length+items.length)%items.length]);
 }
-function plan(inv, now=new Date()) {
+// The last full run selected 60 off-sitemap queries and no sitemap-owned
+// regional entries. Keep the 92-query budget and separate the two rotations.
+function plan(inv, now=new Date(), ownedRegional=null) {
   const slot=Math.floor(now.getTime()/3600000);
   const curated=inv.curated.filter(q=>!PRIORITY.includes(q));
-  return {slot,queries:unique([...PRIORITY,...rotation(curated,slot,24),...rotation(inv.regional,slot,60)]),
+  const owned=ownedRegional===null?[]:inv.regional.filter(q=>ownedRegional.has(q));
+  const other=ownedRegional===null?inv.regional:inv.regional.filter(q=>!ownedRegional.has(q));
+  const ownedBudget=Math.min(12,owned.length),otherBudget=Math.min(60-ownedBudget,other.length);
+  const additionalOwned=Math.min(60-ownedBudget-otherBudget,owned.length-ownedBudget);
+  const ownedCount=ownedBudget+additionalOwned;
+  const ownedCycleHours=ownedCount?Math.ceil(owned.length/ownedCount):0,otherCycleHours=otherBudget?Math.ceil(other.length/otherBudget):0;
+  return {slot,queries:unique([...PRIORITY,...rotation(curated,slot,24),...rotation(owned,slot,ownedCount),...rotation(other,slot,otherBudget)]),
     coverage:{regions:inv.regions.length,curated:inv.curated.length,regional:inv.regional.length,truckTypes:inv.types.length,truckTonnages:inv.tons.length,truckCostQueries:inv.truckCostQueries.length,
-      curatedCycleHours:Math.ceil(curated.length/24),regionalCycleHours:Math.ceil(inv.regional.length/60)}};
+      curatedCycleHours:Math.ceil(curated.length/24),regionalCycleHours:Math.max(ownedCycleHours,otherCycleHours),
+      regionalOwnedPerRun:ownedCount,regionalOtherPerRun:otherBudget,regionalOwnedCycleHours:ownedCycleHours,regionalOtherCycleHours:otherCycleHours}};
 }
 async function main(){
-  const inv=inventory(), selected=plan(inv), truckQueries=truckTargetQueries(inv);
+  const inv=inventory(), truckQueries=truckTargetQueries(inv);
   const {regionsFromLegal}=await import('./dynamic-url-inventory.mjs');
   const records=regionsFromLegal(ROOT), regionalTargets=regionalTargetMap(records,inv.curatedRecords);
   const owners=JSON.parse(fs.readFileSync(path.join(ROOT,'data/sitemap-url-owners.json'),'utf8'));
   const mapCoverage=inv.regional.filter(q=>regionalTargets.has(q)).length;
   if(records.length!==inv.regions.length||mapCoverage!==inv.regional.length)throw Error('Regional query target census mismatch: '+mapCoverage+'/'+inv.regional.length);
+  const ownedRegional=new Set(inv.regional.filter(q=>Object.hasOwn(owners,regionalTargets.get(q))));
+  const selected=plan(inv,new Date(),ownedRegional);
   selected.coverage.regionalTargetMapped=mapCoverage;
-  selected.coverage.regionalTargetSitemapOwned=inv.regional.filter(q=>Object.hasOwn(owners,regionalTargets.get(q))).length;
+  selected.coverage.regionalTargetSitemapOwned=ownedRegional.size;
   const report={...selected,checkedAt:new Date().toISOString(),source:'Naver web-document API top 100, not integrated search or URL indexing',results:[]};
   const id=process.env.NAVER_SEARCH_CLIENT_ID, secret=process.env.NAVER_SEARCH_CLIENT_SECRET;
   const save=()=>fs.writeFileSync('naver-all-keyword-result.json',JSON.stringify(report,null,2)+'\n');

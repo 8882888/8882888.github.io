@@ -202,3 +202,5 @@ test('original fallback and compact homepage require an explicit quote service b
   assert.match(form,/name="auto" value="1"/);
  }
 });
+
+test('home directly discovers each existing priority cycling course',()=>{const section=html.match(/<p id="home-cycling-course-links">[\s\S]*?<\/p>/)?.[0];assert.ok(section);for(const route of ['/route-taksong/courses/nakdonggang/','/route-taksong/courses/seomjin/','/route-taksong/courses/eastcoast/','/special/national-cycling-tour/']){assert.ok(owners[route],route);assert.ok(section.includes('href="'+route+'"'),route);}});

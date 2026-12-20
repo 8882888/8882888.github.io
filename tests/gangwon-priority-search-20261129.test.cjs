@@ -60,3 +60,5 @@ test('nine named accommodation locations connect both services, without new faci
 });
 
 test('Gangwon Land card searches retain existing locality',()=>{for(const q of ['강원랜드카드대리운전','강원랜드심야신용카드대리운전','강원랜드새벽체크카드대리운전','강원랜드장거리카드결제대리운전','강원랜드법인카드대리운전'])assert.equal(resolve(q,regions,path)?.region.full_name,'강원특별자치도 정선군 사북읍',q);assert.equal(resolve('강원랜드카드탁송',regions,path),null);});
+
+test('Gangwon Land exact commercial intent leads to the existing Sabuk landing',()=>{const m=require('../lib/gangwon-priority-search-20261129.cjs');const full='강원특별자치도 정선군 사북읍';const html=m.section({full_name:full,slug:'test'},'daeri',String);assert.ok(html.includes('<h2>강원랜드대리운전·정선카지노대리운전'));for(const city of ['횡성','부산','대구','광주'])assert.ok(html.includes(city),city);assert.ok(m.national('daeri').includes('href="/daeri/gangwon/jeongseon-gun/sabuk-eup/">강원랜드대리운전'));});
