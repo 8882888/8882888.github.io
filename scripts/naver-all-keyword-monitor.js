@@ -74,6 +74,36 @@ function regionalAliasTargets(records,owners,excluded=new Set()){
   }
   return targets;
 }
+// Only existing reviewed directional route URLs. No reverse-route inference.
+const ROUTE_PROVINCES={'서울특별시':'서울','부산광역시':'부산','대구광역시':'대구','인천광역시':'인천','광주광역시':'광주','대전광역시':'대전','울산광역시':'울산','세종특별자치시':'세종','경기도':'경기','강원특별자치도':'강원','충청북도':'충북','충청남도':'충남','전북특별자치도':'전북','전라남도':'전남','경상북도':'경북','경상남도':'경남','제주특별자치도':'제주'};
+function reviewedRouteTargets(records,owners,excluded=new Set()){
+  const bySlug=new Map(records.map(r=>[r.slug,r])), counts=new Map(),targets=new Map(),ambiguous=new Set();
+  const short=r=>ROUTE_PROVINCES[r.name]||(r.name.length>2?r.name.replace(/[시군구]$/,''):r.name);
+  for(const r of records.filter(r=>['시도','시','군','구'].includes(r.level))){
+    const n=short(r);counts.set(n,(counts.get(n)||0)+1);
+  }
+  bySlug.set('airport-gimhae',{name:'김해공항',full_name:'부산광역시 강서구 김해국제공항',level:'공항'});
+  const labels=r=>{
+    if(r.level==='공항')return ['김해공항','김해국제공항'];
+    const full=r.full_name.replace(/\s+/g,''), province=ROUTE_PROVINCES[r.full_name.split(' ')[0]];
+    const n=short(r), qualified=r.full_name.split(' ').slice(1,-1).join('')+n;
+    return [...new Set([full,province&&r.level!=='시도'?province+qualified:null,counts.get(n)===1?n:null].filter(Boolean))];
+  };
+  const add=(q,p)=>{
+    if(excluded.has(q)||ambiguous.has(q))return;
+    if(targets.has(q)&&targets.get(q)!==p){targets.delete(q);ambiguous.add(q);}
+    else targets.set(q,p);
+  };
+  for(const [target,owner] of Object.entries(owners)){
+    const m=target.match(/^\/routes\/(daeri|taksong)\/([^/]+)\/([^/]+)\/$/);
+    if(!m||owner!=='/sitemap-reviewed-routes.xml')continue;
+    const [,kind,a,b]=m,from=bySlug.get(a),to=bySlug.get(b);
+    if(!from||!to||a===b)continue;
+    const suffixes=kind==='daeri'?['대리운전','장거리대리운전','대리운전요금','대리비조회']:['탁송','자동차탁송','장거리탁송','탁송비용','자동차탁송비용'];
+    for(const x of labels(from))for(const y of labels(to))for(const suffix of suffixes)add(x+y+suffix,target);
+  }
+  return targets;
+}
 function truckTargetQueries(inv){
   return new Set([...inv.types,...inv.truckCostQueries,...inv.tons.flatMap(t=>[t+'탁송',t+'화물차탁송']),
     ...EXTRA.filter(q=>/화물차|탱크로리|암롯|암롤|무진동|군포복합물류센터|특수차|대형차|캠핑카|트레일러|^5톤/.test(q))]);
@@ -127,19 +157,20 @@ function rotation(items, slot, count) {
 }
 // The last full run selected 60 off-sitemap queries and no sitemap-owned
 // regional entries. Keep the 92-query budget and separate the two rotations.
-function plan(inv, now=new Date(), ownedRegional=null, aliasQueries=[]) {
+function plan(inv, now=new Date(), ownedRegional=null, aliasQueries=[], routeQueries=[]) {
   const slot=Math.floor(now.getTime()/3600000);
   const curated=inv.curated.filter(q=>!PRIORITY.includes(q));
   const owned=ownedRegional===null?[]:inv.regional.filter(q=>ownedRegional.has(q));
   const other=ownedRegional===null?inv.regional:inv.regional.filter(q=>!ownedRegional.has(q));
-  const aliasBudget=Math.min(24,aliasQueries.length), regionalBudget=60-aliasBudget;
+  const aliasBudget=Math.min(24,aliasQueries.length),routeBudget=Math.min(6,routeQueries.length), regionalBudget=60-aliasBudget-routeBudget;
   const ownedBudget=Math.min(12,owned.length),otherBudget=Math.min(regionalBudget-ownedBudget,other.length);
   const additionalOwned=Math.min(regionalBudget-ownedBudget-otherBudget,owned.length-ownedBudget);
   const ownedCount=ownedBudget+additionalOwned;
   const ownedCycleHours=ownedCount?Math.ceil(owned.length/ownedCount):0,otherCycleHours=otherBudget?Math.ceil(other.length/otherBudget):0;
-  return {slot,queries:unique([...PRIORITY,...rotation(curated,slot,24),...rotation(aliasQueries,slot,aliasBudget),...rotation(owned,slot,ownedCount),...rotation(other,slot,otherBudget)]),
+  return {slot,queries:unique([...PRIORITY,...rotation(curated,slot,24),...rotation(aliasQueries,slot,aliasBudget),...rotation(routeQueries,slot,routeBudget),...rotation(owned,slot,ownedCount),...rotation(other,slot,otherBudget)]),
     coverage:{regions:inv.regions.length,curated:inv.curated.length,regional:inv.regional.length,truckTypes:inv.types.length,truckTonnages:inv.tons.length,truckCostQueries:inv.truckCostQueries.length,
       curatedCycleHours:Math.ceil(curated.length/24),regionalCycleHours:Math.max(ownedCycleHours,otherCycleHours),
+      reviewedRouteQueries:routeQueries.length,reviewedRoutePerRun:routeBudget,reviewedRouteCycleHours:routeBudget?Math.ceil(routeQueries.length/routeBudget):0,
       regionalAliasQueries:aliasQueries.length,regionalAliasPerRun:aliasBudget,regionalAliasCycleHours:aliasBudget?Math.ceil(aliasQueries.length/aliasBudget):0,
       regionalOwnedPerRun:ownedCount,regionalOtherPerRun:otherBudget,regionalOwnedCycleHours:ownedCycleHours,regionalOtherCycleHours:otherCycleHours}};
 }
@@ -153,7 +184,12 @@ async function main(){
   const ownedRegional=new Set(inv.regional.filter(q=>Object.hasOwn(owners,regionalTargets.get(q))));
   const aliasTargets=regionalAliasTargets(records,owners,new Set([...inv.curated,...inv.regional,...Object.keys(SPECIAL_TARGETS),...Object.keys(TARGET_LANDINGS)]));
   for(const [query,target] of aliasTargets)regionalTargets.set(query,target);
-  const selected=plan(inv,new Date(),ownedRegional,[...aliasTargets.keys()]);
+  const routes=reviewedRouteTargets(records,owners,new Set([...regionalTargets.keys(),...Object.keys(SPECIAL_TARGETS),...Object.keys(TARGET_LANDINGS)]));
+  for(const [query,target] of routes)regionalTargets.set(query,target);
+  const curatedSet=new Set(inv.curated);
+  const routeQueries=[...routes.keys()].filter(q=>!curatedSet.has(q));
+  const selected=plan(inv,new Date(),ownedRegional,[...aliasTargets.keys()],routeQueries);
+  selected.coverage.reviewedRouteTargets=routes.size;
   selected.coverage.regionalTargetMapped=mapCoverage;
   selected.coverage.regionalTargetSitemapOwned=ownedRegional.size;
   const report={...selected,checkedAt:new Date().toISOString(),source:'Naver web-document API top 100, not integrated search or URL indexing',results:[]};
@@ -193,4 +229,4 @@ async function main(){
   if(failures||report.unattempted)throw Error('Partial search monitoring; inspect artifact');
 }
 if(require.main===module)main().catch(e=>{console.error(e.message);process.exitCode=1;});
-module.exports={inventory,plan,rotation,PRIORITY,SUFFIXES,diagnose,SPECIAL_TARGETS,targetFor,truckTargetQueries,regionalTargetMap,regionalAliasTargets};
+module.exports={inventory,plan,rotation,PRIORITY,SUFFIXES,diagnose,SPECIAL_TARGETS,targetFor,truckTargetQueries,regionalTargetMap,regionalAliasTargets,reviewedRouteTargets};

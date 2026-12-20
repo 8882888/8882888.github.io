@@ -79,3 +79,26 @@ assert.equal(expanded.coverage.regionalOtherPerRun,24);
 assert.equal(expanded.coverage.regionalOwnedPerRun,12);
 assert.equal(expanded.queries.filter(q=>aliasKeys.includes(q)).length,24);
 assert.ok([...alias.values()].every(p=>Object.hasOwn(ownerFixture,p)));
+
+const {reviewedRouteTargets}=require('../scripts/naver-all-keyword-monitor');
+const routeFixture=[
+ {slug:'area-1',name:'대구광역시',full_name:'대구광역시',level:'시도'},
+ {slug:'area-2',name:'부산광역시',full_name:'부산광역시',level:'시도'},
+ {slug:'area-3',name:'강서구',full_name:'서울특별시 강서구',level:'구'},
+ {slug:'area-4',name:'강서구',full_name:'부산광역시 강서구',level:'구'}
+];
+const routeOwners={'/routes/taksong/area-1/area-2/':'/sitemap-reviewed-routes.xml','/routes/daeri/area-3/area-2/':'/sitemap-reviewed-routes.xml','/routes/taksong/airport-gimhae/area-1/':'/sitemap-reviewed-routes.xml','/routes/taksong/area-2/area-1/':'/sitemap-other.xml'};
+const reviewed=reviewedRouteTargets(routeFixture,routeOwners,new Set(['대구부산탁송비용']));
+assert.equal(reviewed.get('대구부산탁송'),'/routes/taksong/area-1/area-2/');
+assert.equal(reviewed.get('대구부산자동차탁송'),'/routes/taksong/area-1/area-2/');
+assert.equal(reviewed.has('대구부산탁송비용'),false);
+assert.equal(reviewed.has('부산대구탁송'),false);
+assert.equal(reviewed.has('강서부산대리운전'),false);
+assert.equal(reviewed.get('서울강서부산대리운전'),'/routes/daeri/area-3/area-2/');
+assert.equal(reviewed.get('김해공항대구탁송'),'/routes/taksong/airport-gimhae/area-1/');
+const routeKeys=[...reviewed.keys()].filter(q=>!inv.curated.includes(q)&&!allRegional.has(q)&&!aliasKeys.includes(q));
+const routePlan=plan(inv,new Date(0),owned,aliasKeys,routeKeys);
+assert.equal(routePlan.queries.length,92);assert.equal(new Set(routePlan.queries).size,92);
+assert.equal(routePlan.coverage.reviewedRoutePerRun,6);
+assert.equal(routePlan.coverage.regionalOtherPerRun,18);
+assert.equal(routePlan.queries.filter(q=>routeKeys.includes(q)).length,6);
