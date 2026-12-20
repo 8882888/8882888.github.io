@@ -21,6 +21,15 @@ const SPECIAL_TARGETS = Object.freeze({
   '섬진강자전거길 완벽정리':'/route-taksong/courses/seomjin/',
   '동해안자전거길종주탁송완벽정리':'/route-taksong/courses/eastcoast/',
   '국토종주자전거길 완벽정리':'/special/national-cycling-tour/',
+  '국토종주자전거길':'/special/national-cycling-tour/','국토종주자전거길탁송':'/special/national-cycling-tour/',
+  '낙동강자전거길종주탁송':'/route-taksong/courses/nakdonggang/','낙동강길종주':'/route-taksong/courses/nakdonggang/',
+  '섬진강자전거길종주탁송':'/route-taksong/courses/seomjin/','섬진강길종주':'/route-taksong/courses/seomjin/',
+  '섬진강자전거길':'/route-taksong/courses/seomjin/','동해안자전거길종주탁송':'/route-taksong/courses/eastcoast/',
+  '동해안길종주':'/route-taksong/courses/eastcoast/','영산강자전거길종주탁송':'/route-taksong/courses/yeongsan/',
+  '금강자전거길종주탁송':'/route-taksong/courses/geumgang/',
+  '설악산종주탁송':'/설악산탁송/','설악산탁송 요금표':'/설악산탁송/','오색소공원탁송':'/설악산탁송/','백담사탁송':'/설악산탁송/',
+  '지리산종주탁송':'/지리산탁송/','지리산탁송 요금표':'/지리산탁송/',
+  '법인대리운전':'/service/corporate/','새벽대리운전':'/special/24-hour-service/','야간대리운전':'/special/24-hour-service/',
   '전국대리운전':'/daeri/','전국자동차탁송':'/taksong/',
   '전국화물차탁송':'/service/heavy-truck-taksong/','화물차탁송비용':'/service/heavy-truck-taksong/',
   '화물차탁송요금':'/service/heavy-truck-taksong/','법인화물차탁송':'/service/heavy-truck-taksong/',
@@ -157,9 +166,30 @@ function rotation(items, slot, count) {
 }
 // The last full run selected 60 off-sitemap queries and no sitemap-owned
 // regional entries. Keep the 92-query budget and separate the two rotations.
+// Reserve two hourly checks for each commercial focus group; the rest of
+// the curated inventory retains its own complete deterministic rotation.
+const FOCUS_GROUPS=Object.freeze({
+  kangwon:['강원랜드새벽대리운전','정선카지노대리운전','사북대리운전','고한대리운전','하이원대리운전'],
+  cycling:['낙동강자전거길종주','낙동강자전거길종주탁송','낙동강길종주','섬진강자전거길종주','섬진강자전거길종주탁송','섬진강자전거길 완벽정리','섬진강길종주','섬진강자전거길','동해안자전거길종주탁송','동해안자전거길종주탁송완벽정리','동해안길종주','국토종주자전거길','국토종주자전거길탁송','국토종주자전거길 완벽정리','영산강자전거길종주탁송','금강자전거길종주탁송'],
+  mountain:['설악산탁송','설악산종주탁송','설악산탁송 요금표','오색소공원탁송','백담사탁송','한계령탁송','지리산탁송','지리산종주탁송','지리산탁송 요금표','성삼재중산리탁송','덕유산탁송'],
+  night:['법인카드대리운전','법인대리운전','새벽대리운전','야간대리운전','24시탁송'],
+  truck:['법인화물차탁송','화물차탁송 세금계산서','5톤탁송','5톤무진동탁송','무진동화물차탁송','군포복합물류센터탁송','군포복합물류센터 5톤탁송','25톤암롤탁송','25톤카고탁송','25톤탱크로리탁송','특수차탁송','화물차탁송요금']
+});
+function curatedSelection(curated,slot){
+  const remaining=new Set(curated),queries=[],groups={};
+  for(const [name,list] of Object.entries(FOCUS_GROUPS)){
+    const eligible=list.filter(q=>remaining.has(q));
+    for(const q of eligible)remaining.delete(q);
+    const count=Math.min(2,eligible.length);
+    queries.push(...rotation(eligible,slot,count));
+    groups[name]={keywords:eligible.length,perRun:count,cycleHours:count?Math.ceil(eligible.length/count):0};
+  }
+  const general=[...remaining],count=Math.min(24-queries.length,general.length);
+  return {queries:[...queries,...rotation(general,slot,count)],groups,generalCycleHours:count?Math.ceil(general.length/count):0};
+}
 function plan(inv, now=new Date(), ownedRegional=null, aliasQueries=[], routeQueries=[]) {
   const slot=Math.floor(now.getTime()/3600000);
-  const curated=inv.curated.filter(q=>!PRIORITY.includes(q));
+  const curated=inv.curated.filter(q=>!PRIORITY.includes(q)), curatedPlan=curatedSelection(curated,slot);
   const owned=ownedRegional===null?[]:inv.regional.filter(q=>ownedRegional.has(q));
   const other=ownedRegional===null?inv.regional:inv.regional.filter(q=>!ownedRegional.has(q));
   const aliasBudget=Math.min(24,aliasQueries.length),routeBudget=Math.min(6,routeQueries.length), regionalBudget=60-aliasBudget-routeBudget;
@@ -167,9 +197,9 @@ function plan(inv, now=new Date(), ownedRegional=null, aliasQueries=[], routeQue
   const additionalOwned=Math.min(regionalBudget-ownedBudget-otherBudget,owned.length-ownedBudget);
   const ownedCount=ownedBudget+additionalOwned;
   const ownedCycleHours=ownedCount?Math.ceil(owned.length/ownedCount):0,otherCycleHours=otherBudget?Math.ceil(other.length/otherBudget):0;
-  return {slot,queries:unique([...PRIORITY,...rotation(curated,slot,24),...rotation(aliasQueries,slot,aliasBudget),...rotation(routeQueries,slot,routeBudget),...rotation(owned,slot,ownedCount),...rotation(other,slot,otherBudget)]),
+  return {slot,queries:unique([...PRIORITY,...curatedPlan.queries,...rotation(aliasQueries,slot,aliasBudget),...rotation(routeQueries,slot,routeBudget),...rotation(owned,slot,ownedCount),...rotation(other,slot,otherBudget)]),
     coverage:{regions:inv.regions.length,curated:inv.curated.length,regional:inv.regional.length,truckTypes:inv.types.length,truckTonnages:inv.tons.length,truckCostQueries:inv.truckCostQueries.length,
-      curatedCycleHours:Math.ceil(curated.length/24),regionalCycleHours:Math.max(ownedCycleHours,otherCycleHours),
+      curatedCycleHours:Math.max(curatedPlan.generalCycleHours,...Object.values(curatedPlan.groups).map(g=>g.cycleHours)),curatedGeneralCycleHours:curatedPlan.generalCycleHours,focusGroups:curatedPlan.groups,regionalCycleHours:Math.max(ownedCycleHours,otherCycleHours),
       reviewedRouteQueries:routeQueries.length,reviewedRoutePerRun:routeBudget,reviewedRouteCycleHours:routeBudget?Math.ceil(routeQueries.length/routeBudget):0,
       regionalAliasQueries:aliasQueries.length,regionalAliasPerRun:aliasBudget,regionalAliasCycleHours:aliasBudget?Math.ceil(aliasQueries.length/aliasBudget):0,
       regionalOwnedPerRun:ownedCount,regionalOtherPerRun:otherBudget,regionalOwnedCycleHours:ownedCycleHours,regionalOtherCycleHours:otherCycleHours}};
@@ -221,7 +251,7 @@ async function main(){
   report.opportunities=report.results.filter(r=>!r.error&&(!r.targetPath||r.targetSitemapOwner)&&(r.visibility==='site-not-found'||r.visibility==='other-site-page-only'||r.competitorPositionGap>0)).map(({query,visibility,siteBestPosition,targetBestPosition,bestCompetitor,targetPath,targetSitemapOwner})=>({query,visibility,siteBestPosition,targetBestPosition,bestCompetitor,targetPath,targetSitemapOwner}));
   save();
   console.log(JSON.stringify({checked:report.checked,siteObserved:report.siteObserved,failed:report.failed,targetFound:report.targetFound,otherPageOnly:report.otherPageOnly,targetUnknown:report.targetUnknown,targetOutsideSitemap:report.targetOutsideSitemap,coverage:report.coverage}));
-  if(process.env.GITHUB_STEP_SUMMARY)fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'# 전국 전체 키워드 순환 검색 점검\n\n'+Object.entries(report.coverage).map(([k,v])=>'- '+k+': '+v).join('\n')+'\n\n- 정상 조회: '+report.checked+'\n- 사이트 발견: '+report.siteObserved+'\n- 실패: '+failures+'\n- 미시도: '+report.unattempted+'\n\n웹문서 API 결과이며 통합검색 순위나 색인 확정이 아닙니다. 순환 기간은 모든 예약 실행이 정상 수행될 때의 이론값입니다.\n');
+  if(process.env.GITHUB_STEP_SUMMARY)fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'# 전국 전체 키워드 순환 검색 점검\n\n'+Object.entries(report.coverage).map(([k,v])=>'- '+k+': '+(typeof v==='object'?JSON.stringify(v):v)).join('\n')+'\n\n- 정상 조회: '+report.checked+'\n- 사이트 발견: '+report.siteObserved+'\n- 실패: '+failures+'\n- 미시도: '+report.unattempted+'\n\n웹문서 API 결과이며 통합검색 순위나 색인 확정이 아닙니다. 순환 기간은 모든 예약 실행이 정상 수행될 때의 이론값입니다.\n');
   if(process.env.GITHUB_STEP_SUMMARY){
     const lines=report.results.filter(r=>PRIORITY.includes(r.query)).map(r=>'| '+r.query+' | '+(r.siteBestPosition??'미발견')+' | '+(r.targetBestPosition??'미확인')+' | '+(r.bestCompetitor?r.bestCompetitor.domain+' '+r.bestCompetitor.position:'미확인')+' | '+(r.visibility||'오류')+' |');
     fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'\n## 주요 검색어 대표 URL 비교\n\n| 검색어 | 사이트 | 대표 URL | 경쟁 결과 | 상태 |\n|---|---:|---:|---|---|\n'+lines.join('\n')+'\n\n- 대표 URL 확인: '+report.targetFound+'\n- 다른 자사 URL만 확인: '+report.otherPageOnly+'\n- 목표 URL 미설정: '+report.targetUnknown+'\n- 사이트맵 미등록 대표 URL (색인 적격성 별도 검수): '+report.targetOutsideSitemap+'\n- 개선 후보: '+report.opportunities.length+'\n');
@@ -229,4 +259,4 @@ async function main(){
   if(failures||report.unattempted)throw Error('Partial search monitoring; inspect artifact');
 }
 if(require.main===module)main().catch(e=>{console.error(e.message);process.exitCode=1;});
-module.exports={inventory,plan,rotation,PRIORITY,SUFFIXES,diagnose,SPECIAL_TARGETS,targetFor,truckTargetQueries,regionalTargetMap,regionalAliasTargets,reviewedRouteTargets};
+module.exports={inventory,plan,rotation,PRIORITY,SUFFIXES,diagnose,SPECIAL_TARGETS,targetFor,truckTargetQueries,regionalTargetMap,regionalAliasTargets,reviewedRouteTargets,FOCUS_GROUPS};
