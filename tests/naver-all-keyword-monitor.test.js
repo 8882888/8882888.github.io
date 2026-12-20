@@ -20,3 +20,13 @@ assert.ok(b.queries.some(q=>!a.queries.includes(q)));
 assert.deepEqual(rotation(['a','b','c'],1,2),['c','a']);
 assert.equal(new Set(Array.from({length:Math.ceil(inv.regional.length/60)},(_,i)=>rotation(inv.regional,i,60)).flat()).size,inv.regional.length);
 console.log(JSON.stringify(a.coverage));
+
+const {diagnose}=require('../scripts/naver-all-keyword-monitor');
+assert.ok(inv.truckCostQueries.length>1500);
+for(const q of ['25톤탁송비용','탱크로리탁송비용','윙바디탁송요금조회','냉동탑차탁송견적'])assert.ok(inv.curated.includes(q),q);
+const mismatch=diagnose({query:'카드대리운전',targetPath:'/service/card-daeri/',matches:[{url:'https://jeongukdaeri.kr/',position:8}],comparisons:{'example.com':[{position:2}]}});
+assert.equal(mismatch.visibility,'other-site-page-only');assert.equal(mismatch.competitorPositionGap,6);assert.equal(mismatch.targetBestPosition,null);
+const exact=diagnose({targetPath:'/service/card-daeri/',matches:[{url:'https://www.jeongukdaeri.kr/service/card-daeri/?ref=x',position:4}],comparisons:{}});
+assert.equal(exact.visibility,'target-found');assert.equal(exact.targetBestPosition,4);
+assert.equal(diagnose({matches:[],comparisons:{}}).visibility,'site-not-found');
+assert.equal(diagnose({error:'HTTP 429'}).visibility,'query-error');
