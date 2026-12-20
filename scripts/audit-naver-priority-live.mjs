@@ -178,6 +178,20 @@ async function checkPage(p){
    if(!item.hasCallAction)item.problems.push('conversion_missing_phone_'+expectedPhone);
    if(!item.hasFarePath)item.problems.push('conversion_missing_fare_path');
   }
+  // Specialist conversion paths are as important as regional phone actions.
+  // Verify visible links/forms without executing a real phone call or quote.
+  const specialistContracts={
+   '/service/card-daeri/':['name="auto" value="1" data-explicit-quote','src="/assets/explicit-quote-submit.js"','action="/fare/"'],
+   '/special/24-hour-service/':['name="auto" value="1" data-explicit-quote','src="/assets/explicit-quote-submit.js"','action="/fare/"'],
+   '/service/heavy-truck-taksong/':['id="truck-quote-preparation"','id="truck-quote-prepare"','src="/assets/truck-quote-preparation.js"'],
+   '/fare/':['href="/service/heavy-truck-taksong/#truck-quote-preparation"','href="/service/card-daeri/"']
+  };
+  if(Object.hasOwn(specialistContracts,p)){
+   item.hasCallAction=[...html.matchAll(/<a\b[^>]*>/gi)].some(m=>htmlAttr(m[0],'href')==='tel:18114294');
+   if(!item.hasCallAction)item.problems.push('deployment_drift_specialist_phone_missing');
+   item.specialistActionsMissing=specialistContracts[p].filter(token=>!html.includes(token));
+   if(item.specialistActionsMissing.length)item.problems.push('deployment_drift_specialist_action_missing');
+  }
   if(!item.title)item.problems.push('seo_missing_title');
   if(!item.description)item.problems.push('seo_missing_description');
   const heads=[...html.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/gi)];
