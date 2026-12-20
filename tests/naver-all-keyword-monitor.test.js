@@ -60,3 +60,22 @@ assert.equal(balanced.coverage.regionalOtherCycleHours,Math.ceil((inv.regional.l
 const observedOwned=new Set(Array.from({length:9},(_,i)=>plan(inv,new Date(i*3600000),owned).queries.filter(q=>owned.has(q))).flat());
 assert.equal(observedOwned.size,owned.size);
 const allOwned=plan(inv,new Date(0),allRegional);assert.equal(allOwned.coverage.regionalOwnedPerRun,60);assert.equal(allOwned.queries.length,92);
+
+const {regionalAliasTargets}=require('../scripts/naver-all-keyword-monitor');
+const {variants,supplementalVariants}=require('../lib/keyword-canonical-bridge');
+const ownerFixture={'/daeri/seoul/gangnam-gu/yeoksam-dong/':'/sitemap.xml','/taksong/seoul/gangnam-gu/yeoksam-dong/':'/sitemap.xml','/daeri/seoul/jung-gu/sindang-dong/':'/sitemap.xml','/daeri/sejong/':'/sitemap.xml'};
+const alias=regionalAliasTargets(fixture,ownerFixture,new Set(['역삼동대리운전','역삼동탁송']));
+for(const kind of ['daeri','taksong'])for(const suffix of [...variants[kind],...supplementalVariants[kind]])assert.equal(alias.get(fixture[0].full_name+suffix),'/'+kind+'/seoul/gangnam-gu/yeoksam-dong/',suffix);
+assert.equal(alias.has('역삼동대리운전'),false);
+assert.equal(alias.has('신당동법인카드대리운전'),false);
+assert.equal(alias.has('대구광역시 달서구 신당동법인카드대리운전'),false);
+assert.equal(alias.get('세종특별자치시 직할대리비조회'),'/daeri/sejong/');
+const aliasKeys=[...alias.keys()].filter(q=>!allRegional.has(q)&&!inv.curated.includes(q));
+const expanded=plan(inv,new Date(0),owned,aliasKeys);
+assert.equal(expanded.queries.length,92);
+assert.equal(new Set(expanded.queries).size,92);
+assert.equal(expanded.coverage.regionalAliasPerRun,24);
+assert.equal(expanded.coverage.regionalOtherPerRun,24);
+assert.equal(expanded.coverage.regionalOwnedPerRun,12);
+assert.equal(expanded.queries.filter(q=>aliasKeys.includes(q)).length,24);
+assert.ok([...alias.values()].every(p=>Object.hasOwn(ownerFixture,p)));

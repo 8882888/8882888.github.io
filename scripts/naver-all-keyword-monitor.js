@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {inspect, QUERIES, FOCUS_150, COMPARISONS, TARGET_LANDINGS} = require('./naver-web-monitor');
 const ROOT = path.resolve(__dirname, '..');
+const {variants,supplementalVariants}=require('../lib/keyword-canonical-bridge');
 const SUFFIXES = ['대리운전','탁송','자동차탁송','24시대리운전','24시탁송','카드대리운전','화물차탁송'];
 const PRIORITY = ['강원랜드대리운전','전국대리운전','전국자동차탁송','전국화물차탁송','카드대리운전','24시대리운전','자동차탁송 비용 조회','화물차탁송비용'];
 const EXTRA = ['법인카드대리운전','법인대리운전','야간대리운전','새벽대리운전','장거리대리운전','대리운전요금','대리비조회','차량 탁송 비용 조회','자동차탁송비용','장거리탁송','화물차탁송요금','화물차대리운전','장거리화물차탁송','법인화물차탁송','화물차탁송 세금계산서','특수차탁송','대형차탁송','탱크로리탁송','암롯탁송','25톤암롤탁송','25톤카고탁송','25톤탱크로리탁송','5톤탁송','5톤무진동탁송','무진동화물차탁송','군포복합물류센터탁송','군포복합물류센터 5톤탁송','캠핑카탁송','트레일러탁송','자동차검사대행','구조변경검사대행','강원랜드새벽대리운전','정선카지노대리운전','사북대리운전','고한대리운전','하이원대리운전','설악산탁송','지리산탁송','덕유산탁송','낙동강자전거길종주','섬진강자전거길종주','섬진강자전거길 완벽정리','국토종주자전거길 완벽정리','동해안자전거길종주탁송완벽정리','인천공항탁송','수출차량탁송','경매장탁송','폐차장탁송','서비스센터탁송','골프장대리운전','일일기사','프리미엄대리운전','렌터카탁송','사고대차탁송'];
@@ -49,6 +50,27 @@ function regionalTargetMap(records, curatedRecords=[]){
     if(exactGenerated.has(row.keyword))continue;
     const r=byFull.get(row.region);
     if(r&&typeof row.keyword==='string'&&['daeri','taksong'].includes(row.kind))add(row.keyword,route(r,row.kind));
+  }
+  return targets;
+}
+// All recognized service variants for existing sitemap-owned pages. Do not
+// create pages or index requests for aliases; ambiguous names remain excluded.
+function regionalAliasTargets(records,owners,excluded=new Set()){
+  const names=new Map(),targets=new Map(),ambiguous=new Set();
+  for(const r of records)names.set(r.name,(names.get(r.name)||0)+1);
+  for(const r of records){
+    for(const kind of ['daeri','taksong']){
+      const target=('/'+kind+'/'+r.path+'/').replace(/^\/(daeri|taksong)\/sejong\/jikhal\/$/,'/$1/sejong/');
+      if(!Object.hasOwn(owners,target))continue;
+      for(const name of new Set(names.get(r.name)===1?[r.full_name,r.name]:[r.full_name])){
+        for(const suffix of [...variants[kind],...supplementalVariants[kind]]){
+          const query=name+suffix;
+          if(excluded.has(query)||ambiguous.has(query))continue;
+          if(targets.has(query)&&targets.get(query)!==target){targets.delete(query);ambiguous.add(query);}
+          else targets.set(query,target);
+        }
+      }
+    }
   }
   return targets;
 }
@@ -105,18 +127,20 @@ function rotation(items, slot, count) {
 }
 // The last full run selected 60 off-sitemap queries and no sitemap-owned
 // regional entries. Keep the 92-query budget and separate the two rotations.
-function plan(inv, now=new Date(), ownedRegional=null) {
+function plan(inv, now=new Date(), ownedRegional=null, aliasQueries=[]) {
   const slot=Math.floor(now.getTime()/3600000);
   const curated=inv.curated.filter(q=>!PRIORITY.includes(q));
   const owned=ownedRegional===null?[]:inv.regional.filter(q=>ownedRegional.has(q));
   const other=ownedRegional===null?inv.regional:inv.regional.filter(q=>!ownedRegional.has(q));
-  const ownedBudget=Math.min(12,owned.length),otherBudget=Math.min(60-ownedBudget,other.length);
-  const additionalOwned=Math.min(60-ownedBudget-otherBudget,owned.length-ownedBudget);
+  const aliasBudget=Math.min(24,aliasQueries.length), regionalBudget=60-aliasBudget;
+  const ownedBudget=Math.min(12,owned.length),otherBudget=Math.min(regionalBudget-ownedBudget,other.length);
+  const additionalOwned=Math.min(regionalBudget-ownedBudget-otherBudget,owned.length-ownedBudget);
   const ownedCount=ownedBudget+additionalOwned;
   const ownedCycleHours=ownedCount?Math.ceil(owned.length/ownedCount):0,otherCycleHours=otherBudget?Math.ceil(other.length/otherBudget):0;
-  return {slot,queries:unique([...PRIORITY,...rotation(curated,slot,24),...rotation(owned,slot,ownedCount),...rotation(other,slot,otherBudget)]),
+  return {slot,queries:unique([...PRIORITY,...rotation(curated,slot,24),...rotation(aliasQueries,slot,aliasBudget),...rotation(owned,slot,ownedCount),...rotation(other,slot,otherBudget)]),
     coverage:{regions:inv.regions.length,curated:inv.curated.length,regional:inv.regional.length,truckTypes:inv.types.length,truckTonnages:inv.tons.length,truckCostQueries:inv.truckCostQueries.length,
       curatedCycleHours:Math.ceil(curated.length/24),regionalCycleHours:Math.max(ownedCycleHours,otherCycleHours),
+      regionalAliasQueries:aliasQueries.length,regionalAliasPerRun:aliasBudget,regionalAliasCycleHours:aliasBudget?Math.ceil(aliasQueries.length/aliasBudget):0,
       regionalOwnedPerRun:ownedCount,regionalOtherPerRun:otherBudget,regionalOwnedCycleHours:ownedCycleHours,regionalOtherCycleHours:otherCycleHours}};
 }
 async function main(){
@@ -127,7 +151,9 @@ async function main(){
   const mapCoverage=inv.regional.filter(q=>regionalTargets.has(q)).length;
   if(records.length!==inv.regions.length||mapCoverage!==inv.regional.length)throw Error('Regional query target census mismatch: '+mapCoverage+'/'+inv.regional.length);
   const ownedRegional=new Set(inv.regional.filter(q=>Object.hasOwn(owners,regionalTargets.get(q))));
-  const selected=plan(inv,new Date(),ownedRegional);
+  const aliasTargets=regionalAliasTargets(records,owners,new Set([...inv.curated,...inv.regional,...Object.keys(SPECIAL_TARGETS),...Object.keys(TARGET_LANDINGS)]));
+  for(const [query,target] of aliasTargets)regionalTargets.set(query,target);
+  const selected=plan(inv,new Date(),ownedRegional,[...aliasTargets.keys()]);
   selected.coverage.regionalTargetMapped=mapCoverage;
   selected.coverage.regionalTargetSitemapOwned=ownedRegional.size;
   const report={...selected,checkedAt:new Date().toISOString(),source:'Naver web-document API top 100, not integrated search or URL indexing',results:[]};
@@ -167,4 +193,4 @@ async function main(){
   if(failures||report.unattempted)throw Error('Partial search monitoring; inspect artifact');
 }
 if(require.main===module)main().catch(e=>{console.error(e.message);process.exitCode=1;});
-module.exports={inventory,plan,rotation,PRIORITY,SUFFIXES,diagnose,SPECIAL_TARGETS,targetFor,truckTargetQueries,regionalTargetMap};
+module.exports={inventory,plan,rotation,PRIORITY,SUFFIXES,diagnose,SPECIAL_TARGETS,targetFor,truckTargetQueries,regionalTargetMap,regionalAliasTargets};
