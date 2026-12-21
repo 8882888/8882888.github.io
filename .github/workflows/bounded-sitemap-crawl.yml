@@ -20,7 +20,7 @@ jobs:
         shell: bash
         run: |
           python3 - <<'PY'
-          import urllib.request, urllib.parse, xml.etree.ElementTree as ET, json, time, datetime
+          import urllib.request, urllib.parse, xml.etree.ElementTree as ET, json, time, datetime, hashlib, re
           from html.parser import HTMLParser
           base='https://jeongukdaeri.kr'
           def get(url):
@@ -30,11 +30,19 @@ jobs:
                   return r.status,r.geturl(),dict(r.headers),r.read(4000000)
           class Meta(HTMLParser):
               def __init__(self):
-                  super().__init__(); self.canonical=[]; self.robots=[]
+                  super().__init__(); self.canonical=[]; self.robots=[]; self.links=set(); self.main=False; self.parts=[]; self.skip=0
               def handle_starttag(self,tag,attrs):
                   a=dict(attrs)
+                  if tag=='main': self.main=True
+                  if tag in ('script','style'): self.skip+=1
+                  if tag=='a' and a.get('href'): self.links.add(a['href'])
                   if tag=='link' and 'canonical' in a.get('rel','').lower().split(): self.canonical.append(a.get('href',''))
                   if tag=='meta' and a.get('name','').lower() in ('robots','yeti'): self.robots.append(a.get('content',''))
+              def handle_endtag(self,tag):
+                  if tag=='main': self.main=False
+                  if tag in ('script','style'): self.skip=max(0,self.skip-1)
+              def handle_data(self,data):
+                  if self.main and not self.skip: self.parts.append(data)
           _,_,_,robots=get(base+'/robots.txt')
           feeds=[x.split(':',1)[1].strip() for x in robots.decode().splitlines() if x.lower().startswith('sitemap:')]
           seen=set(); urls=set()
@@ -62,13 +70,22 @@ jobs:
                   if final!=url: row['issues'].append('redirect')
                   h={k.lower():v for k,v in headers.items()}
                   p=Meta(); p.feed(body.decode('utf-8','replace'))
+                  main=' '.join(' '.join(p.parts).split())
+                  row['mainChars']=len(main)
+                  row['mainHash']=hashlib.sha256(main.encode()).hexdigest() if main else None
+                  row['internalLinks']=len({urllib.parse.urljoin(url,x) for x in p.links if urllib.parse.urlsplit(urllib.parse.urljoin(url,x)).netloc=='jeongukdaeri.kr'})
+                  if not main: row['issues'].append('empty-main-text')
                   if p.canonical!=[url]: row['issues'].append('canonical-mismatch')
                   if 'noindex' in (' '.join(p.robots)+' '+h.get('x-robots-tag','')).lower(): row['issues'].append('noindex')
                   if 'text/html' not in h.get('content-type',''): row['issues'].append('non-html')
               except Exception as e: row['issues'].append(str(e))
               row['ms']=round((time.monotonic()-start)*1000); rows.append(row)
               time.sleep(0.5)
-          report={'time':datetime.datetime.now(datetime.timezone.utc).isoformat(),'inventory':len(urls),'feeds':len(seen),'slot':slot,'slots':slots,'checked':len(rows),'failed':sum(bool(r['issues']) for r in rows),'officialNaverIndex':'NOT_INSPECTED','rows':rows}
+          groups={}
+          for row in rows:
+              if row.get('mainHash'): groups.setdefault(row['mainHash'],[]).append(row['url'])
+          duplicates=[v for v in groups.values() if len(v)>1]
+          report={'exactDuplicateMainGroups':duplicates,'time':datetime.datetime.now(datetime.timezone.utc).isoformat(),'inventory':len(urls),'feeds':len(seen),'slot':slot,'slots':slots,'checked':len(rows),'failed':sum(bool(r['issues']) for r in rows),'officialNaverIndex':'NOT_INSPECTED','rows':rows}
           with open('crawl-audit.json','w') as f: json.dump(report,f,ensure_ascii=False,indent=2)
           print(json.dumps({k:v for k,v in report.items() if k!='rows'},ensure_ascii=False))
           for r in rows:
