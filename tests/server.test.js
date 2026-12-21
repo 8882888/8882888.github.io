@@ -1776,13 +1776,14 @@ async function get(p){return fetch('http://127.0.0.1:'+port+p)}
   const gwangjuBlog=originalBlogPosts.find(p=>p.id==='224415779391');
   assert.ok(gwangjuBlog,'user-reported Gyeonggi Gwangju post is in archived source data');
   assert.ok(editorialHtml.includes(gwangjuBlog.url),'call-producing Gyeonggi Gwangju post keeps exact original link');
-  assert.ok(editorialHtml.includes(gwangjuBlog.title),'call-producing post keeps exact published title');
+  assert.ok(editorialHtml.includes(gwangjuBlog.title.replace(/\s+1877-3015$/,'')),'call-producing post retains source title except obsolete contact');
   assert.ok(editorialHtml.includes('경기도 광주시·오포 지역 차량탁송'),'Gyeonggi Gwangju is not confused with Gwangju metropolitan city');
   assert.ok(editorialHtml.includes('출고 가능 시간'),'Gyeonggi Gwangju card gives customer booking information');
   const gangwonInquiries=originalBlogPosts.find(p=>p.id==='224378263508');
   assert.ok(gangwonInquiries,'user-confirmed August Gangwon call source must be in saved blog index');
   assert.ok(editorialHtml.includes(gangwonInquiries.url),'homepage preserves source of real Gangwon phone inquiry');
-  assert.ok(editorialHtml.includes(gangwonInquiries.title),'homepage preserves exact source title');
+  assert.ok(editorialHtml.includes(gangwonInquiries.title.replace(/\s+1877-3015$/,'')),'homepage preserves source title except obsolete contact');
+  assert.ok(!editorialHtml.includes('1877-3015'),'editorial cards must not advertise obsolete contact');
   assert.ok(editorialHtml.includes('평창군 봉평면'),'blog card correctly identifies Bongpyeong-myeon in Pyeongchang');
   assert.ok(editorialHtml.includes('평창군 봉평면 → 경상북도 청송'),'dispatch origin and destination preserved');
   assert.ok(editorialHtml.includes('15만원에 배차했고'),'user-reported dispatch fare preserved');
