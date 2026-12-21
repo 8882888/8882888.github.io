@@ -281,6 +281,7 @@ async function main(){
     discovered.set(entry.host,current);
   }
   report.discoveredSearchHosts=[...discovered.values()].sort((a,b)=>b.queryCount-a.queryCount||a.bestPosition-b.bestPosition);
+  console.log(JSON.stringify({discoveredSearchHosts:report.discoveredSearchHosts.slice(0,15),representativeUrlMismatches:report.results.filter(r=>r.visibility==='other-site-page-only'&&r.targetSitemapOwner).slice(0,20).map(r=>({query:r.query,targetPath:r.targetPath,observedPaths:(r.matches||[]).slice(0,3).map(m=>pathOf(m.url))}))}));
   save();
   console.log(JSON.stringify({checked:report.checked,siteObserved:report.siteObserved,failed:report.failed,targetFound:report.targetFound,otherPageOnly:report.otherPageOnly,targetUnknown:report.targetUnknown,targetOutsideSitemap:report.targetOutsideSitemap,coverage:report.coverage}));
   if(process.env.GITHUB_STEP_SUMMARY)fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'# 전국 전체 키워드 순환 검색 점검\n\n'+Object.entries(report.coverage).map(([k,v])=>'- '+k+': '+(typeof v==='object'?JSON.stringify(v):v)).join('\n')+'\n\n- 정상 조회: '+report.checked+'\n- 사이트 발견: '+report.siteObserved+'\n- 실패: '+failures+'\n- 미시도: '+report.unattempted+'\n\n웹문서 API 결과이며 통합검색 순위나 색인 확정이 아닙니다. 순환 기간은 모든 예약 실행이 정상 수행될 때의 이론값입니다.\n');
