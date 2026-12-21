@@ -9,8 +9,17 @@ const traffic=read('assets/traffic-analytics.js'),quote=read('assets/quote-outco
 assert.doesNotThrow(()=>new Function(server),'Server syntax must stay valid');
 assert.doesNotThrow(()=>new Function(traffic),'All-page phone statistics syntax must stay valid');
 assert.doesNotThrow(()=>new Function(quote),'Anonymous quote outcome script syntax must stay valid');
-const fareScripts=[...fare.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)]
- .map(match=>match[1]).filter(Boolean);
+const fareScripts=[];
+for(const match of fare.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)){
+ const type=(match[1].match(/\btype\s*=\s*["']([^"']+)["']/i)||[])[1];
+ if(type==='application/ld+json'){
+  const data=JSON.parse(match[2]);
+  assert.equal(data['@context'],'https://schema.org','Fare structured data context');
+  assert(Array.isArray(data['@graph']),'Fare structured data graph');
+  continue;
+ }
+ if(match[2].trim())fareScripts.push(match[2]);
+}
 assert(fareScripts.length>=1,'Fare calculator must include inline logic');
 for(const script of fareScripts)assert.doesNotThrow(()=>new Function(script),'Fare calculator inline syntax invalid');
 // 1: Source-empty villages should not repeat long promotional keyword templates
