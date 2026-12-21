@@ -204,7 +204,7 @@ function curatedSelection(curated,slot){
   for(const [name,list] of Object.entries(FOCUS_GROUPS)){
     const eligible=list.filter(q=>remaining.has(q));
     for(const q of eligible)remaining.delete(q);
-    const count=Math.min(2,eligible.length);
+    const count=Math.min(name==='cycling'?4:name==='mountain'||name==='price'?3:2,eligible.length);
     queries.push(...rotation(eligible,slot,count));
     groups[name]={keywords:eligible.length,perRun:count,cycleHours:count?Math.ceil(eligible.length/count):0};
   }
