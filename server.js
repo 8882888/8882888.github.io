@@ -4281,7 +4281,1117 @@ if(searchIntent){
  const inspectionQuery=explicitKeyword&&u.searchParams.get('service')!=='daeri'?compact(explicitKeyword).normalize('NFKC').replace(/[·ㆍ]/g,''):'';
  const inspectionIntent='(?:자동차검사대행|정기검사대행|종합검사대행|구조변경검사대행|튜닝검사대행|자동차튜닝검사대행|구조변경탁송|검사소탁송|검사대행탁송|튜닝검사탁송|구조변경검사탁송|검사소입고탁송|검사소출고탁송)';
  const generalInspection=new RegExp('^(?:전국)?(?:승용차|승합차|SUV|수입차|국산차|전기차|하이브리드|캠핑카|모터홈)?'+inspectionIntent+'$','i');
- const heavyInspection=new RegExp('^(?:전국)?(?:[0-9]{1,2}(?:\\.[0-9])?톤(?:화물차|카고|윙바디|탑차|냉동탑차|특장차|덤프트럭|암롤|고소차|탱크로리)?|화물차|특장차|특수차|카고|윙바디|탑차|냉동탑차|냉장탑차|덤프트럭|암롤|고소차|사다리차|집게차|크레인|탱크로리|물차|살수차|추레라|렉카|버스)'+inspectionIntent+'$');
+ const heavyInspection=new RegExp('^(?:전국)?(?:[0-9]{1,2}(?:\\.[0-9])?톤(?:화물차|카고|윙바디|탑차|냉동탑차|냉장탑차|무진동화물차|무진동차량|무진동윙바디|무진동|특장차|덤프트럭|암롤|고소차|탱크로리)?|화물차|특장차|특수차|카고|윙바디|탑차|냉동탑차|냉장탑차|무진동화물차|무진동차량|무진동윙바디|무진동|덤프트럭|암롤|고소차|사다리차|집게차|크레인|탱크로리|물차|살수차|추레라|렉카|버스)'+inspectionIntent+'
+ const inspectionTarget=heavyInspection.test(inspectionQuery)?'/service/heavy-truck-taksong/#heavy-truck-inspection-tuning-20261215':generalInspection.test(inspectionQuery)?'/service/taksong-purpose/#vehicle-inspection-tuning-20261215':null;
+ if(inspectionTarget){res.writeHead(302,{location:inspectionTarget,'cache-control':'no-store'});return res.end();}
+ const recruitTarget=recruitmentIntent(searchIntent);
+ if(recruitTarget){res.writeHead(302,{location:recruitTarget,'cache-control':'no-store'});return res.end();}
+
+ const place=normalized.match(/^(?:전국)?(.+?)(?:대리운전|대리)$/);
+ const placeTarget=place&&placeSearchTargets.get(place[1]);
+ const truck=normalized.match(/^(?:전국)?(?:화물차)?([0-9]+(?:\.[0-9]+)?톤)(?:화물차)?(윙바디)?(?:차량|자동차)?탁송$/);
+ const truckTopic=truck&&truck[1]+(truck[2]||'')+'탁송';
+ const truckTarget=truckTopic&&(vehicleTopicMap.has(truckTopic)?vehicleTopicPath(truckTopic):'/service/heavy-truck-taksong/');
+ const workVehicleTarget=specialVehicleKeywords.resolve(searchIntent);
+ const truckLocalityTarget=nationwideTruckTaksong.resolve(searchIntent);
+ const truckOtherTarget=nationwideTruckTaksong.resolveGeneral(searchIntent);
+ const busVehicleTarget=regionalCommercialVehicles.resolve(searchIntent);
+ const mountain=mountainTarget(searchIntent);
+  const touristPlaceTarget=ganghwaLocalIntent.resolve(searchIntent)||chungnamPortGuides.resolve(searchIntent)||chungcheongGuides.resolve(searchIntent)||iksanBusongSeo.resolve(searchIntent)||gangnamYulhyeonSeo.resolve(searchIntent)||gangnamPremiumIntercity.resolveRouteIntent(searchIntent)||gangnamCEO.resolve(searchIntent)||exporterB2BSales.resolve(searchIntent)||sokchoRoutes.resolve(searchIntent)||touristDaeri.resolve(searchIntent);
+  // Exact used-car taksong buyer-intent phrases share an established canonical, not a pretend on-site office.
+  // No redirects for bare M Park/used-car shopping terms or for unrelated regions and services.
+  const usedCarBuyerTarget=({
+   '중고차매매단지탁송':'/business/used-car/',
+   '가좌엠파크탁송':'/business/used-car/',
+   '인천가좌엠파크탁송':'/business/used-car/',
+   '가좌동엠파크탁송':'/business/used-car/',
+   '인천엠파크탁송':'/business/used-car/',
+   '엠파크탁송':'/business/used-car/',
+   '엠파크차량탁송':'/business/used-car/',
+   '엠파크허브탁송':'/business/used-car/',
+   '엠파크타워탁송':'/business/used-car/',
+   '엠파크랜드탁송':'/business/used-car/',
+   '인천중고차매매단지탁송':'/business/used-car/',
+   '전국중고차매매단지탁송':'/business/used-car/',
+   '전국매매단지탁송':'/business/used-car/',
+   '서울장안평중고차시장탁송':'/business/used-car/',
+   '장안평중고차시장탁송':'/business/used-car/',
+   '수원도이치오토월드탁송':'/business/used-car/',
+   '도이치오토월드탁송':'/business/used-car/',
+   '대구엠월드탁송':'/business/used-car/',
+   '엠월드탁송':'/business/used-car/',
+   '부산kc오토월드탁송':'/business/used-car/',
+   'kc오토월드탁송':'/business/used-car/',
+   '부산경동오토필드탁송':'/business/used-car/',
+   '경동오토필드탁송':'/business/used-car/',
+   '창원kc월드카프라자탁송':'/business/used-car/',
+   '사천경남매매단지탁송':'/business/used-car/',
+   '구미금오자동차매매단지탁송':'/business/used-car/',
+   '안동중고자동차유통단지탁송':'/business/used-car/',
+   '포항대잠중고매매단지탁송':'/business/used-car/',
+   '순천ic매매단지탁송':'/business/used-car/',
+   '순천강변매매단지탁송':'/business/used-car/'
+  }[normalized])||null;
+ // Bidirectional course search resolves only exact, human-reviewed rider intent to existing canonical guides.
+ const cyclingBidirectionalTarget=({
+  '낙동강자전거길부분종주':'/route-taksong/courses/nakdonggang/',
+  '낙동강자전거길부분종주탁송':'/route-taksong/courses/nakdonggang/',
+  '낙동강자전거길분할종주탁송':'/route-taksong/courses/nakdonggang/',
+  '낙동강길자전거종주':'/route-taksong/courses/nakdonggang/',
+  '낙동강길자전거종주탁송':'/route-taksong/courses/nakdonggang/',
+  '백두대간자전거길':'/special/cycling-trail-transport/#baekdu-cycling-priority-20261128',
+  '백두대간자전거길종주':'/special/cycling-trail-transport/#baekdu-cycling-priority-20261128',
+  '백두대간자전거종주':'/special/cycling-trail-transport/#baekdu-cycling-priority-20261128',
+  '백두대간자전거길탁송':'/special/cycling-trail-transport/#baekdu-cycling-priority-20261128',
+  '백두대간자전거종주탁송':'/special/cycling-trail-transport/#baekdu-cycling-priority-20261128',
+  '백두대간자전거길종주탁송':'/special/cycling-trail-transport/#baekdu-cycling-priority-20261128',
+  '백두대간자전거길역코스':'/special/cycling-trail-transport/#baekdu-cycling-priority-20261128',
+  '백두대간자전거길차량회수':'/special/cycling-trail-transport/#baekdu-cycling-priority-20261128',
+  '백두대간자전거길종주탁송요금':'/special/cycling-trail-transport/#baekdu-cycling-priority-20261128',
+  '상주화북추풍령탁송':'/special/cycling-trail-transport/#baekdu-cycling-priority-20261128',
+  '추풍령상주화북탁송':'/special/cycling-trail-transport/#baekdu-cycling-priority-20261128',
+  '상주화북면추풍령면탁송':'/special/cycling-trail-transport/#baekdu-cycling-priority-20261128',
+  '추풍령면상주화북면탁송':'/special/cycling-trail-transport/#baekdu-cycling-priority-20261128',
+  '국토종주':'/special/national-cycling-tour/',
+  '국토종주탁송':'/special/national-cycling-tour/',
+  '국토종주자전거길':'/special/national-cycling-tour/',
+  '국토종주자전거길종주탁송':'/special/national-cycling-tour/',
+  '국토종주차량회수':'/special/national-cycling-tour/',
+  '국토종주자전거길차량회수':'/special/national-cycling-tour/',
+  '국토종주부분종주탁송':'/special/national-cycling-tour/',
+  '국토종주분할종주탁송':'/special/national-cycling-tour/',
+  '국토종주역코스탁송':'/special/national-cycling-tour/',
+  '인천부산국토종주탁송':'/special/national-cycling-tour/',
+  '부산인천국토종주탁송':'/special/national-cycling-tour/',
+  '섬진강자전거길':'/route-taksong/courses/seomjin/',
+  '섬진강자전거길종주':'/route-taksong/courses/seomjin/',
+  '섬진강자전거길탁송':'/route-taksong/courses/seomjin/',
+  '섬진강자전거길종주탁송':'/route-taksong/courses/seomjin/',
+  '섬진강자전거길종주탁송요금':'/route-taksong/courses/seomjin/',
+  '섬진강자전거길코스':'/route-taksong/courses/seomjin/',
+  '섬진강자전거길차량회수':'/route-taksong/courses/seomjin/',
+  '영산강자전거길':'/route-taksong/courses/yeongsan/',
+  '영산강자전거길종주':'/route-taksong/courses/yeongsan/',
+  '영산강자전거길탁송':'/route-taksong/courses/yeongsan/',
+  '영산강자전거길종주탁송':'/route-taksong/courses/yeongsan/',
+  '영산강자전거길종주탁송요금':'/route-taksong/courses/yeongsan/',
+  '영산강자전거길코스':'/route-taksong/courses/yeongsan/',
+  '영산강자전거길차량회수':'/route-taksong/courses/yeongsan/',
+  '동해안자전거길':'/route-taksong/courses/eastcoast/',
+  '동해안자전거길종주':'/route-taksong/courses/eastcoast/',
+  '동해안자전거길탁송':'/route-taksong/courses/eastcoast/',
+  '동해안자전거길종주탁송':'/route-taksong/courses/eastcoast/',
+  '동해안자전거길종주탁송요금':'/route-taksong/courses/eastcoast/',
+  '동해안자전거길코스':'/route-taksong/courses/eastcoast/',
+  '동해안자전거길차량회수':'/route-taksong/courses/eastcoast/',
+  '낙동강자전거길':'/route-taksong/courses/nakdonggang/',
+  '낙동강자전거길종주':'/route-taksong/courses/nakdonggang/',
+  '낙동강자전거길탁송':'/route-taksong/courses/nakdonggang/',
+  '낙동강자전거길종주탁송':'/route-taksong/courses/nakdonggang/',
+  '낙동강자전거길종주탁송요금':'/route-taksong/courses/nakdonggang/',
+  '낙동강자전거길코스':'/route-taksong/courses/nakdonggang/',
+  '낙동강자전거길차량회수':'/route-taksong/courses/nakdonggang/',
+  '금강자전거길':'/route-taksong/courses/geumgang/',
+  '금강자전거길종주':'/route-taksong/courses/geumgang/',
+  '금강자전거길탁송':'/route-taksong/courses/geumgang/',
+  '금강자전거길종주탁송':'/route-taksong/courses/geumgang/',
+  '금강자전거길종주탁송요금':'/route-taksong/courses/geumgang/',
+  '금강자전거길코스':'/route-taksong/courses/geumgang/',
+  '금강자전거길차량회수':'/route-taksong/courses/geumgang/',
+  '오천자전거길':'/route-taksong/courses/ocheon/',
+  '오천자전거길종주':'/route-taksong/courses/ocheon/',
+  '오천자전거길탁송':'/route-taksong/courses/ocheon/',
+  '오천자전거길종주탁송':'/route-taksong/courses/ocheon/',
+  '오천자전거길종주탁송요금':'/route-taksong/courses/ocheon/',
+  '오천자전거길코스':'/route-taksong/courses/ocheon/',
+  '오천자전거길차량회수':'/route-taksong/courses/ocheon/',
+  '전국자전거길종주탁송요금':'/route-taksong/',
+  '전국자전거길코스별탁송요금':'/route-taksong/',
+  '자전거길종주탁송요금':'/route-taksong/',
+  '국토종주자전거길탁송요금':'/special/national-cycling-tour/',
+  '동해안자전거길탁송요금':'/route-taksong/courses/eastcoast/',
+  '동해안자전거길풀코스탁송요금':'/route-taksong/courses/eastcoast/',
+  '경포대통일전망대탁송요금':'/route-taksong/courses/eastcoast/',
+  '통일전망대경포대탁송요금':'/route-taksong/courses/eastcoast/',
+  '낙동강자전거길탁송요금':'/route-taksong/courses/nakdonggang/',
+  '낙동강자전거길풀코스탁송요금':'/route-taksong/courses/nakdonggang/',
+  '영산강자전거길탁송요금':'/route-taksong/courses/yeongsan/',
+  '섬진강자전거길탁송요금':'/route-taksong/courses/seomjin/',
+  '백두대간자전거길탁송요금':'/special/cycling-trail-transport/',
+  '전국자전거길종주':'/route-taksong/',
+  '전국자전거길종주코스':'/route-taksong/',
+  '전국자전거길역코스':'/route-taksong/',
+  '전국자전거종주코스':'/route-taksong/',
+  '국토종주역코스':'/special/national-cycling-tour/',
+  '국토종주자전거길역코스':'/special/national-cycling-tour/',
+  '국토종주자전거길종주':'/special/national-cycling-tour/',
+  '국토종주자전거길탁송':'/special/national-cycling-tour/',
+  '인천부산국토종주':'/special/national-cycling-tour/',
+  '부산인천국토종주':'/special/national-cycling-tour/',
+  '아라서해갑문낙동강하굿둑탁송':'/special/national-cycling-tour/',
+  '낙동강하굿둑아라서해갑문탁송':'/special/national-cycling-tour/',
+  '전국자전거길종주탁송':'/special/cycling-trail-transport/',
+  '전국자전거길역코스탁송':'/special/cycling-trail-transport/',
+  '자전거종주차량회수':'/special/cycling-trail-transport/',
+  '자전거길역코스탁송':'/special/cycling-trail-transport/',
+  '동해안자전거길역코스':'/route-taksong/courses/eastcoast/',
+  '동해안자전거길역코스탁송':'/route-taksong/courses/eastcoast/',
+  '경포대통일전망대탁송':'/route-taksong/courses/eastcoast/',
+  '통일전망대경포대탁송':'/route-taksong/courses/eastcoast/',
+  '울진은어다리영덕해맞이공원탁송':'/route-taksong/courses/eastcoast/',
+  '영덕해맞이공원울진은어다리탁송':'/route-taksong/courses/eastcoast/',
+  '섬진강자전거길역코스':'/route-taksong/courses/seomjin/',
+  '섬진강자전거길역코스탁송':'/route-taksong/courses/seomjin/',
+  '섬진강생활체육공원배알도탁송':'/route-taksong/courses/seomjin/',
+  '배알도생활체육공원탁송':'/route-taksong/courses/seomjin/',
+  '영산강자전거길역코스':'/route-taksong/courses/yeongsan/',
+  '영산강자전거길역코스탁송':'/route-taksong/courses/yeongsan/',
+  '담양댐영산강하굿둑탁송':'/route-taksong/courses/yeongsan/',
+  '영산강하굿둑담양댐탁송':'/route-taksong/courses/yeongsan/',
+  '오천자전거길역코스':'/route-taksong/courses/ocheon/',
+  '오천자전거길역코스탁송':'/route-taksong/courses/ocheon/',
+  '행촌교차로합강공원탁송':'/route-taksong/courses/ocheon/',
+  '합강공원행촌교차로탁송':'/route-taksong/courses/ocheon/',
+  '금강자전거길역코스':'/route-taksong/courses/geumgang/',
+  '금강자전거길역코스탁송':'/route-taksong/courses/geumgang/',
+  '대청댐금강하굿둑탁송':'/route-taksong/courses/geumgang/',
+  '금강하굿둑대청댐탁송':'/route-taksong/courses/geumgang/',
+  '낙동강자전거길역코스':'/route-taksong/courses/nakdonggang/',
+  '낙동강자전거길역코스탁송':'/route-taksong/courses/nakdonggang/',
+  '상주상풍교낙동강하굿둑탁송':'/route-taksong/courses/nakdonggang/',
+  '낙동강하굿둑상주상풍교탁송':'/route-taksong/courses/nakdonggang/'
+ }[normalized])||null;
+ const exactCycle=[
+  [/^영산강(?:길)?자전거(?:길)?종주(?:탁송)?(?:요금표|요금|비용|예약)?$/,'/route-taksong/courses/yeongsan/'],
+  [/^금강(?:길)?자전거(?:길)?종주(?:탁송)?(?:요금표|요금|비용|예약)?$/,'/route-taksong/courses/geumgang/'],
+  [/^섬진강(?:길)?자전거(?:길)?종주(?:탁송)?(?:요금표|요금|비용|예약)?$/,'/route-taksong/courses/seomjin/'],
+  [/^낙동강(?:길)?자전거(?:길)?종주?(?:탁송)?$/,'/route-taksong/courses/nakdonggang/'],
+  [/^백두대간자전거(?:길)?종주(?:탁송)?$/,'/special/cycling-trail-transport/#baekdudaegan-cycling'],
+  [/^국토종주자전거길종주(?:탁송)?$/,'/special/cycling-trail-transport/#national-cycle-tour']
+ ].find(([pattern])=>pattern.test(normalized))?.[1];
+
+ const cycle=/((?:자전거|자전)길|자전거종주|국토종주|동해안|섬진강|영산강|낙동강|금강|오천).*(?:종주|탁송|완벽정리|코스|인증센터)|(?:전국)?자전길탁송/.test(normalized);
+ const named=keywordExpansion.resolve(searchIntent);
+ const specificCycle=named&&['eastcoast','yeongsan','seomjin','geumgang','ocheon','nakdong','cycling','cycling-route','baekdudaegan-cycling'].includes(named.slug);
+ // Distinct trekking routes always win over a generic locality match.
+ const daytimeExactTarget=({"출퇴근대리운전":"/service/daily-driver/","전국출퇴근대리운전":"/service/daily-driver/","출근대리운전":"/service/daily-driver/","전국출근대리운전":"/service/daily-driver/","퇴근대리운전":"/service/daily-driver/","전국퇴근대리운전":"/service/daily-driver/","출퇴근대리":"/service/daily-driver/","전국출퇴근대리":"/service/daily-driver/","출근대리":"/service/daily-driver/","전국출근대리":"/service/daily-driver/","퇴근대리":"/service/daily-driver/","전국퇴근대리":"/service/daily-driver/","정기출퇴근대리운전":"/service/daily-driver/","전국정기출퇴근대리운전":"/service/daily-driver/","낮대리운전":"/service/daily-driver/","전국낮대리운전":"/service/daily-driver/","낮대리":"/service/daily-driver/","전국낮대리":"/service/daily-driver/","주간대리운전":"/service/daily-driver/","전국주간대리운전":"/service/daily-driver/","주간대리":"/service/daily-driver/","전국주간대리":"/service/daily-driver/","낮시간대리운전":"/service/daily-driver/","전국낮시간대리운전":"/service/daily-driver/","오전대리운전":"/service/daily-driver/","전국오전대리운전":"/service/daily-driver/","오후대리운전":"/service/daily-driver/","전국오후대리운전":"/service/daily-driver/","평일낮대리운전":"/service/daily-driver/","전국평일낮대리운전":"/service/daily-driver/","낮장거리대리운전":"/service/long-distance-daeri/","전국낮장거리대리운전":"/service/long-distance-daeri/","주간장거리대리운전":"/service/long-distance-daeri/","전국주간장거리대리운전":"/service/long-distance-daeri/","출퇴근일일기사":"/service/daily-driver/","전국출퇴근일일기사":"/service/daily-driver/"}[normalized])||null;
+ const overnightExactTarget=({"24시대리":"/daeri/","24시간대리":"/daeri/","24시긴대리":"/daeri/","24시긴대리운전":"/daeri/","24시대리운전":"/daeri/","24시간대리운전":"/daeri/","전국24시대리":"/daeri/","전국24시간대리운전":"/daeri/","새벽대리운전":"/daeri/","새벽대리":"/daeri/","심야대리운전":"/daeri/","야간대리운전":"/daeri/","24시탁송":"/special/24-hour-service/","24시간탁송":"/special/24-hour-service/","전국24시탁송":"/special/24-hour-service/","전국24시간탁송":"/special/24-hour-service/","새벽탁송":"/special/24-hour-service/","심야탁송":"/special/24-hour-service/","야간탁송":"/special/24-hour-service/","24시자동차탁송":"/special/24-hour-service/","24시간자동차탁송":"/special/24-hour-service/","새벽자동차탁송":"/special/24-hour-service/","새벽장거리대리운전":"/service/long-distance-daeri/","새벽장거리대리":"/service/long-distance-daeri/","전국새벽장거리대리운전":"/service/long-distance-daeri/","야간장거리대리운전":"/service/long-distance-daeri/","심야장거리대리운전":"/service/long-distance-daeri/","24시장거리대리운전":"/service/long-distance-daeri/","24시간장거리대리운전":"/service/long-distance-daeri/","장거리새벽대리운전":"/service/long-distance-daeri/"}[normalized])||null;
+ let target=cyclingBidirectionalTarget||require('./lib/outdoor-course-booking-20261216.cjs').resolve(searchIntent,u.searchParams.get('service'))||exactCycle||mountain||require('./lib/national-24h-booking-20261216.cjs').resolve(searchIntent,u.searchParams.get('service'))||gangwonPrioritySearch.resolve(searchIntent,regionByFullName,servicePath)?.url||gangwonPrioritySearch.paradise(searchIntent,regionByFullName,servicePath)?.url||(gangwonPrioritySearch.generic(searchIntent)?'/'+gangwonPrioritySearch.generic(searchIntent)+'/#paradise-transport-'+gangwonPrioritySearch.generic(searchIntent):null)||gangwonFoodPortDaeri.resolve(searchIntent)?.url||gangwonZoneSeo.resolve(searchIntent)?.url||touristPlaceTarget||usedCarBuyerTarget||serviceCenterTaksong.find(normalized)||coastalLocalityService(normalized,full=>regionByFullName.get(full),servicePath)||placeTarget||workVehicleTarget||truckTarget||truckLocalityTarget||truckOtherTarget||busVehicleTarget||(specificCycle?named.url:cycle?'/special/cycling-trail-transport/':null)||overnightExactTarget||daytimeExactTarget||
+  nationwideRegionTarget(searchIntent)||regionalServiceTarget(searchIntent)||resolveRegionalKeywordVariant(searchIntent,nationwideExplorer.resolve)||
+  ({
+   '대리운전':'/daeri/','전국대리운전':'/daeri/','전국대리':'/daeri/',
+   '탁송':'/taksong/','자동차탁송':'/taksong/','차량탁송':'/taksong/','전국탁송':'/taksong/','전국자동차탁송':'/taksong/',
+   '대리비':'/fare/?service=daeri','대리비견적':'/fare/?service=daeri',
+   '탁송비':'/fare/?service=taksong','탁송견적':'/fare/?service=taksong','탁송비견적':'/fare/?service=taksong',
+   '골프대리운전':'/service/golf/','골프장대리운전':'/service/golf/',
+   '카드대리운전':'/service/card-daeri/','신용카드대리운전':'/service/card-daeri/','체크카드대리운전':'/service/card-daeri/','법인대리운전':'/service/corporate/','법인카드대리운전':'/service/corporate/',
+   '대리운전예약':'/taksongdaeri/','단체대리운전':'/service/corporate/',
+   '장거리대리운전':'/service/long-distance-daeri/','전국장거리대리운전':'/service/long-distance-daeri/','시외대리운전':'/service/long-distance-daeri/','전국시외대리운전':'/service/long-distance-daeri/','장거리대리운전예약':'/service/long-distance-daeri/','장거리대리운전요금':'/service/long-distance-daeri/','심야장거리대리운전':'/service/long-distance-daeri/','지방장거리대리운전':'/service/long-distance-daeri/','장거리대리요금':'/service/long-distance-daeri/','장거리탁송':'/service/long-distance-taksong/',
+   '일일기사':'/service/daily-driver/'
+  }[normalized])||nationwideExplorer.resolveServiceBooking(searchIntent)||(named&&named.url);
+ // A specialized regional resolver may already select the same canonical page.
+ // Retain that page, but do not let it swallow an exact long-distance or
+ // regional booking/quote intent. Distinct mountain, facility, and corridor
+ // landing pages retain their established precedence.
+ const exactAdministrativeIntent=nationwideExplorer.resolve(searchIntent);
+ if(exactAdministrativeIntent&&!exactAdministrativeIntent.combinedBooking&&/^(?:장거리|시외|지역)/.test(exactAdministrativeIntent.term)&&target===exactAdministrativeIntent.canonical){
+  target=exactAdministrativeIntent.url;
+ }
+ if(target){res.writeHead(302,{location:target.startsWith('/fare/?')?target:encodeURI(target),'cache-control':'no-store','vary':'Referer'});return res.end();}
+}
+if(pathname==='/keyword-search/'||pathname==='/keyword-search'){
+ const target=keywordEngine.topicUrl(u.searchParams.get('category'));
+ if(target&&!u.searchParams.get('q')){res.writeHead(301,{location:target});return res.end()}
+ res.setHeader('X-Robots-Tag','noindex, follow');
+ return respond(res,200,keywordEngine.search(u.searchParams.get('q'),u.searchParams.get('page'),u.searchParams.get('category')));
+}
+const innovationSearchRoute=pathname==='/'||pathname==='/index.html'||pathname==='/region/';
+if(innovationSearchRoute&&/^(?:전북|충북)혁신도시(?:대리운전|탁송)$/.test(compact(u.searchParams.get('q')||''))){
+ res.writeHead(302,{location:'/region/innovation-cities/','cache-control':'no-store'});return res.end();
+}
+const innovationQuery=innovationSearchRoute?findInnovationFocus(u.searchParams.get('q')):null;
+const innovationKind=u.searchParams.get('service');
+if(innovationQuery&&(!innovationKind||innovationKind===innovationQuery.kind)){
+ res.writeHead(302,{location:servicePath(regionByFullName.get(innovationQuery.region),innovationQuery.kind),'cache-control':'no-store'});return res.end();
+}
+if((pathname==='/'||pathname==='/index.html')&&compactHomepageEnabled){const original=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');return respond(res,200,applySeo(require('./lib/homepage-v2.cjs').render({original,publishedCases:publishedCaseEntries,rideFareUrl,priorityLinks:homepageFocusTenLinks(),completedLeads:nationalRideReviewLead('daeri',{reverseQuote:true})+nationalRideReviewLead('taksong',{reverseQuote:true})}),'/'));}
+if(pathname==='/'||pathname==='/index.html'){const homepageStat=fs.statSync(path.join(ROOT,'index.html'));const signature=homepageStat.size+':'+homepageStat.mtimeMs;if(!cachedHomepageHtml||cachedHomepageSignature!==signature){cachedHomepageSignature=signature;const home=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');const ticker=publicRides.slice(-18).reverse().map(x=>'<a class="trip-flow-card" href="'+rideUrl(x)+'"><span>'+esc(x.date)+'</span><strong>'+esc(x.departure)+' → '+esc(x.destination)+'</strong><span>'+esc(x.fare||'요금 문의')+'</span></a>').join('');const homepage=home.replace('<!-- HOMEPAGE_VERIFIED_DAERI -->',nationalRideReviewLead('daeri')).replace('<!-- HOMEPAGE_VERIFIED_TAKSONG -->',nationalRideReviewLead('taksong')).replace(/href="#ride-history"/g,'href="/reviews/"').replace('<span class="trip-flow-card">확인된 운행 기록을 불러오는 중입니다.</span>',ticker||'<a class="trip-flow-card" href="/reviews/">완료 운행 후기 보기</a>');cachedHomepageHtml=applySeo(homepage.replace('<!-- DYNAMIC_REGION_LINKS -->','<section id="hiking-transport-quicklinks" aria-label="산행 종주 차량탁송 바로가기"><h2>설악산·지리산 종주 차량탁송</h2><p>설악산탁송은 오색·한계령·소공원·백담사 등 산행 출발지와 하산지 사이 차량 이동을 안내합니다. 일반 대리운전과 구분해 산행 코스, 차량 인수·인계, 주차장 위치 및 요금을 확인하세요.</p><p><a class="cta" href="/설악산탁송/">설악산탁송 코스·요금 자세히 보기</a> <a href="/지리산탁송/">지리산 종주탁송 안내</a></p></section>'+serviceTopicDiscoveryLinks()+nationwideLinks()+homepagePriorityLinks()+homepageReviewedRegionalGuides()+'<section><h2>전국 기사 모집</h2><p><a href="/recruit/taksong/">전국 탁송기사 모집</a> · <a href="/recruit/daeri/">전국 대리운전기사 모집</a></p></section><section><h2>장소·활동으로 찾기</h2><p><a href="/activities/">맛집·여행지·산행·자전거·행사 후 귀가와 차량 이동 안내</a> · <a href="/daeri/tourist-spots/">전국 유명 관광지·전통시장 대리운전·대리 검색</a></p></section>'),'/');}return respond(res,200,cachedHomepageHtml)}
+// Redirect regional search clicks to a single service-specific, image-first landing page.
+if(pathname==='/go/region-service/'||pathname==='/go/region-service'){
+ // Preserve an explicit user-entered search term when a shortcut uses ?q= rather than region/kind.
+ // The /region/ resolver handles ambiguity and service intent; never guess a same-name locality here.
+ if(u.searchParams.has('q')&&!u.searchParams.has('region')){
+  const q=String(u.searchParams.get('q')||'').trim().slice(0,120);
+  const dest='/region/'+(q?'?q='+encodeURIComponent(q):'');
+  res.writeHead(302,{location:dest,'cache-control':'no-store'});return res.end();
+ }
+ const region=String(u.searchParams.get('region')||'').trim(),parent=String(u.searchParams.get('parent')||'').trim();
+ const kind=u.searchParams.get('kind');
+ if(!['daeri','taksong'].includes(kind)){res.writeHead(302,{location:'/region/'});return res.end()}
+ const candidates=regions.filter(x=>x.name===region&&(!parent||x.parent_name===parent));
+ if(candidates.length!==1||!(candidates[0].services||[]).includes(kind)){res.writeHead(302,{location:'/region/'});return res.end()}
+ // Serve the validated image-first region landing rather than redirecting away
+ // from the regional card and service-specific customer journey.
+ // The landing page is intentionally noindex; the unique service URL remains
+ // the canonical, indexable destination linked from the landing.
+ res.setHeader('cache-control','no-store, max-age=0, must-revalidate');
+ res.setHeader('x-robots-tag','noindex, follow');
+ return respond(res,200,fs.readFileSync(path.join(ROOT,'go/region-service/index.html'),'utf8'));
+}
+const keywordMatch=pathname.match(/^\/keywords\/(taksong|daeri)\/?$/);if(keywordMatch){res.setHeader('X-Robots-Tag','noindex, follow');return respond(res,200,regionKeywordDirectory(keywordMatch[1],u.searchParams.get('page')))}
+if(pathname==='/route-search/'||pathname==='/route-search'){res.setHeader('X-Robots-Tag','noindex, follow');const from=String(u.searchParams.get('from')||''),to=String(u.searchParams.get('to')||''),kind=u.searchParams.get('service')==='daeri'?'daeri':'taksong';return respond(res,200,routeKeywordSearchPage(from,to,kind,u.searchParams.get('page')))}
+if(pathname==='/places/'||pathname==='/places')return respond(res,200,placeCategoryHub());
+const placeCategoryMatch=pathname.match(/^\/places\/([^/]+)\/?$/);
+if(placeCategoryMatch){const category=placeCategories.find(x=>x[0]===placeCategoryMatch[1]);return category?respond(res,200,placeCategoryPage(category)):respond(res,404,'장소 분류를 찾을 수 없습니다.')}
+const featuredRouteMatch=pathname.match(/^\/taksong\/route\/([a-z-]+)\/?$/);if(featuredRouteMatch){const route=featuredTaksongRoutes.find(x=>x.slug===featuredRouteMatch[1]);return route?respond(res,200,featuredTaksongRoutePage(route)):respond(res,404,'해당 구간을 찾을 수 없습니다.')}
+if(pathname==='/taksong'){res.writeHead(301,{location:'/taksong/'+u.search});return res.end()}
+if(pathname==='/coverage/')return respond(res,200,nationwideCoveragePage());
+if(pathname==='/taksong/')return respond(res,200,cachedNationalServiceHubHtml.get('taksong'));
+if(pathname==='/taksong/types/'||pathname==='/taksong/types')return respond(res,200,vehicleTopicsHub());
+const vehicleMatch=pathname.match(/^\/taksong\/type\/([a-f0-9]+)\/?$/);if(vehicleMatch){const topic=[...vehicleTopicMap.values()].find(x=>x.slug===vehicleMatch[1]);return topic?respond(res,200,vehicleTopicPage(topic)):respond(res,404,'차종별 탁송 정보를 찾을 수 없습니다.')}
+const daeriRouteMatch=pathname.match(/^\/daeri\/route\/([a-z-]+)\/?$/);if(daeriRouteMatch){const route=featuredDaeriRoutes.find(x=>x.slug===daeriRouteMatch[1]);return route?respond(res,200,featuredDaeriRoutePage(route)):respond(res,404,'해당 대리운전 구간을 찾을 수 없습니다.')}
+if(pathname==='/travel/food-map'){res.writeHead(301,{location:'/travel/food-map/'+u.search});return res.end()}
+if(pathname==='/travel/food-map/')return respond(res,200,foodTravelMap.page({layout,esc,host:process.env.PUBLIC_HOST||'jeongukdaeri.kr',regions,servicePath}));
+const foodDistrictMatch=pathname.match(/^\/daeri\/food-district\/(busan|daegu|ulsan|changwon|daejeon)\/$/);
+if(foodDistrictMatch){
+ const html=require('./lib/food-district-discovery').page(foodDistrictMatch[1],{layout,esc,host:process.env.PUBLIC_HOST||'jeongukdaeri.kr'});
+ return respond(res,html?200:404,html||'해당 지역 정보를 찾을 수 없습니다.');
+}
+
+if(pathname==='/daeri/gangnam-food-guide/'){
+ const host='https://'+(process.env.PUBLIC_HOST||'jeongukdaeri.kr');
+ const title='강남역·역삼·신사 음식점 안내와 대리운전 귀가 준비 | 스마트24';
+ const desc='강남역·역삼동·신사동의 공개 음식점 상호와 주요 메뉴, 차량 주차 위치·귀가 준비를 함께 안내합니다. 음식점과 제휴하거나 해당 식당에서 운행을 완료했다는 의미는 아닙니다.';
+ const places=[
+  {name:'양산도 역삼점',area:'역삼동 논현로85길',food:'장어덮밥·히츠마부시'},
+  {name:'을지다락 강남역',area:'강남대로96길',food:'오므라이스·파스타'},
+  {name:'꾸아 강남역CGV점',area:'강남대로102길',food:'쌀국수·베트남 음식'},
+  {name:'신사 모소리',area:'신사동 도산대로1길',food:'돼지고기 구이'},
+  {name:'순남시래기 역삼점',area:'테헤란로34길',food:'시래기국·한식'},
+  {name:'짬뽕지존 역삼점',area:'테헤란로10길',food:'짬뽕·중식'}
+ ];
+ const rows=places.map(p=>'<li><strong>'+esc(p.name)+'</strong> — '+esc(p.area)+' / '+esc(p.food)+'. 방문 전 영업·주차 정보는 지도에서 다시 확인하세요.</li>').join('');
+ const body='<article><h1>강남역·역삼동·신사동 음식점과 귀가 대리운전 안내</h1><p>음식점 위치와 음식 종류를 찾는 분을 위한 지역 정보입니다. 아래 상호는 공개된 매장 목록을 참고한 것이며 당사 제휴 매장, 추천 순위, 실제 출발 운행 후기 또는 주차 가능 보증이 아닙니다.</p><h2>강남역·역삼동·신사동 음식점과 대표 음식</h2><ul>'+rows+'</ul><p>상호·메뉴·영업 상태는 변동될 수 있습니다. 상호 검색 후 공식 매장 안내와 지도 서비스를 확인하세요.</p><h2>식사 후 대리운전 부를 때 확인할 사항</h2><ol><li>식당 이름 대신 실제 자동차가 있는 주차장 주소와 출구를 확인합니다.</li><li>강남역·역삼역·신사역 주변은 길 건너편이나 지하주차장 출차 동선이 다를 수 있어 구체적 만남 장소를 전달합니다.</li><li>목적지·출발 희망 시각·경유지·차종을 알려주고 요금과 배차 가능 여부를 상담합니다.</li><li>음주했다면 직접 운전하지 않고 대리운전이나 대중교통을 이용하세요.</li></ol><h2>음식점 상권별 지역 안내</h2><p><a href="/daeri/seoul/gangnam-gu/">강남구 대리운전</a> · <a href="/daeri/">전국 대리운전</a> · <a href="/travel/food-map/">전국 음식·관광지 안내</a> · <a href="/recruit/daeri/">대리운전기사 지원 안내</a></p><p><a href="tel:18114294">차량 위치 확인·대리운전 상담 1811-4294</a></p><p><small>공개 음식점 정보 확인 기준: 2026년 11월. 당사의 음식점 방문 경험이나 제휴·특정 식당 고객 운행 기록은 주장하지 않습니다.</small></p></article>';
+ return respond(res,200,layout(title,desc,body,host+'/daeri/gangnam-food-guide/'));
+}
+
+const driverTravelMatch=pathname.match(/^\/daeri\/travel\/([a-z-]+)\/?$/);
+if(driverTravelMatch){const canonical='/daeri/travel/'+driverTravelMatch[1]+'/';if(pathname!==canonical){res.writeHead(301,{location:canonical});return res.end()};const article=daeriTravelGuides.page(driverTravelMatch[1],{layout,esc,host:process.env.PUBLIC_HOST||'jeongukdaeri.kr'});return respond(res,article?200:404,article||'대리운전 지역 여행 안내를 찾을 수 없습니다.')}
+if(pathname==='/daeri/tourist-spots'){res.writeHead(301,{location:'/daeri/tourist-spots/'+u.search});return res.end()}
+if(pathname==='/daeri/tourist-spots/'){
+ const query=u.searchParams.get('q')||'';
+ if(query)res.setHeader('X-Robots-Tag','noindex,follow');
+ return respond(res,200,touristDaeri.page(query));
+}
+if(pathname==='/daeri'){res.writeHead(301,{location:'/daeri/'+u.search});return res.end()}
+if(pathname==='/daeri/')return respond(res,200,cachedNationalServiceHubHtml.get('daeri'));
+if(pathname==='/route-taksong/centers/'||pathname==='/route-taksong/centers')return respond(res,200,require('./lib/cycling-centers').page(u.searchParams,{layout,esc,host:process.env.PUBLIC_HOST||'jeongukdaeri.kr'}));
+// Lightweight nationwide locality autocomplete for the first mobile screen.
+// Exact legal names and links only; no user-level visit data or false dispatch claims.
+// Public exact-match lookup for the noindex regional handoff page.
+// /data/ is intentionally blocked; never expose the full regional source file.
+if(pathname==='/api/public-region-lookup'){
+ const name=(u.searchParams.get('region')||'').trim();
+ const parent=(u.searchParams.get('parent')||'').trim();
+ const kind=u.searchParams.get('kind');
+ res.setHeader('cache-control','no-store');
+ res.setHeader('x-robots-tag','noindex, nofollow');
+ if(!name||name.length>60||parent.length>60||!['daeri','taksong'].includes(kind))
+  return respond(res,400,JSON.stringify({matches:[]}), 'application/json; charset=utf-8');
+ try{
+  // Use the same 20,562 legal administrative localities as all active regional routes.
+  // The legacy data/regions.json is only a partial historical seed and returns false
+  // negatives for real cities on the public booking handoff.
+  const matches=regions.filter(x=>x.name===name&&(!parent||x.parent_name===parent)&&(x.services||[]).includes(kind))
+   .map(x=>({name:x.name,parent_name:x.parent_name,level:x.level,services:x.services}));
+  return respond(res,200,JSON.stringify({matches}), 'application/json; charset=utf-8');
+ }catch(_){return respond(res,503,JSON.stringify({matches:[]}), 'application/json; charset=utf-8')}
+}
+if(pathname==='/api/locality-suggest'){
+ const query=clean(u.searchParams.get('q')||'');
+ const requested=u.searchParams.get('service');
+ const exact=resolveRegionalCardKeyword(query);
+ const kind=exact?.kind||(requested==='daeri'?'daeri':'taksong');
+ const items=exact?[{
+  name:exact.region.name,full_name:exact.region.full_name,
+  service_url:servicePath(exact.region,kind),
+  quote_url:nationwideExplorer.estimateUrl(exact.region,kind)
+ }]:nationwideExplorer.suggestions(query,{kind,limit:8});
+ res.setHeader('cache-control','private, no-store, max-age=0');
+ res.setHeader('x-robots-tag','noindex, nofollow');
+ return respond(res,200,JSON.stringify({query,service:kind,items,notice:'실제 등록된 행정구역만 표시합니다. 지역 지점·즉시 배차나 요금 확정이 아닙니다.'}),'application/json; charset=utf-8');
+}
+if(pathname==='/api/region-card-preview'){
+ const query=clean(u.searchParams.get('q')||'');
+ let pairChoices=null;
+ const pairTarget=directionalServiceTarget(query,resolveDirectionalAliases,u.searchParams.get('service')==='daeri'?'daeri':'taksong',x=>pairChoices=x,nationwideExplorer.resolve);
+ if(pairTarget||pairChoices?.candidates.length){
+  const params=pairTarget?new URL(pairTarget,'https://jeongukdaeri.kr').searchParams:null;
+  const kind=params?.get('service')||pairChoices.kind,requested=u.searchParams.get('service');
+  const allowed=!requested||!['daeri','taksong'].includes(requested)||requested===kind;
+  const from=params?.get('from'),to=params?.get('to');
+  const a=from&&regionByFullName.get(from),b=to&&regionByFullName.get(to);
+  const image='/keyword-card/directional-route.svg?q='+encodeURIComponent(query);
+  const matched=allowed&&a&&b;
+  const candidates=allowed&&!matched?(pairChoices?.candidates||[]):[];
+  const cards=matched?[{kind,label:query,displayKeyword:query,regionName:from+' → '+to,from,to,image,previewImage:image,keywordImage:image,url:routeKeywordPages.path(a,b,kind),phone:PHONE,description:'출발지와 도착지가 확인된 구간 예약 안내입니다. 실제 완료 기록과 현재 견적은 구분합니다.'}]:[];
+  res.setHeader('cache-control','private, no-store, max-age=0');res.setHeader('x-robots-tag','noindex, nofollow');
+  return respond(res,200,JSON.stringify({status:matched?'matched':candidates.length?'ambiguous':'not_found',query,service:kind,region:matched?from+' → '+to:null,cards,candidates,source:'등록 행정구역의 출발·도착 구간 안내이며 실제 배차 확정은 아닙니다.'}),'application/json; charset=utf-8');
+ }
+
+ const paradiseKind=gangwonPrioritySearch.generic(query);
+ if(paradiseKind){
+  const requested=u.searchParams.get('service');
+  const candidates=(!requested||requested===paradiseKind)?gangwonPrioritySearch.sites.map(site=>{const r=regionByFullName.get(site[0]);return r?{name:site[1]+' · '+r.full_name,query:site[3][0]+(paradiseKind==='daeri'?'대리운전':'탁송'),slug:r.slug}:null;}).filter(Boolean):[];
+  res.setHeader('x-robots-tag','noindex, nofollow');
+  return respond(res,200,JSON.stringify({status:candidates.length?'ambiguous':'not_found',query,locality:query,service:paradiseKind,region:null,cards:[],candidates,source:'실제 차량이 있는 파라다이스 지역을 선택해 주세요.'}),'application/json; charset=utf-8');
+ }
+ const national=resolveRegionalCardKeyword(query);
+ if(national){
+  const requested=u.searchParams.get('service'),kind=national.kind;
+  if(requested&&['daeri','taksong'].includes(requested)&&requested!==kind){
+   res.setHeader('x-robots-tag','noindex,nofollow');
+   return respond(res,200,JSON.stringify({status:'not_found',query,locality:query,service:requested,region:null,cards:[],candidates:[],source:'선택한 서비스와 검색어가 일치하지 않습니다.'}),'application/json; charset=utf-8');
+  }
+  const contact=kind==='taksong'&&national.region.full_name==='제주특별자치도'?'1877-5245':PHONE;
+  // Preserve existing purpose-specific artwork when the expanded legal alias
+  // resolves a category that previously used the themed preview fallback.
+  const categoryTopic=national.category?keywordExpansion.resolve(query):null;
+  const categoryCard=categoryTopic&&categoryTopic.kind===kind&&categoryTopic.image.startsWith('/keyword-card/')&&categoryTopic.terms.some(term=>compact(query).endsWith(compact(term)))
+   ?keywordExpansion.preview(categoryTopic,{slug:national.region.slug,label:seoRegionLabel(national.region),url:servicePath(national.region,kind),phone:contact}):null;
+  const image=categoryCard?.image||nationwideExplorer.imageUrl(query,kind);
+  const data={status:'matched',query,locality:national.region.full_name,service:kind,
+   region:national.region.full_name,cards:[{kind,label:query,image,previewImage:image,regionName:national.region.full_name,
+    ...(categoryCard?{keywordImage:nationwideExplorer.imageUrl(query,kind)}:{}),
+    // A regional card always opens its representative guide, not a transient
+    // quote URL or fragment. Keep the prefilled quote as a separate action.
+    url:national.canonical||national.url,quote_url:nationwideExplorer.estimateUrl(national.region,kind),phone:contact,displayKeyword:query,
+    description:national.category?'지역 서비스 안내용 명함입니다. 특정 시설의 소재나 제휴 여부는 별도로 확인해 주세요.':'등록된 행정구역과 검색어가 일치하는 안내용 이미지입니다. 지역 지점·상주기사·실제 운행완료를 의미하지 않으며 예상요금과 배차는 상담 후 확인합니다.'}],
+   candidates:[],source:'전국 17개 시·도 행정구역 데이터와 일치하는 검색어입니다. 요금·배차는 상담 후 확정합니다.'};
+  res.setHeader('x-robots-tag','noindex,nofollow');
+  return respond(res,200,JSON.stringify(data),'application/json; charset=utf-8');
+ }
+ const combinedChoices=nationwideExplorer.combinedBookingChoices(query);
+ if(combinedChoices){
+  const requested=u.searchParams.get('service');
+  const candidates=requested&&['daeri','taksong'].includes(requested)&&requested!==combinedChoices.kind?[]:combinedChoices.candidates;
+  res.setHeader('cache-control','private, no-store, max-age=0');res.setHeader('x-robots-tag','noindex, nofollow');
+  return respond(res,200,JSON.stringify({status:candidates.length?'ambiguous':'not_found',query,locality:query,service:combinedChoices.kind,region:null,cards:[],candidates,source:'동일한 이름의 지역 중 실제 출발지를 선택하면 예약 목적이 유지됩니다.'}),'application/json; charset=utf-8');
+ }
+ const curated=focusKeywordByPhrase.get(compact(query));
+ const normalizedKeyword=curated?curated.region+(curated.kind==='taksong'?'탁송':'대리운전'):keywordExpansion.normalizeCompanyKeyword(query);
+ const requested=u.searchParams.get('service');
+ const blogIntent=regionalBlogKeywords.parse(normalizedKeyword);
+ const visualTopic=keywordExpansion.resolve(query);
+ const isSpecialVisual=visualTopic&&visualTopic.image.startsWith('/keyword-card/')&&visualTopic.slug!=='general-daeri'&&visualTopic.slug!=='general-taksong';
+ const inferred=/대리운전$|대리$/.test(normalizedKeyword)?'daeri':/(?:자동차|차량)?탁송$/.test(normalizedKeyword)?'taksong':blogIntent?.kind||visualTopic?.kind||null;
+ const kind=inferred||(['daeri','taksong'].includes(requested)?requested:null);
+ const locality=clean(blogIntent&&!isSpecialVisual?blogIntent.region:normalizedKeyword.replace(/(?:전국)?(?:자동차|차량)?탁송$|대리운전$|대리$/,''));
+ const key=compact(locality||query);
+ // A full official place name must take precedence over colliding shorthand (e.g. 경기도 vs 경기+도리).
+ const exact=key.length>=2?resolvedLiveCardAliases(key):[];
+ let status='not_found',region=null,candidates=[];
+ if(exact.length===1){status='matched';region=exact[0]}
+ else if(exact.length>1){status='ambiguous';candidates=exact.slice(0,10)}
+ else if(key.length>=2){
+  candidates=regions.filter(r=>compact(seoRegionBase(r)).startsWith(key)||compact(r.full_name).startsWith(key)).slice(0,8);
+  status=candidates.length?'suggestions':'not_found';
+ }
+ const topic=region?null:keywordExpansion.resolve(query);
+ // e.g. 부산렌트카탁송, 서울강남골프장대리운전: dynamically include BOTH the
+ // verified legal region AND exact service keyword, never a random same-name city.
+ let themedRegion=null,themeSuffix='',themedAmbiguous=false;
+ if(topic&&topic.image.startsWith('/keyword-card/')&&exact.length===0){
+  const whole=normalizedKeyword;
+  themeSuffix=topic.terms.map(compact).sort((a,b)=>b.length-a.length).find(t=>whole.endsWith(t))||'';
+  const regionPrefix=themeSuffix?whole.slice(0,-themeSuffix.length):'';
+  const options=regionPrefix.length>=2?resolvedLiveCardAliases(regionPrefix):[];
+  if(options.length===1)themedRegion=options[0];
+  else if(options.length>1){themedAmbiguous=true;status='ambiguous';candidates=options.slice(0,10)}
+ }
+ if(topic&&exact.length===0&&!themedAmbiguous){status='matched';candidates=[]}
+ const themedInfo=themedRegion?{
+  slug:themedRegion.slug,label:seoRegionLabel(themedRegion),
+  url:servicePath(themedRegion,topic.kind),
+  phone:topic.kind==='taksong'&&themedRegion.full_name==='제주특별자치도'?'1877-5245':PHONE
+ }:null;
+ const cards=region?(kind?[liveCardPublicData(region,kind)]:[liveCardPublicData(region,'daeri'),liveCardPublicData(region,'taksong')]):
+  (topic&&!themedAmbiguous&&(!kind||kind===topic.kind)?[keywordExpansion.preview(topic,themedInfo)]:[]);
+ for(const card of cards){
+  if(topic&&!region&&!themedRegion){
+   if(['daeri-cost-quote','taksong-cost-quote'].includes(topic.slug))card.displayKeyword=query+' · 예상 참고요금 조회';
+   else if(topic.slug==='long-daeri'||topic.slug==='long-taksong')card.displayKeyword=query+' · 요금조회·예약 안내';
+   else if(!/탁송$/.test(compact(query)))card.displayKeyword=query+' · 코스·차량회수 안내';
+  }
+  if(region||themedRegion)card.regionName=(region||themedRegion).full_name;
+  const exact=exactRegionalKeywordCard(region||themedRegion,card.kind,query);
+  if(exact)Object.assign(card,exact);
+ }
+ const destination=region?.full_name||themedRegion?.full_name||(topic?topic.label:null);
+ if(topic&&kind&&kind!==topic.kind){status='not_found';candidates=[]}
+ const data={status,query,locality:locality||query,service:kind,region:destination,
+  cards,candidates:candidates.map(r=>({name:r.full_name,query:r.full_name+(themedAmbiguous?themeSuffix:(kind==='daeri'?'대리운전':kind==='taksong'?'탁송':'')),slug:r.slug})),
+  source:'지역별 서비스 소개 이미지이며 실제 배차·운행완료를 의미하지 않습니다.'};
+ res.setHeader('cache-control','private, no-store, max-age=0');
+ res.setHeader('x-robots-tag','noindex, nofollow');
+ return respond(res,200,JSON.stringify(data),'application/json; charset=utf-8');
+}
+if(pathname==='/region/innovation-cities'){
+ res.writeHead(301,{location:'/region/innovation-cities/'});return res.end();
+}
+if(pathname==='/region/innovation-cities/'){
+ const cards=innovationFocusAreas.map(area=>{
+  const r=regionByFullName.get(area.region),guide=innovationAreas[area.region];
+  const hints=[...new Set(['daeri','taksong'].flatMap(kind=>
+   (innovationCity100ByRegionKind.get(area.region+'|'+kind)||[]).slice(0,3).map(x=>x.locality)))].slice(0,3);
+  const sources=priorityOriginalSourceMarkup(area.region,'taksong',true)+priorityOriginalSourceMarkup(area.region,'daeri',true);
+  // Show only cases that already have source-controlled, public, canonical
+  // verified pages. Region matching uses the same geographically guarded
+  // resolver as regional SEO pages: a city match is not proof of a trip inside
+  // a specific innovation district.
+  const cityRides=publishedCaseEntries.filter(ride=>
+   ride&&['taksong','daeri'].includes(ride.service)&&tripMatchesRegion(ride,r)).slice(0,8);
+  const completedCityRides=cityRides.length
+   ?'<div class="innovation-city-confirmed-scope"><h3>'+esc(area.region)+' 출발·도착 확인 운행기록</h3>'+
+    '<p>아래는 실제 공개된 완료 기록 중 이 시·군 또는 세종시가 출발지·도착지에 포함된 사례입니다. 해당 혁신도시 건물·구역에서 완료된 운행으로 확인된 것은 아니며, 과거 요금은 현재 견적이 아닙니다.</p>'+
+    '<ul>'+cityRides.map(ride=>'<li><a href="'+esc(ride.path)+'">'+
+      esc(ride.departure+' → '+ride.destination)+'</a> · '+esc(ride.rideDate)+
+      ' · 당시 기록요금 '+esc(ride.fare)+'</li>').join('')+'</ul></div>'
+   :'';
+  return '<section><h2>'+esc(area.pickup)+'</h2><p>'+esc(guide[1])+'</p>'+
+   (hints.length?'<p><strong>출발 장소별 확인:</strong> '+hints.map(esc).join(' · ')+'</p>':'')+
+   '<p>'+['daeri','taksong'].map(kind=>'<a href="'+servicePath(r,kind)+'">'+esc(innovationSearchFocus(area.region,kind).keyword)+'</a>').join(' · ')+'</p>'+
+   completedCityRides+sources+'</section>';
+ }).join('');
+ const body='<section><h1>세종·지방 혁신도시 대리운전·탁송</h1><p>전주·완주, 진천·음성처럼 여러 시·군에 걸친 혁신도시는 실제 차량이 있는 행정구역을 선택해 주세요. 아래는 세종과 혁신도시·혁신지구가 있는 12개 행정구역의 안내입니다.</p><p>대리운전은 고객 동승·출발 시각·목적지·경유 여부를, 탁송은 차종·차량 상태·열쇠 인수인·도착지 수령인을 확인합니다. 요금은 거리·시간대·기사 접근과 복귀 여건에 따라 상담 후 확정합니다.</p><p><a href="/coverage/">전국 17개 시·도 지역별 서비스 비교</a> · <a href="/region/">일반 행정구역으로 찾기</a></p><p><a class="cta" href="tel:18114294">예약 상담 1811-4294</a></p></section>'+cards+'<section><h2>운행정보 확인 기준</h2><p>혁신도시·혁신지구의 출발 또는 도착이 확인되는 실제 운행정보만 해당 구역의 후기로 연결합니다. 시·군·구 전체 기록은 구역별 실적과 구분합니다. 과거 요금은 현재 예약 견적이 아닙니다.</p></section>';
+ return respond(res,200,layout('세종·지방 혁신도시 대리운전·탁송 지역 안내','세종·원주·진주·나주·김천·전주·완주·진천·음성·대구 신서·울산 우정·부산 동삼 혁신도시에서 출발하는 대리운전·자동차탁송 이용 안내입니다. 차량 주차 위치, 기사 접근·복귀, 장거리 예약과 요금조회 방법을 지역별로 구분합니다.',body,'https://'+(process.env.PUBLIC_HOST||'jeongukdaeri.kr')+'/region/innovation-cities/'));
+}
+if(pathname==='/region/chungcheong-daeri-taksong'||pathname==='/region/chungcheong-daeri-taksong/'){
+ if(pathname.endsWith('taksong')){res.writeHead(301,{location:chungcheongGuides.HUB});return res.end()}
+ return respond(res,200,chungcheongGuides.hubPage({layout,host:process.env.PUBLIC_HOST||'jeongukdaeri.kr'}));
+}
+if(pathname==='/region'){res.writeHead(301,{location:'/region/'+u.search});return res.end()}
+if(pathname==='/region/'){
+ const rawQuery=clean(u.searchParams.get('q')||'');
+ // Legacy region search links must obey the same explicit service and course intent.
+ const directTopic=rawQuery?keywordExpansion.resolve(rawQuery):null;
+ // Preserve exact locality+specialty images in the regional search instead of
+ // redirecting 김포화물차탁송 to a generic nationwide type information page.
+ const normalizedCompound=compact(keywordExpansion.normalizeCompanyKeyword(rawQuery));
+ const compoundExactLocality=Boolean(directTopic&&['daeri','taksong'].includes(directTopic.kind)&&
+  directTopic.image&&directTopic.image.startsWith('/keyword-card/')&&
+  Array.isArray(directTopic.terms)&&directTopic.terms.some(term=>{
+   const suffix=compact(term);
+   if(!suffix||!normalizedCompound.endsWith(suffix)||normalizedCompound.length<=suffix.length)return false;
+   const candidates=resolvedLiveCardAliases(normalizedCompound.slice(0,-suffix.length));
+   return candidates.length===1&&Boolean(exactRegionalKeywordCard(candidates[0],directTopic.kind,rawQuery));
+  }));
+ // The same verified suffix+locality rule used by exact SVG previews must
+ // win over generic thematic redirects, so the typed phrase stays visible.
+ const exactIntent=rawQuery?regionalBlogKeywords.parse(rawQuery):null;
+ const exactRegions=exactIntent?resolvedLiveCardAliases(exactIntent.region):[];
+ const exactLocalKeyword=exactRegions.length===1&&Boolean(exactRegionalKeywordCard(exactRegions[0],exactIntent.kind,rawQuery));
+ const nationalDirect=rawQuery?(nationwideExplorer.resolve(rawQuery)||nationwideExplorer.resolvePlaceCategory(normalizedCompound)):null;
+ const mountainDirect=rawQuery?mountainTarget(rawQuery):null;
+ const directTarget=mountainDirect||(nationalDirect?nationalDirect.url:rawQuery&&!(compoundExactLocality||exactLocalKeyword)?
+  (regionalServiceTarget(rawQuery)||(directTopic&&directTopic.url)):null);
+ if(directTarget){res.writeHead(302,{location:directTarget.startsWith('/fare/?')?directTarget:encodeURI(directTarget),'cache-control':'no-store'});return res.end()}
+ const categoryTarget=rawQuery&&!directTopic&&!exactLocalKeyword
+  ?nationwideExplorer.resolvePlaceCategory(normalizedCompound):null;
+ if(categoryTarget){res.writeHead(302,{location:categoryTarget.url,'cache-control':'no-store'});return res.end()}
+ const requestedService=u.searchParams.get('service');
+ // Strip only a trailing service name. A typed keyword like 부산대리운전
+ // should expand 부산, while an ambiguous 광주 still requires a choice.
+ const normalizedKeyword=keywordExpansion.normalizeCompanyKeyword(rawQuery);
+ const blogIntent=regionalBlogKeywords.parse(normalizedKeyword);
+ const visualTopic=keywordExpansion.resolve(rawQuery);
+ const isSpecialVisual=visualTopic&&visualTopic.image.startsWith('/keyword-card/')&&visualTopic.slug!=='general-daeri'&&visualTopic.slug!=='general-taksong';
+ const queryRegion=clean(blogIntent&&!isSpecialVisual?blogIntent.region:normalizedKeyword.replace(/(?:전국)?(?:자동차|차량)?탁송$|대리운전$|대리$/,''));
+ const searchPlace=queryRegion||rawQuery;
+ const inferredService=/대리운전$|대리$/.test(normalizedKeyword)?'daeri':/(?:자동차|차량)?탁송$/.test(normalizedKeyword)?'taksong':blogIntent?.kind||visualTopic?.kind||null;
+ const selectedService=['daeri','taksong'].includes(requestedService)?requestedService:inferredService;
+ const directRegion=selectedService?regionalServiceTarget(rawQuery):null;
+ if(directRegion){res.writeHead(302,{location:directRegion,'cache-control':'no-store'});return res.end()}
+ const key=compact(searchPlace);
+ // Prefer matching town/province names before generic landmark associations.
+ // '울산' must not be crowded out by other cities' '중구' when 울산혁신도시 is in landmarks.
+ const regionMatchRank=r=>{
+  const names=[seoRegionBase(r),seoRegionLabel(r),r.full_name,shortPlace(r.name),r.name].map(compact);
+  if(names.includes(key))return 0;
+  if(names.some(n=>n.startsWith(key)))return 1;
+  if(names.some(n=>n.includes(key)))return 2;
+  if(regionAncestors(r).some(a=>[compact(a.name),compact(shortPlace(a.name)),compact(seoRegionLabel(a))].includes(key)))return 3;
+  return 4;
+ };
+ const matches=rawQuery?regions.filter(r=>regionMatches(r,searchPlace))
+  .sort((a,b)=>regionMatchRank(a)-regionMatchRank(b)||a.full_name.length-b.full_name.length)
+  .slice(0,100):regions.filter(r=>r.level==='시도');
+ const matchedLandmarks=rawQuery?landmarks.filter(item=>compact(item[0]).includes(compact(searchPlace))).slice(0,20):[];
+ const landmarkLinks=matchedLandmarks.length?'<section><h2>관련 역·관광지 안내</h2><ul>'+matchedLandmarks.map(item=>'<li><a href="/place/'+landmarkSlug(item[0])+'/">'+esc(item[0])+' 대리운전·탁송</a></li>').join('')+'</ul></section>':'';
+ const exactMatches=rawQuery?matches.filter(r=>compact(seoRegionBase(r))===key||compact(r.full_name)===key||compact(seoRegionLabel(r))===key):[];
+ // Keep names shared by multiple provinces separate, e.g. Gwangju metro vs Gyeonggi.
+ const homonymMatches=rawQuery?regions.filter(r=>['시도','시','군','구'].includes(r.level)&&compact(shortPlace(r.name))===key):[];
+ const exactPreviewSlug=homonymMatches.length===1&&matches.some(r=>r.slug===homonymMatches[0].slug)
+  ?homonymMatches[0].slug
+  :(homonymMatches.length===0&&exactMatches.length===1?exactMatches[0].slug:null);
+ const showAllServices=!selectedService;
+ const previewFor=(r,kind)=>{
+  const matched=exactRegionalKeywordCard(r,kind,rawQuery);
+  const image=matched?.keywordImage||cardPngPath(r.slug,kind),brand=matched?.displayKeyword||(seoRegionLabel(r)+(kind==='taksong'?'탁송':'대리운전'));
+  const isJejuTaksong=kind==='taksong'&&r.full_name==='제주특별자치도';
+  const phone=isJejuTaksong?'1877-5245':PHONE,phoneHref='tel:'+phone.replace(/-/g,'');
+  const open=r.slug===exactPreviewSlug;
+  const description=kind==='taksong'
+   ?'출발지·도착지의 차량 인수·인계와 기사 복귀를 확인하며 기존 요금은 현재 확정 견적이 아닙니다.'
+   :'고객 차량 대리운전의 출발지·도착지·시간과 장거리·골프장·기사 복귀 조건을 확인합니다.';
+  return '<details class="dynamic-region-card-preview"'+(open?' open':'')+'><summary style="cursor:pointer;font-weight:800;color:#07539c;min-height:44px;padding:9px 0">'+esc(brand)+' 명함 '+(open?'펼쳐보기':'열어보기')+'</summary>'+
+   '<figure style="margin:9px auto;max-width:600px;width:100%;text-align:center"><a href="'+image+'" target="_blank" rel="noopener noreferrer" aria-label="'+esc(brand)+' 고화질 명함 확대"><img src="'+image+'" width="1200" height="800" alt="'+esc(brand)+' 맞춤 상담 명함 이미지 · '+phone+'" loading="'+(open?'eager':'lazy')+'" decoding="async" style="display:block;width:100%;max-width:100%;height:auto;border-radius:12px" /></a>'+
+   '<figcaption style="line-height:1.6"><strong>'+esc(brand)+'</strong> · '+description+'<p><a href="'+servicePath(r,kind)+'">지역별 '+(kind==='taksong'?'탁송':'대리운전')+' 상세 안내</a> · <a href="'+image+'" target="_blank" rel="noopener noreferrer">큰 이미지로 확대</a> · <a href="'+phoneHref+'">상담 '+phone+'</a></p></figcaption></figure></details>';
+ };
+ const links='<ul class="dynamic-region-card-directory" style="list-style:none;margin:12px 0;padding:0">'+matches.map(r=>{
+  const navigation=showAllServices?'<a href="'+servicePath(r,'daeri')+'">'+esc(r.full_name)+' 대리운전</a> · <a href="'+servicePath(r,'taksong')+'">'+esc(r.full_name)+' 탁송</a>':'<a href="'+servicePath(r,selectedService)+'">'+esc(r.full_name)+' '+(selectedService==='daeri'?'대리운전':'탁송')+'</a>';
+  const previews=showAllServices?previewFor(r,'daeri')+previewFor(r,'taksong'):previewFor(r,selectedService);
+  return '<li style="border:1px solid #c6d8ec;background:#f8fbff;border-radius:12px;padding:12px;margin:10px 0">'+navigation+'<div class="dynamic-region-card-options" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px">'+previews+'</div></li>';
+ }).join('')+'</ul>';
+ const sel=selectedService||'all';
+ const form='<form method="get" action="/region/" id="region-card-keyword-form" data-card-preview-form style="display:flex;flex-wrap:wrap;align-items:end;gap:10px">'+
+  '<label for="q" style="flex:2 1 220px">지역·코스·서비스 키워드<input id="q" name="q" value="'+esc(rawQuery)+'" placeholder="부산렌트카탁송·영산강길종주탁송" style="display:block;width:100%;box-sizing:border-box;padding:12px;font-size:17px"></label>'+
+  '<label for="region-card-kind">명함 종류<select id="region-card-kind" name="service" style="display:block;min-height:49px;padding:10px;font-size:16px"><option value=""'+(sel==='all'?' selected':'')+'>대리운전·탁송 모두</option><option value="daeri"'+(sel==='daeri'?' selected':'')+'>대리운전 명함</option><option value="taksong"'+(sel==='taksong'?' selected':'')+'>탁송 명함</option></select></label>'+
+  '<button type="submit" style="min-height:49px;padding:11px 18px;border:0;border-radius:8px;background:#14517e;color:#fff;font-weight:800">키워드별 이미지 보기</button></form>';
+ const regionOriginalGuide=(fs.readFileSync(path.join(ROOT,'region','index.html'),'utf8').match(/<section id="region-original-ref">[\s\S]*?<\/section>/)||[])[0]||'';
+ const regionDirectOriginalLinks=rawQuery?'':staticOriginalSourceSection('region/index.html','verified-naver-region-links-20261102');
+ const regionDirectorySchema=JSON.stringify({'@context':'https://schema.org','@type':'CollectionPage',name:'전국 지역별 자동차탁송·대리운전 검색',url:'https://'+(process.env.PUBLIC_HOST||'jeongukdaeri.kr')+'/region/',description:'전국 행정구역별 자동차탁송·대리운전 안내와 상담'}).replace(/</g,'\\u003c');
+ if(rawQuery||requestedService)res.setHeader('X-Robots-Tag','noindex, follow');
+ const countNote=rawQuery?(matches.length===0?(keywordExpansion.resolve(rawQuery)?'코스·서비스 키워드에 맞는 이미지를 아래에 자동 표시합니다.':'일치하는 행정구역이 없습니다. 지역명을 다시 확인하거나 서비스 키워드를 입력해 주세요.'):'검색 일치 최대 100개 지역을 표시합니다. 정확히 일치하는 지역의 명함은 자동으로 열립니다.'):'지역명·산행 코스·자전거길·대리운전·탁송 서비스별 이미지를 자동 펼침으로 확인할 수 있습니다.';
+ return respond(res,200,applySeo(layout('전국 대리운전·탁송 지역 검색','전국 '+regions.length+'개 지역 검색', '<script type="application/ld+json">'+regionDirectorySchema+'</script><section aria-label="전국 지역 검색"><p>부산대리운전·부산렌트카탁송·영산강길종주탁송·설악산탁송·골프장대리운전 등 키워드마다 해당 지역·코스·서비스의 이미지를 자동 표시합니다. 이미지를 누르거나 확대 링크로 크게 볼 수 있습니다.</p>'+form+'<div class="region-card-live" data-card-preview-output hidden aria-label="지역별 실시간 명함 미리보기"></div><p>'+countNote+'</p>'+links+'</section>'+regionOriginalGuide+regionDirectOriginalLinks+landmarkLinks,'https://'+(process.env.PUBLIC_HOST||'jeongukdaeri.kr')+'/region/').replace('</head>','<link rel="stylesheet" href="/assets/region-card-preview.css?v=20261128-locality-guide-v15"></head>').replace('</body>','<script src="/assets/region-card-preview.js?v=20261128-locality-guide-v15" defer></script></body>'),'/region/'));
+}
+const placeMatch=pathname.match(new RegExp('^/place/(place-[a-f0-9]+)/?$'));if(placeMatch){const item=landmarkBySlug.get(placeMatch[1]);return item?respond(res,200,landmarkPage(item)):respond(res,404,'장소 정보를 찾을 수 없습니다.')}
+ // Serve current v7 WebP regional cards while retaining old v5/v6 URLs for compatibility.
+ const previewWebpMatch=pathname.match(/^\/card\/(area-[0-9]+)-(daeri|taksong)-brand-v[567]\.webp$/);
+ if(previewWebpMatch){
+  const [,slug,kind]=previewWebpMatch,r=bySlug.get(slug);
+  if(!r)return respond(res,404,'명함을 찾을 수 없습니다');
+  return regionalCardWebp(r,kind).then(buf=>{
+   const etag='"'+require('node:crypto').createHash('sha256').update(buf).digest('hex').slice(0,24)+'"';
+   const headers={'content-type':'image/webp','cache-control':'public, max-age=86400, immutable','etag':etag,'x-content-type-options':'nosniff'};
+   if(req.headers['if-none-match']===etag){res.writeHead(304,headers);return res.end()}
+   res.writeHead(200,{...headers,'content-length':buf.length});
+   return req.method==='HEAD'?res.end():res.end(buf);
+  }).catch(()=>respond(res,500,'이미지 생성 오류'));
+ }
+ const brandCardMatch=pathname.match(/^\/card\/(area-[0-9]+)-(daeri|taksong)-brand(?:-v[234567])?\.(png|svg)$/);
+ if(brandCardMatch){const [,slug,kind,format]=brandCardMatch,r=bySlug.get(slug);if(!r)return respond(res,404,'명함을 찾을 수 없습니다.');if(format==='svg')return respond(res,200,cardSvg(seoRegionLabel(r),kind),'image/svg+xml; charset=utf-8');return regionalCardPng(r,kind).then(buf=>{res.writeHead(200,{'content-type':'image/png','cache-control':'public, max-age=86400','content-length':buf.length,'x-content-type-options':'nosniff'});return req.method==='HEAD'?res.end():res.end(buf)}).catch(()=>respond(res,500,'이미지 생성 오류'))}
+ const intentCardMatch=pathname.match(/^\/card\/(area-[0-9]+)-(daeri|taksong)-(fare|long-distance|handover)\.png$/);
+ if(intentCardMatch){const [,slug,kind,topic]=intentCardMatch,r=bySlug.get(slug);if(!r||!regionalIntentSlugs.has(slug)||!regionalIntentTypes[kind].includes(topic))return respond(res,404,'명함을 찾을 수 없습니다.');return regionalCardPng(r,kind,topic).then(buf=>{res.writeHead(200,{'content-type':'image/png','cache-control':'public, max-age=86400','content-length':buf.length,'x-content-type-options':'nosniff'});return req.method==='HEAD'?res.end():res.end(buf)}).catch(()=>respond(res,500,'이미지 생성 오류'))}
+ const cardPngMatch=pathname.match(/^\/card\/(area-[0-9]+)(?:-(taksong|daeri)-brand(?:-v[234567])?|-(?:light|art(?:-v2)?|inline(?:-v2)?))?\.png$/);if(cardPngMatch){const r=bySlug.get(cardPngMatch[1]);if(!r)return respond(res,404,'명함을 찾을 수 없습니다');return regionalCardPng(r,cardPngMatch[2]||undefined).then(buf=>{res.writeHead(200,{'content-type':'image/png','cache-control':'public, max-age=86400','content-length':buf.length,'x-content-type-options':'nosniff'});return req.method==='HEAD'?res.end():res.end(buf)}).catch(()=>respond(res,500,'이미지 생성 오류'))}
+const cardMatch=pathname.match(/^\/card\/(area-[0-9]+)\.svg$/);if(cardMatch){const r=bySlug.get(cardMatch[1]);if(!r)return respond(res,404,'명함을 찾을 수 없습니다');res.writeHead(200,{'content-type':'image/svg+xml; charset=utf-8','cache-control':'public, max-age=86400','x-content-type-options':'nosniff'});return res.end(cardSvg(r.full_name));}
+if(pathname==='/api/public-rides'){
+ const rows=load('data/ride-history-upload-202610.json');
+ const safe=Array.isArray(rows)?rows.filter(r=>r.status==='종료'&&/^\d{4}-\d{2}-\d{2}$/.test(r.date)&&[r.departure,r.destination,r.fare].every(v=>typeof v==='string'&&v.length>0&&v.length<100)).map(r=>({date:r.date,departure:r.departure,destination:r.destination,fare:r.fare})):[];
+ return respond(res,200,JSON.stringify(safe),'application/json; charset=utf-8');
+}
+// Full official-region index for the interactive /region/index.html fallback.
+// The committed data/regions.json is a 255-location pilot and must not silently
+// truncate searches in the production dynamic legal-dong hierarchy.
+if(pathname==='/api/legal-region-index'){
+ res.setHeader('cache-control','public, max-age=3600');
+ res.setHeader('x-robots-tag','noindex, nofollow');
+ const compactRegions=regions.map(r=>({name:r.name,parent_name:r.parent_name,level:r.level,services:r.services}));
+ return respond(res,200,JSON.stringify({regions:compactRegions,source:'official legal-region hierarchy'}),'application/json; charset=utf-8');
+}
+if(pathname==='/health'){
+ res.setHeader('cache-control','no-store, max-age=0, must-revalidate');
+ res.setHeader('x-robots-tag','noindex, nofollow');
+ return respond(res,200,JSON.stringify({ok:true,regions:regions.length,source:'public legal-dong hierarchy',release:'sha256-'+DEPLOY_SHA256.slice(0,16),publishedCases:{count:publishedCaseEntries.length,latestId:publishedCaseEntries[0]?.id||null,latestPublishedAt:publishedCaseEntries[0]?.publishedAt||null},trafficAnalytics:TRAFFIC_ANALYTICS_SHA256,nationalSeoRelease:NATIONAL_SEO_RELEASE,layoutModes:{homepage:compactHomepageEnabled?'compact':'legacy',nationalHubs:process.env.NATIONAL_HUB_LAYOUT_V2==='1'?'compact':'legacy'},regionalEvidence:{revision:REGIONAL_EVIDENCE_REVISION,activeRegionServicePages:regionalEvidenceJourneys.size},localitySearch:{revision:LOCALITY_EXPLORER_REVISION,regionCount:nationwideExplorer.regionCount},regionalGuideAreas:regionalIntentAreas.length,regionalGuides:regionalIntentAreas.length*4,innovationCity:{guideCount:innovationCity100.length,regionServiceGroups:innovationCity100ByRegionKind.size,uniqueRegions:new Set(innovationCity100.map(x=>x.region)).size,guideRevision:require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(ROOT,'data/innovation-city-100.json'))).digest('hex').slice(0,16)},keywordAutomation:{stored:keywordEngine.summary.stored,collected:keywordEngine.summary.collected,updatedAt:keywordEngine.summary.updatedAt},features:{keywordAutoLinking:true,pngBusinessCards:true,cardClickToCall:true,publicRideHistory:true,hideDepartureTime:true}}), 'application/json; charset=utf-8');
+}
+if(pathname==='/rss.xml'||pathname==='/feed.xml'){
+ const base='https://'+(process.env.PUBLIC_HOST||'jeongukdaeri.kr');
+ // Newly PUBLISHED cases lead the feed, ordered by the saved publication time.
+ // The original ride date is never used as a fake publication timestamp.
+ const published=publishedCaseEntries.slice(0,20);
+ const archival=[...publicRideById.values()]
+  .sort((a,b)=>b.date.localeCompare(a.date)||a.publicId.localeCompare(b.publicId))
+  .slice(0,Math.max(0,20-published.length));
+ const publishedItems=published.map(x=>{
+  const url=base+x.path;
+  return '<item><title>'+esc(x.title)+'</title><link>'+esc(url)+'</link>'+
+   '<guid isPermaLink="true">'+esc(url)+'</guid><description>'+esc(x.description)+'</description>'+
+   '<pubDate>'+new Date(x.publishedAt).toUTCString()+'</pubDate></item>';
+ });
+ const archiveItems=archival.map(x=>{
+  const url=base+rideUrl(x),label=x.service==='taksong'?'자동차탁송':'대리운전';
+  const title=x.date+' '+x.departure+' → '+x.destination+' '+label+' 운행완료'+(x.fare?' · 당시 요금 '+x.fare:'');
+  const full=ridePage(x).split('<main>')[1]?.split('</main>')[0]||'';
+  // Historical ride dates are not publication dates.
+  const pubDate=x.publishedAt&&Number.isFinite(Date.parse(x.publishedAt))?'<pubDate>'+new Date(x.publishedAt).toUTCString()+'</pubDate>':'';
+  return '<item><title>'+esc(title)+'</title><link>'+esc(url)+'</link><guid isPermaLink="true">'+esc(url)+'</guid><description>'+esc(full)+'</description>'+pubDate+'</item>';
+ });
+ const rss='<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>'+esc(BRAND+' 실제 완료 운행기록')+'</title><link>'+base+'/reviews/verified/</link><description>'+esc('실제 완료 운행사례 공개 게시일 기준 최신 '+published.length+'건과 기존 운행기록 안내. 실제 운행일과 게시일은 서로 다릅니다.')+'</description><language>ko</language>'+[...publishedItems,...archiveItems].join('')+'</channel></rss>';
+ return respond(res,200,rss,'application/rss+xml; charset=utf-8');
+}
+if(pathname==='/robots.txt'){const base='https://'+(process.env.PUBLIC_HOST||'jeongukdaeri.kr');const txt=['User-agent: *','Allow: /','Sitemap: '+base+'/sitemap-priority.xml','Sitemap: '+base+'/sitemap.xml','Sitemap: '+base+'/sitemap-reviewed-routes.xml','Sitemap: '+base+'/sitemap-published.xml','Sitemap: '+base+'/sitemap-taksong.xml','Sitemap: '+base+'/sitemap-daeri.xml','Sitemap: '+base+'/sitemap-all.xml','Sitemap: '+base+'/sitemap-history.xml',''].join('\n');return respond(res,200,txt,'text/plain; charset=utf-8')}
+// Full discoverability inventory for genuine historical completed rides.
+// Six bounded shards; preserve all original 2,591 records and never fabricate rides.
+// Source-reviewed regional service pages only; no fabricated trip URLs.
+// Source-backed saved-case sitemap. A new verified case is included after its
+// repository page and publication manifest are saved and the Node app redeploys.
+if(pathname==='/sitemap-published.xml'){
+ const base='https://'+(process.env.PUBLIC_HOST||'jeongukdaeri.kr');
+ const xml='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+
+  publishedCaseEntries.map(x=>'<url><loc>'+esc(base+x.path)+'</loc><lastmod>'+esc(x.publishedAt.slice(0,10))+'</lastmod></url>').join('')+'</urlset>';
+ return respond(res,200,xml,'application/xml; charset=utf-8');
+}
+if(pathname==='/sitemap-chungnam-port-guides.xml'){
+  // Existing legal region service canonical URLs only: 15 cities/counties,
+  // province, and original harbor-side 읍/면/동 service pages. No mass village URLs.
+  const base='https://'+(process.env.PUBLIC_HOST||'jeongukdaeri.kr');
+  const xml='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+chungnamPortGuides.canonicalPaths.map(p=>'<url><loc>'+esc(new URL(base+p).href)+'</loc></url>').join('')+'</urlset>';
+  return respond(res,200,xml,'application/xml; charset=utf-8');
+ }
+ if(pathname==='/sitemap-gyeongnam-guides.xml'){
+  // Only 38 existing canonical URLs: one province + 18 cities/counties per service.
+  // Each municipal page has distinct, human-authored taksong/daeri guidance.
+  const base='https://'+(process.env.PUBLIC_HOST||'jeongukdaeri.kr');
+  const urls=gyeongnamServiceGuides.canonicalPaths;
+  const xml='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+urls.map(p=>'<url><loc>'+esc(new URL(base+p).href)+'</loc></url>').join('')+'</urlset>';
+  return respond(res,200,xml,'application/xml; charset=utf-8');
+ }
+ if(pathname==='/sitemap-reviewed-routes.xml'){
+ const base='https://'+(process.env.PUBLIC_HOST||'jeongukdaeri.kr');
+ const routes=[...new Set(priorityRegionalPages.flatMap(entry=>{
+  const region=regionByFullName.get(entry.region);
+  return region&&['daeri','taksong'].includes(entry.kind)?[servicePath(region,entry.kind)]:[];
+ }))];
+ const xml='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+routes.map(route=>'<url><loc>'+esc(new URL(base+route).href)+'</loc></url>').join('')+'</urlset>';
+ return respond(res,200,xml,'application/xml; charset=utf-8');
+}
+// Discovery supplement: only regional pages supported by real completed ride records.
+// Do not expose templated village pages or create synthetic route URLs.
+// Single discovery feed for existing 2,900 curated local service guides.
+// It never creates new landing pages, and makes no claim of verified local trips.
+if(pathname==='/sitemap-focused-regions.xml'){
+ const base='https://'+(process.env.PUBLIC_HOST||'jeongukdaeri.kr');
+ const cached=sitemapCache.get(pathname);
+ if(cached)return respond(res,200,cached,'application/xml; charset=utf-8');
+ // Expose only the 59 individually reviewed location/service guides to
+ // crawlers. The other 2,900 search candidates remain accessible to customers
+ // through existing routes, but are not proactively submitted as a bulk feed.
+ const routes=[...new Set(priorityRegionalPages.map(entry=>{
+  const region=regionByFullName.get(entry.region);
+  return region&&['daeri','taksong'].includes(entry.kind)?servicePath(region,entry.kind):null;
+ }).filter(Boolean))];
+ const xml='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+
+  routes.map(route=>'<url><loc>'+esc(new URL(base+route).href)+'</loc></url>').join('')+'</urlset>';
+ sitemapCache.set(pathname,xml);
+ return respond(res,200,xml,'application/xml; charset=utf-8');
+}
+if(pathname==='/sitemap-verified-regions.xml'){
+ const cached=sitemapCache.get(pathname);
+ if(cached)return respond(res,200,cached,'application/xml; charset=utf-8');
+ const base='https://'+(process.env.PUBLIC_HOST||'jeongukdaeri.kr');
+ // Extract only named region candidates from the original ride fields,
+ // then use the unchanged exact evidence matcher. This preserves the
+ // sitemap set and its original locality order with much less cold CPU.
+ const verifiedKeys=verifiedBroadRegionServiceKeys(regions,indexableHistoricalRides,matchingHistoryRegion,PROVINCE_ALIASES);
+ // Published case URLs and archived rides can support different regional routes.
+ const publishedEvidence=publishedCaseEntries.map(ride=>({
+  service:ride.service,departure:ride.departure,destination:ride.destination,
+  rawDeparture:ride.departure,rawDestination:ride.destination
+ }));
+ const publishedKeys=verifiedBroadRegionServiceKeys(regions,publishedEvidence,matchingHistoryRegion,PROVINCE_ALIASES);
+ for(const key of publishedKeys)verifiedKeys.add(key);
+ const supported=regions.filter(r=>['시도','시','군','구'].includes(r.level)).flatMap(r=>
+  ['taksong','daeri'].filter(kind=>verifiedKeys.has(kind+'|'+r.full_name))
+   .map(kind=>servicePath(r,kind)));
+ // Include village hubs ONLY when the same preserved completed-ride
+ // evidence gate already admits a village service URL. Their /region/ hub now
+ // links directly to that real archived trip and is not marked noindex.
+ // No source-empty village directory pages enter this discoverability feed.
+ const eligibleVillageKeys=eligibleVillageServiceKeys();
+ const verifiedVillageHubs=regions.filter(r=>r.level==='리'&&
+  ['daeri','taksong'].some(kind=>eligibleVillageKeys.has(kind+'|'+r.full_name)))
+  .map(r=>canonical(r.slug));
+ const publishedRoutes=regions.filter(r=>['시도','시','군','구'].includes(r.level)).flatMap(r=>
+  ['taksong','daeri'].filter(kind=>publishedKeys.has(kind+'|'+r.full_name)).map(kind=>servicePath(r,kind)));
+ const publishedLocalities=[];
+ for(const ride of publishedCaseEntries){
+  for(const endpoint of [ride.departure,ride.destination]){
+   const region=regionByFullName.get(endpoint);
+   if(region&&['읍','면','동'].includes(region.level))publishedLocalities.push(servicePath(region,ride.service));
+  }
+ }
+ const urls=[...new Set([...publishedRoutes,...supported,...verifiedVillageHubs,...publishedLocalities])].slice(0,2000);
+ const xml='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+urls.map(route=>'<url><loc>'+esc(new URL(base+route).href)+'</loc></url>').join('')+'</urlset>';
+ sitemapCache.set(pathname,xml);
+ return respond(res,200,xml,'application/xml; charset=utf-8');
+}
+const localityMapMatch=pathname.match(/^\/sitemap-localities-(province|city|county|district|eup|myeon|dong|ri)\.xml$/);
+if(localityMapMatch){
+ const cached=sitemapCache.get(pathname);
+ if(cached)return respond(res,200,cached,'application/xml; charset=utf-8');
+ const base='https://'+(process.env.PUBLIC_HOST||'jeongukdaeri.kr');
+ const urls=localitySitemapUrls(localityMapMatch[1]);
+ const xml='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+
+  [...urls].map(route=>'<url><loc>'+esc(new URL(route,base).href)+'</loc></url>').join('')+'</urlset>';
+ sitemapCache.set(pathname,xml);
+ return respond(res,200,xml,'application/xml; charset=utf-8');
+}
+if(pathname==='/sitemap-regional-guides.xml'){
+ const cached=sitemapCache.get(pathname);
+ if(cached)return respond(res,200,cached,'application/xml; charset=utf-8');
+ const base='https://'+(process.env.PUBLIC_HOST||'jeongukdaeri.kr');
+ // Do not submit every locality/topic permutation. Keep the pages available,
+ // but prioritize guides with reviewed, service-specific local information.
+ const reviewedGuideKeys=new Set(priorityRegionalPages
+  .filter(entry=>entry.region&&entry.topic&&entry.detail)
+  .map(entry=>entry.kind+'|'+entry.region));
+ const urls=new Set(regionalIntentAreas.flatMap(region=>
+  Object.entries(regionalIntentTypes).flatMap(([kind,topics])=>
+   reviewedGuideKeys.has(kind+'|'+region.full_name)
+    ?topics.map(topic=>regionalIntentPath(region,kind,topic)):[])));
+ for(const [name] of placeCategories)urls.add('/places/'+encodeURIComponent(name)+'/');
+ for(const route of keywordEngine.activityUrls)urls.add(route);
+ const xml='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+
+  [...urls].map(route=>'<url><loc>'+esc(new URL(route,base).href)+'</loc></url>').join('')+'</urlset>';
+ sitemapCache.set(pathname,xml);
+ return respond(res,200,xml,'application/xml; charset=utf-8');
+}
+if(pathname==='/sitemap-coast.xml'){
+ const base='https://'+(process.env.PUBLIC_HOST||'jeongukdaeri.kr');
+ const xml='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+
+  keywordEngine.coastal.urls.map(p=>'<url><loc>'+esc(new URL(p,base).href)+'</loc></url>').join('')+'</urlset>';
+ return respond(res,200,xml,'application/xml; charset=utf-8');
+}
+if(pathname==='/sitemap-locality-evidence.xml'){
+ const cached=sitemapCache.get(pathname);
+ if(cached)return respond(res,200,cached,'application/xml; charset=utf-8');
+ const base='https://'+(process.env.PUBLIC_HOST||'jeongukdaeri.kr');
+ const routes=Object.keys(sitemapOwnerByPath).filter(route=>sitemapOwnerByPath[route]===pathname);
+ const xml='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+
+  routes.map(route=>'<url><loc>'+esc(new URL(route,base).href)+'</loc></url>').join('')+'</urlset>';
+ sitemapCache.set(pathname,xml);
+ return respond(res,200,xml,'application/xml; charset=utf-8');
+}
+if(pathname==='/sitemap-history.xml'||pathname==='/sitemap-all.xml'){
+ const base='https://'+(process.env.PUBLIC_HOST||'jeongukdaeri.kr');
+ const rootSitemaps=pathname==='/sitemap-all.xml'
+  ?['/sitemap-priority.xml','/sitemap.xml','/sitemap-reviewed-routes.xml','/sitemap-verified-regions.xml','/sitemap-regional-guides.xml','/sitemap-gyeongnam-guides.xml','/sitemap-chungnam-port-guides.xml','/sitemap-published.xml','/sitemap-taksong.xml','/sitemap-daeri.xml','/sitemap-coast.xml',
+   // Do not promote thousands of formulaic 읍/면/동/리 locality pages in
+   // the public sitemap index. Keep routes and old shard URLs functional;
+   // retain province/city/county/district for broad navigation.
+   '/sitemap-locality-evidence.xml',
+   ...['city','county','district'].map(key=>'/sitemap-localities-'+key+'.xml'),
+   ...Array.from({length:Math.ceil(indexableHistoricalRides.length/500)},(_,i)=>'/sitemap-history-'+(i+1)+'.xml')]
+  :Array.from({length:Math.ceil(indexableHistoricalRides.length/500)},(_,i)=>'/sitemap-history-'+(i+1)+'.xml');
+ const xml='<?xml version="1.0" encoding="UTF-8"?><sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+rootSitemaps.map(p=>'<sitemap><loc>'+esc(new URL(base+p).href)+'</loc></sitemap>').join('')+'</sitemapindex>';
+ return respond(res,200,xml,'application/xml; charset=utf-8');
+}
+const historySitemapMatch=pathname.match(/^\/sitemap-history-([1-9][0-9]*)\.xml$/);
+if(historySitemapMatch){
+ const segment=Number(historySitemapMatch[1]),total=Math.ceil(indexableHistoricalRides.length/500);
+ if(segment>total)return respond(res,404,'존재하지 않는 운행후기 사이트맵입니다.');
+ const base='https://'+(process.env.PUBLIC_HOST||'jeongukdaeri.kr');
+ const selected=indexableHistoricalRides.slice((segment-1)*500,segment*500).filter(historySearchEligible);
+ const xml='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+selected.map(x=>'<url><loc>'+esc(new URL(base+'/reviews/history/'+x.id+'/').href)+'</loc></url>').join('')+'</urlset>';
+ return respond(res,200,xml,'application/xml; charset=utf-8');
+}
+if(pathname==='/sitemap-priority.xml'){
+ const base='https://'+(process.env.PUBLIC_HOST||'jeongukdaeri.kr');
+ const nationwideProvinceHubs=regions.filter(r=>r.level==='시도').flatMap(r=>[canonical(r.slug),servicePath(r,'taksong'),servicePath(r,'daeri')]);
+ // Prioritize real city/county landing pages alongside province hubs; never fabricate routes.
+ const priorityLocalities=[
+  '인천광역시 강화군', // Actual completed rides and dedicated indexable review-first region page.
+  '부산광역시 기장군','부산광역시 해운대구','대구광역시 수성구', // Specific high-intent regional taksong guides, not generic keyword pages.
+  '강원특별자치도 태백시','강원특별자치도 정선군','강원특별자치도 영월군',
+  '강원특별자치도 속초시','강원특별자치도 강릉시','강원특별자치도 원주시',
+  '경상남도 창원시','경상남도 진주시','경상북도 김천시',
+  '전라남도 나주시','전북특별자치도 전주시',
+  '충청북도 진천군','충청북도 음성군'
+ ];
+ // Every source-verified priority regional editorial must be discoverable here,
+ // including Gimhae and metro districts; never silently exclude a real local page.
+ const sourceVerifiedRoutes=priorityRegionalPages.map(entry=>servicePath(regionByFullName.get(entry.region),entry.kind));
+ const priorityLocalityRoutes=[...new Set([...priorityLocalities.flatMap(full=>{
+  const r=regions.find(x=>x.full_name===full);
+  return r?[servicePath(r,'taksong'),servicePath(r,'daeri')]:[];
+ }),...sourceVerifiedRoutes])];
+ // The priority sitemap must follow the same reviewed source gate as
+ // sitemap-regional-guides.xml and the internal guide links. Without this gate,
+ // dozens of near-duplicate unreviewed fare/handover pages are still advertised
+ // as priority targets even after their main guide-sitemap removal.
+ const priorityRegionalGuides=priorityLocalities.flatMap(full=>{
+  const region=regionByFullName.get(full);
+  return region?Object.entries(regionalIntentTypes).flatMap(([kind,topics])=>
+   reviewedIntentLinkKeys.has(kind+'|'+region.full_name)
+    ?topics.map(topic=>regionalIntentPath(region,kind,topic)):[]):[];
+ });
+ const nationwideRecruitmentHubs=regions.filter(r=>r.level==='시도').flatMap(r=>['/recruit/daeri/'+r.slug+'/','/recruit/taksong/'+r.slug+'/']);
+ // Prioritize nationwide commercial-intent pages before broad regional inventories.
+ // Resolve existing legal regions rather than manufacturing keyword landing URLs.
+ const nationwideCommercialPriority=['대구광역시','울산광역시','세종특별자치시'].flatMap(full=>{
+  const r=regionByFullName.get(full);
+  return r?[servicePath(r,'taksong'),servicePath(r,'daeri')]:[];
+ });
+ const urls=['/','/taksong/','/daeri/','/service/taksong/','/service/long-distance-taksong/','/recruit/taksong/','/recruit/daeri/',...nationwideCommercialPriority,'/service/card-daeri/','/region/chungcheong-daeri-taksong/','/service/long-distance-daeri/',...serviceTopicBenchmark.entries.filter(x=>x.featured!==false).map(x=>x.targetPath),'/business/','/business/used-car/','/business/rental-car/','/business/export-port/','/business/scrapyard/','/business/auction/','/daeri/tourist-spots/','/coverage/','/reviews/completed-calls-20261114/','/reviews/integrated-20261114/',...nationwideProvinceHubs,...priorityLocalityRoutes,...[...metroLongDistanceFocus.keys()].flatMap(name=>{const r=regionByFullName.get(name);return r?['daeri','taksong'].map(kind=>servicePath(r,kind)).filter(url=>sitemapOwnerByPath[url]==='/sitemap-priority.xml'):[]}),'/taksong/seoul/dongdaemun-gu/jegi-dong/',...priorityRegionalGuides,...nationwideRecruitmentHubs,'/설악산탁송/','/region/busan-daeri-taksong/','/region/daegu-daeri-taksong/','/region/innovation-cities/','/daeri/','/route-taksong/','/설악산탁송/','/지리산탁송/','/special/cycling-trail-transport/','/service/long-distance-taksong/','/service/golf/','/service/corporate/','/service/daily-driver/','/service/taksong/','/business/used-car/','/business/rental-car/','/business/auction/','/business/export-port/','/taksong/types/','/fare/','/fare/routes/','/reviews/history/','/reviews/taksong/','/reviews/ride-record-stories/','/reviews/verified/','/routes/reviewed/','/region/','/find/','/service/corporate/','/service/heavy-truck-taksong/','/service/aerial-work-truck-taksong/','/service/ladder-truck-taksong/','/business/rental-car/','/business/used-car/','/business/export-port/','/business/auction/','/blog/taksong-categories/','/blog/archive/gyeongsang-taksong/','/blog/archive/vehicle-taksong/','/blog/archive/general-daeri/','/blog/','/blog/archive/','/blog/archive/categories/','/blog/guides/','/blog/daeri-regions/',...blogHashtagArticlePaths,...["/blog/daeri-regions/sanjeong-lake/","/blog/daeri-regions/baegun-valley/","/blog/daeri-regions/jangheung-valley/","/blog/daeri-regions/namhansanseong/","/blog/daeri-regions/gapyeong-hyeonri/","/blog/daeri-regions/gapyeong-seorak/","/blog/daeri-regions/ilyeong-valley/","/blog/daeri-regions/bukhansan-valley/","/blog/daeri-regions/buyeo-daeri/","/blog/daeri-regions/daegu-daeri/"],...[...["/blog/guides/seoraksan-handover/","/blog/guides/jirisan-hiking-return/","/blog/guides/bicycle-certification-pickup/","/blog/guides/golf-daily-driver/","/blog/guides/corporate-card-daeri/","/blog/guides/service-center-car-transfer/","/blog/guides/cargo-truck-road-delivery/","/blog/guides/airport-terminal-parking/","/blog/guides/rental-return-accident-car/","/blog/guides/auction-export-car-yard/"]],'/route-taksong/centers/','/travel/food-map/','/taksong/jeju/','/recruit/daeri/','/recruit/taksong/',
+  '/blog/seoul-taksong/',...seoulEditorialGroups.map(g=>'/blog/seoul-taksong/'+g.slug+'/'),
+  '/special/national-cycling-tour/',
+  '/route-taksong/courses/eastcoast/',
+  '/route-taksong/courses/geumgang/',
+  '/route-taksong/courses/nakdonggang/',
+  '/route-taksong/courses/ocheon/',
+  '/route-taksong/courses/seomjin/',
+  '/route-taksong/courses/yeongsan/',
+  '/daeri/gangwon/jeongseon-gun/sabuk-eup/',
+  '/daeri/incheon/yeongjong-gu/eulwang-dong/',
+  '/daeri/incheon/yeongjong-gu/unseo-dong/',
+  '/taksong/gangwon/jeongseon-gun/sabuk-eup/',
+  '/taksong/incheon/yeongjong-gu/unseo-dong/',
+  '/daeri/gangwon/gangreung-si/jumunjin-eup/',
+  '/taksong/gangwon/gangreung-si/jumunjin-eup/',
+  '/daeri/incheon/ganghwa-gun/yangdo-myeon/',
+  '/daeri/gyeonggi/gapyeong-gun/gapyeong-eup/',
+  '/daeri/seoul/gangnam-gu/yeoksam-dong/',
+  '/taksong/incheon/ganghwa-gun/yangdo-myeon/',
+  '/taksong/gyeonggi/gapyeong-gun/gapyeong-eup/',
+  '/taksong/seoul/gangnam-gu/yeoksam-dong/',
+  ...blogRideHighlights.map(x=>'/reviews/history/'+(historyCanonicalById[x.id]||x.id)+'/')];
+ // Keep priority discovery bounded to nationwide hubs, services and editorial guides; curated regions remain in service sitemaps.
+ const xml='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+[...new Set(urls)].map(p=>'<url><loc>'+esc(new URL(base+p).href)+'</loc></url>').join('')+'</urlset>';
+ return respond(res,200,xml,'application/xml; charset=utf-8');
+}
+if(pathname==='/sitemap-daeri.xml'||pathname==='/sitemap-taksong.xml'){const service=pathname==='/sitemap-daeri.xml'?'daeri':'taksong';const base='https://'+(process.env.PUBLIC_HOST||'jeongukdaeri.kr');const cached=sitemapCache.get(pathname);if(cached)return respond(res,200,cached,'application/xml; charset=utf-8');// Keep existing 20,562 region URLs usable for route lookup, but prioritize the
+ // 17 province hubs and 12 hand-curated driver regions for Naver crawl discovery.
+ // Both sitemaps now prioritize useful province hubs and operationally relevant city/district pages.
+ // Other valid regional URLs remain available through navigation and search; no data is deleted.
+ // Use the same nationwide selection rules for both services; avoid city-only boosts.
+ const baseRoutes=['/'+service+'/',...(service==='daeri'?['/service/long-distance-daeri/',...daeriTravelGuides.destinations.map(daeriTravelGuides.pathFor)]:['/service/taksong/','/service/taksong-purpose/','/service/long-distance-taksong/','/service/heavy-truck-taksong/','/service/aerial-work-truck-taksong/','/service/ladder-truck-taksong/','/business/','/business/rental-car/','/business/used-car/','/business/auction/','/business/export-port/','/business/scrapyard/','/설악산탁송/','/지리산탁송/','/route-taksong/','/route-taksong/centers/'])];
+ // Always retain the first three verified 50-keyword batches in discovery,
+ // before rotating through the remaining curated 2,700 locality targets.
+ const primaryRegions=regions.filter(r=>r.level==='시도'||priorityByKey.has(service+'|'+r.full_name));
+ const primarySlugs=new Set(primaryRegions.map(r=>r.slug));
+ const additionalCurated=regions.filter(r=>!primarySlugs.has(r.slug)&&focus50ByKey.has(service+'|'+r.full_name));
+ // Interleave curated districts by all 17 provinces instead of filling the
+ // bounded discovery sitemap in registry/keyword insertion order.
+ const provinceNames=regions.filter(r=>r.level==='시도').map(r=>r.full_name);
+ const provinceBuckets=new Map(provinceNames.map(name=>[name,[]]));
+ const otherCurated=[];
+ for(const region of additionalCurated){
+  const province=provinceNames.find(name=>region.full_name.startsWith(name+' '));
+  if(province)provinceBuckets.get(province).push(region);
+  else otherCurated.push(region);
+ }
+ const nationwideCurated=[];
+ let more=true;
+ while(more){
+  more=false;
+  for(const bucket of provinceBuckets.values()){
+   if(bucket.length){nationwideCurated.push(bucket.shift());more=true}
+  }
+ }
+ // Reserve province hubs, then round-robin all curated regions across 17 provinces.
+ // A large focus list in one city must not exhaust the 500-URL sitemap.
+ const provinceHubs=primaryRegions.filter(r=>r.level==='시도');
+ const candidateRegions=[...new Map([...primaryRegions.filter(r=>r.level!=='시도'),...nationwideCurated,...otherCurated].map(r=>[r.slug,r])).values()];
+ const balancedBuckets=new Map(provinceNames.map(name=>[name,[]]));
+ const unmatchedRegions=[];
+ for(const region of candidateRegions){
+  const province=provinceNames.find(name=>region.full_name.startsWith(name+' '));
+  if(province)balancedBuckets.get(province).push(region);
+  else unmatchedRegions.push(region);
+ }
+ const balancedRegions=[];
+ let hasMore=true;
+ while(hasMore){
+  hasMore=false;
+  for(const bucket of balancedBuckets.values()){
+   if(bucket.length){balancedRegions.push(bucket.shift());hasMore=true}
+  }
+ }
+ const uniqueBaseRoutes=[...new Set(baseRoutes)];
+ // Reserve all first 150 hand-reviewed SEO focus localities before the
+ // bounded round-robin discovery list; otherwise high-volume regional
+ // keywords can disappear from the sitemap as the 2,900-target set grows.
+ const firstFocusNames=new Set([...naverFocus50,...naverFocusNext50,...naverFocusThird50].filter(x=>x.kind===service).map(x=>x.region));
+ const firstFocusRegions=regions.filter(r=>firstFocusNames.has(r.full_name));
+ // A URL advertised in a sitemap must not answer with a noindex meta tag.
+ // The 2026-11-15 full crawler audit found 67 such URLs; every one was a
+ // source-only '리' village, not a reviewed priority landing page.  Keep the
+ // actual village pages available for directions and quote lookup, but promote
+ // only villages with a real public completion or preserved ride-history
+ // evidence; editing a 2,900-keyword guide alone is not ride evidence.
+ const sitemapRegionIndexable=r=>{
+  if(r.level!=='리'||priorityByKey.has(service+'|'+r.full_name)||hasReviewedVillageServiceGuide(r,service))return true;
+  if(regionalServiceEvidence(r,service).length)return true;
+  return publicRides.some(ride=>ride.service===service&&tripMatchesRegion(ride,r));
+ };
+ // Filter before the 500-entry limit: excluded noindex villages must not
+ // waste sitemap slots, and the next useful district/municipality stays visible.
+ const discoveryRegions=[...new Map([...provinceHubs,...firstFocusRegions,...balancedRegions,...unmatchedRegions]
+  .filter(r=>sitemapOwnerByPath[servicePath(r,service)]===pathname)
+  .filter(sitemapRegionIndexable).map(r=>[r.slug,r])).values()]
+  .slice(0,Math.max(0,500-uniqueBaseRoutes.length));
+ // Do not submit generated business-card illustrations for separate image crawling.
+ // Keep actual HTML region pages and all on-page images intact.
+ const xml='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+uniqueBaseRoutes.map(route=>'<url><loc>'+esc(new URL(base+route).href)+'</loc></url>').join('')+discoveryRegions.map(r=>'<url><loc>'+esc(new URL(base+servicePath(r,service)).href)+'</loc></url>').join('')+'</urlset>';sitemapCache.set(pathname,xml);return respond(res,200,xml,'application/xml; charset=utf-8')}
+if(pathname==='/sitemap.xml'){
+ const base='https://'+(process.env.PUBLIC_HOST||'jeongukdaeri.kr');
+ const cached=sitemapCache.get(pathname);
+ if(cached)return respond(res,200,cached,'application/xml; charset=utf-8');
+ // A new site should first expose helpful national hubs, curated regions and
+ // SOURCE-VERIFIED trips, not 20k near-identical directory pages or 500k routes.
+ // All historic URLs remain reachable; this is a crawl-discovery change only.
+ const provinceRegions=regions.filter(r=>r.level==='시도');
+ const focused=[
+  // Give every province equal crawl-discovery priority before city-specific guides.
+  '/','/coverage/','/region/','/daeri/','/taksong/',
+  // Protect factual mountain handover hubs: previously buried beyond the
+  // 499-entry cutoff and flagged missing by the production SEO monitor.
+  '/설악산탁송/','/지리산탁송/',
+  // Keep all hand-reviewed locality pages ahead of the bounded 499-URL cutoff.
+  ...priorityRegionalPages.map(entry=>servicePath(regionByFullName.get(entry.region),entry.kind)),
+  // Previously exposed canonical Jegi-dong taksong URL; no broad locality-sitemap expansion.
+  '/taksong/seoul/dongdaemun-gu/jegi-dong/',
+  // Preserve core cycling handover guides before large regional lists and the 499-URL cutoff.
+  '/route-taksong/','/route-taksong/centers/','/special/cycling-trail-transport/',
+  // Core automobile delivery services take priority in crawl discovery.
+  '/service/taksong/','/service/taksong-purpose/','/service/long-distance-taksong/','/service/heavy-truck-taksong/','/service/aerial-work-truck-taksong/','/service/ladder-truck-taksong/',
+  '/taksong/types/',
+  // Three existing, now individually explained passenger-center pages; no 44 near-identical new URLs.
+  ...['현대서비스센터탁송','벤츠서비스센터탁송','볼보서비스센터탁송'].map(vehicleTopicPath),
+  '/taksong/jeju/','/reviews/taksong/','/fare/',
+  '/business/','/business/used-car/','/business/rental-car/','/business/export-port/','/business/scrapyard/','/business/auction/',
+  // Curated high-intent automobile delivery localities, only where official legal-region records exist.
+  ...[
+   '부산광역시','대구광역시','울산광역시','세종특별자치시',
+   '경상남도 창원시','경상남도 진주시','경상북도 김천시',
+   '강원특별자치도 원주시','강원특별자치도 속초시','강원특별자치도 강릉시',
+   '전라남도 나주시'
+  ].map(name=>regionByFullName.get(name)).filter(Boolean).map(r=>servicePath(r,'taksong')),
+  ...provinceRegions.flatMap(r=>[canonical(r.slug),servicePath(r,'daeri'),servicePath(r,'taksong')]),
+  // These genuine category guides must be listed before the 499-URL limit;
+  // the national driver destinations can otherwise exhaust the sitemap first.
+  '/places/','/taksong/types/',
+  ...placeCategories.map(x=>'/places/'+encodeURIComponent(x[0])+'/'),
+  ...['렉카탁송','전기차탁송','블루핸즈탁송'].filter(name=>vehicleTopicMap.has(name)).map(vehicleTopicPath),
+  '/region/innovation-cities/',...innovationFocusEntries.map(x=>servicePath(regionByFullName.get(x.region),x.kind)),
+  '/blog/guides/',...[...["/blog/guides/seoraksan-handover/","/blog/guides/jirisan-hiking-return/","/blog/guides/bicycle-certification-pickup/","/blog/guides/golf-daily-driver/","/blog/guides/corporate-card-daeri/","/blog/guides/service-center-car-transfer/","/blog/guides/cargo-truck-road-delivery/","/blog/guides/airport-terminal-parking/","/blog/guides/rental-return-accident-car/","/blog/guides/auction-export-car-yard/"]],
+  // Province and locality discovery is provided by the balanced registry selection below.
+ 
+  ...daeriTravelGuides.destinations.map(daeriTravelGuides.pathFor),
+  '/','/coverage/','/taksongdaeri/','/daeri/','/taksong/','/travel/food-map/','/taksong/jeju/','/fare/','/fare/jeju/',
+  '/reviews/','/reviews/completed-calls-20261114/','/reviews/integrated-20261114/','/reviews/history/','/reviews/taksong/','/reviews/ride-record-stories/','/reviews/verified/',...publishedCaseEntries.slice(0,40).map(x=>x.path),'/routes/reviewed/','/blog/','/blog/archive/','/find/',
+  // Search value comes from publicly verified completed rides, not mass-generated localities.
+  ...publicRides.slice(0,60).map(rideUrl),
+  '/route-taksong/','/route-taksong/centers/','/설악산탁송/','/지리산탁송/','/special/cycling-trail-transport/',
+   ...blogArchive.groups.map(g=>'/blog/archive/'+g.id+'/'),'/region/',
+  '/service/golf/','/service/taksong/','/recruit/daeri/','/recruit/taksong/',
+  '/service/daily-driver/','/service/long-distance-taksong/',
+  '/service/corporate/','/taksong/types/','/places/','/activities/',
+  '/special/24-hour-service/',
+  '/business/','/business/rental-car/','/business/used-car/',
+  '/business/auction/','/business/scrapyard/','/business/export-port/',
+  ...placeCategories.map(x=>'/places/'+encodeURIComponent(x[0])+'/'),
+  ...vehicleTopics.map(([name])=>vehicleTopicPath(name)),
+  ...priorityRegionalPages.map(p=>servicePath(regionByFullName.get(p.region),p.kind)),
+  '/blog/seoul-taksong/',...seoulEditorialGroups.map(g=>'/blog/seoul-taksong/'+g.slug+'/'),
+  '/blog/archive/categories/',
+  '/blog/daeri-regions/',...blogHashtagArticlePaths,'/blog/taksong-categories/','/region/busan-daeri-taksong/','/region/daegu-daeri-taksong/','/region/incheon-daeri-taksong/',...["/blog/daeri-regions/sanjeong-lake/","/blog/daeri-regions/baegun-valley/","/blog/daeri-regions/jangheung-valley/","/blog/daeri-regions/namhansanseong/","/blog/daeri-regions/gapyeong-hyeonri/","/blog/daeri-regions/gapyeong-seorak/","/blog/daeri-regions/ilyeong-valley/","/blog/daeri-regions/bukhansan-valley/","/blog/daeri-regions/buyeo-daeri/","/blog/daeri-regions/daegu-daeri/"],
+  // Additional completed trips are already linked from /reviews/verified/ and route sitemaps.
+  ...featuredTaksongRoutes.map(r=>'/taksong/route/'+r.slug+'/'),
+  ...featuredDaeriRoutes.map(r=>'/daeri/route/'+r.slug+'/'),
+  // Keep a limited selection of reviewed routes in the main sitemap;
+  // the dedicated reviewed-routes sitemap retains all source-backed routes.
+  ...routeKeywordPages.reviewed.entries.slice(0,50).map(e=>routeKeywordPages.reviewed.routePath(e)),
+  ...keywordEngine.activityUrls,
+  // Curated guides and verified routes remain ahead of rotating locality entries.
+  ...(() => { const names=provinceRegions.map(r=>r.full_name); const buckets=new Map(names.map(n=>[n,[]])); for(const p of naverFocus2900){ const region=regionByFullName.get(p.region); if(!region)continue; const province=names.find(n=>region.full_name===n||region.full_name.startsWith(n+' ')); if(province)buckets.get(province).push(servicePath(region,p.kind)); } const selected=[]; let more=true; while(more&&selected.length<200){ more=false; for(const bucket of buckets.values()){ if(bucket.length){ selected.push(bucket.shift());more=true; if(selected.length>=200)break; } } } return selected; })()
+ ];
+ // The primary discovery map stays intentionally under 500 URLs; deeper regional
+ // and completed-route pages remain reachable in their dedicated sitemaps.
+ const urls=[...new Set(focused)].slice(0,499);
+ // Never allow new keyword targets to displace reviewed regional guide URLs.
+ const sitemapUrls=new Set(urls);
+ const missingReviewed=priorityRegionalPages.map(entry=>servicePath(regionByFullName.get(entry.region),entry.kind)).filter(p=>!sitemapUrls.has(p));
+ if(missingReviewed.length)throw Error('Reviewed region guides missing from primary sitemap: '+missingReviewed.join(', '));
+ for(const hub of ['/설악산탁송/','/지리산탁송/'])if(!sitemapUrls.has(hub))throw Error('Priority mountain hub missing from main sitemap: '+hub);
+ const xml='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+urls.map(p=>'<url><loc>'+esc(new URL(base+p).href)+'</loc></url>').join('')+'</urlset>';
+ sitemapCache.set(pathname,xml);
+ return respond(res,200,xml,'application/xml; charset=utf-8');
+}
+const intentMatch=pathname.match(/^\/(daeri|taksong)\/([a-z0-9-]+(?:\/[a-z0-9-]+)*)\/(fare|long-distance|handover)\/?$/);
+if(intentMatch){const [,kind,regionPath,topic]=intentMatch,r=byPath.get(regionPath);if(!r||!regionalIntentSlugs.has(r.slug)||!regionalIntentTypes[kind].includes(topic))return respond(res,404,'지역별 이용 안내를 찾을 수 없습니다.');const target=regionalIntentPath(r,kind,topic);if(pathname!==target){res.writeHead(301,{location:target});return res.end()}return respond(res,200,regionalIntentPage(r,kind,topic))}
+// Live Supabase regional keyword lookup; database remains authoritative and is not bundled into builds.
+if(pathname==='/region-live/'||pathname==='/region-live'){return (async()=>{
+ const q=String(u.searchParams.get('q')||'').trim().slice(0,75);
+ const form='<form method="get" action="/region-live/"><label>지역·서비스 검색 <input name="q" maxlength="75" value="'+esc(q)+'" placeholder="예: 부산탁송, 역삼동대리" required></label><button type="submit">실시간 조회</button></form>';
+ let rows='',notice='지역명과 탁송·대리운전·대리를 입력해 검색하세요.';
+ if(q.length>=2){
+  try{
+   const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),4500);
+   let data;
+   try{const key=q.normalize('NFC');const hit=regionSearchCache.get(key);if(hit&&hit.expires>Date.now()){data=hit.data}else{const api=await fetch('https://xgdijyiotsemfnsuwwoi.supabase.co/functions/v1/region-keyword-search?q='+encodeURIComponent(q),{signal:ctrl.signal});if(!api.ok)throw Error('HTTP '+api.status);data=await api.json();if(regionSearchCache.size>=100)regionSearchCache.delete(regionSearchCache.keys().next().value);regionSearchCache.set(key,{data,expires:Date.now()+60000})}}finally{clearTimeout(timer)}
+   rows=(Array.isArray(data.results)?data.results:[]).slice(0,30).map(x=>{const target=canonicalForKeywordRecord(x,regionByFullName,servicePath);return target?'<li><a href="'+esc(target)+'">'+esc(x.keyword)+'</a> <small>'+esc(x.region)+'</small></li>':'';}).join('');
+   notice=rows?'Supabase 등록 지역 검색 결과입니다.':'일치하는 등록 지역 검색어가 없습니다.';
+  }catch(err){console.error('region-live database lookup',err.message);notice='실시간 지역 검색을 일시적으로 사용할 수 없습니다. 기존 지역 안내를 이용하세요.'}
+ }
+ const body='<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,follow"><title>전국 읍면동리 실시간 탁송·대리운전 검색 | 스마트24</title></head><body><main style="max-width:760px;margin:30px auto;padding:20px;font:17px/1.7 sans-serif"><h1>전국 읍·면·동·리 탁송·대리운전 실시간 검색</h1>'+form+'<p>'+esc(notice)+'</p><ul>'+rows+'</ul><p><a href="/region/">전체 지역 안내</a> · <a href="tel:18114294">상담 1811-4294</a></p><p>실제 기사 배정과 요금은 지역·시간·기사 수급에 따라 확인됩니다.</p></main></body></html>';
+ return respond(res,200,body,'text/html; charset=utf-8');
+})().catch(err=>{console.error('region-live handler error',err);return respond(res,500,'지역 검색 오류')})}
+// The Sejong administrative grouping is not a customer locality. Only its exact standalone paths redirect; all descendant canonicals stay unchanged.
+const sejongInternalGroup=pathname.match(/^\/(daeri|taksong)\/sejong\/jikhal\/?$/);
+if(sejongInternalGroup){res.writeHead(301,{location:'/'+sejongInternalGroup[1]+'/sejong/'+u.search});return res.end()}
+const hierarchicalMatch=pathname.match(/^\/(daeri|taksong)\/([a-z0-9-]+(?:\/[a-z0-9-]+)*)\/?$/);
+if(hierarchicalMatch){const r=byPath.get(hierarchicalMatch[2]);if(!r)return respond(res,404,'지역 정보를 찾을 수 없습니다.');const target=servicePath(r,hierarchicalMatch[1]);if(pathname!==target){res.writeHead(301,{location:target+u.search});return res.end()}return regionalPageCache.get(hierarchicalMatch[1]+'|'+r.slug,()=>servicePage(r,hierarchicalMatch[1])).then(html=>{
+ // Add the original-source, direction-labelled v2 evidence on two canonical pages only.
+ // Existing article title, canonical, fare engine, reviews and regional navigation stay unchanged.
+ if(target==='/daeri/sejong/'||target==='/taksong/busan/'){
+  try{const evidence=localServiceEvidenceForPath(target);if(evidence&&html.includes('</main>'))html=html.replace('</main>',evidence+'</main>');}
+  catch(error){console.error('v2 regional evidence unavailable:',error.message);}
+ }
+ return respond(res,200,html);
+}).catch(err=>{console.error('regional page error',err);respond(res,500,'페이지 생성 오류')})}
+const serviceMatch=pathname.match(/^\/service\/(area-[0-9]+)\/(daeri|taksong)\/?$/);if(serviceMatch){const r=bySlug.get(serviceMatch[1]);if(!r)return respond(res,404,'지역 정보를 찾을 수 없습니다.');res.writeHead(301,{location:servicePath(r,serviceMatch[2]).replace(/^\/(daeri|taksong)\/sejong\/jikhal\/$/,'/$1/sejong/')});return res.end()}
+const curatedRegionFiles=new Set(['seoul-daeri-taksong','gyeonggi-daeri-taksong','incheon-daeri-taksong','busan-daeri-taksong','daegu-daeri-taksong','gangwon-daeri-taksong','gangneung-taksong','detail']);
+const match=pathname.match(/^\/region\/([^/]+)\/?$/);
+if(match){
+ const r=bySlug.get(match[1]);
+ if(r)return respond(res,200,regionPage(r));
+ if(match[1]==='detail'){
+  const region=String(u.searchParams.get('region')||'').trim(), parent=String(u.searchParams.get('parent')||'').trim();
+  if(region){const matches=regions.filter(x=>x.name===region&&(!parent||x.parent_name===parent));
+   if(matches.length===1){const kind=u.searchParams.get('kind')==='daeri'?'daeri':'taksong';res.writeHead(302,{location:servicePath(matches[0],kind),'cache-control':'no-store'});return res.end()}}
+ }
+ if(curatedRegionFiles.has(match[1])){
+  try{return respond(res,200,fs.readFileSync(path.join(ROOT,'region',match[1],'index.html')),'text/html; charset=utf-8')}
+  catch{return respond(res,404,'지역 안내를 찾을 수 없습니다.')}
+ }
+ return respond(res,404,'지역 정보를 찾을 수 없습니다.');
+}
+if(/^\/(?:data(?:\/|$)|server\.js|package(?:-lock)?\.json|HOSTING_SETUP\.md|tests\/|\.github\/|node_modules\/|\.env)/i.test(pathname))return respond(res,403,'접근 불가');
+let p=path.resolve(ROOT,'.'+pathname);
+if(!p.startsWith(ROOT+path.sep)&&p!==ROOT)return respond(res,403,'접근 불가');
+try{
+ if(fs.statSync(p).isDirectory())p=path.join(p,'index.html');
+ const ext=path.extname(p).toLowerCase();
+ const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'application/javascript; charset=utf-8','.json':'application/json; charset=utf-8','.xml':'application/xml; charset=utf-8','.txt':'text/plain; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.avif':'image/avif','.ico':'image/x-icon'};
+ if(!types[ext])return respond(res,403,'허용되지 않는 형식');
+ if(['.html','.json','.xml','.txt'].includes(ext)){
+  return fs.readFile(p,(error,data)=>error?respond(res,404,'페이지를 찾을 수 없습니다'):respond(res,200,data,types[ext]));
+ }
+ // Images, CSS and JavaScript need cache validation and nonblocking streaming.
+ // Previously every asset used synchronous readFileSync on the single Node event loop.
+ const stat=fs.statSync(p),etag='"'+stat.size.toString(16)+'-'+Math.round(stat.mtimeMs).toString(16)+'"';
+ // Conversion tracking must revalidate on each request after a Cloudtype deployment;
+ // a stale JS file can silently suppress visits, fare submissions and phone taps.
+ const analyticsAsset=pathname==='/assets/traffic-analytics.js';
+ const headers={'content-type':types[ext],'cache-control':analyticsAsset?'no-cache, max-age=0, must-revalidate':'public, max-age=3600, must-revalidate','etag':etag,'x-content-type-options':'nosniff'};
+ if(req.headers['if-none-match']===etag){res.writeHead(304,headers);return res.end()}
+ res.writeHead(200,{...headers,'content-length':stat.size});
+ if(req.method==='HEAD')return res.end();
+ return fs.createReadStream(p).on('error',()=>res.destroy()).pipe(res);
+}catch{return respond(res,404,'페이지를 찾을 수 없습니다')}
+}).listen(PORT,'0.0.0.0',function(){console.log('Dynamic website listening on '+this.address().port);});
+);
  const inspectionTarget=heavyInspection.test(inspectionQuery)?'/service/heavy-truck-taksong/#heavy-truck-inspection-tuning-20261215':generalInspection.test(inspectionQuery)?'/service/taksong-purpose/#vehicle-inspection-tuning-20261215':null;
  if(inspectionTarget){res.writeHead(302,{location:inspectionTarget,'cache-control':'no-store'});return res.end();}
  const recruitTarget=recruitmentIntent(searchIntent);
