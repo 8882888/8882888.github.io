@@ -5323,6 +5323,8 @@ if(pathname==='/sitemap.xml'){
  const focused=[
   // Give every province equal crawl-discovery priority before city-specific guides.
   '/','/coverage/','/region/','/daeri/','/taksong/',
+  // Existing high-intent canonical service hubs, before the discovery cutoff.
+  '/service/card-daeri/','/service/long-distance-daeri/','/special/24-hour-service/','/service/corporate/',
   // Protect factual mountain handover hubs: previously buried beyond the
   // 499-entry cutoff and flagged missing by the production SEO monitor.
   '/설악산탁송/','/지리산탁송/',
