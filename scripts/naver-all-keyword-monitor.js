@@ -237,7 +237,14 @@ async function main(){
       endpoint.search=new URLSearchParams({query,display:'100',start:'1'}).toString();
       const res=await fetch(endpoint,{headers:{'X-NCP-APIGW-API-KEY-ID':id,'X-NCP-APIGW-API-KEY':secret},signal:AbortSignal.timeout(12000)});
       if(!res.ok)throw Error('HTTP '+res.status);
-      const data=await res.json();if(!Array.isArray(data.items))throw Error('Invalid response');
+      let data=await res.json();
+      // Retry a malformed successful response once; never retry authorization or quota errors.
+      if(!Array.isArray(data?.items)){
+        const retry=await fetch(endpoint,{headers:{'X-NCP-APIGW-API-KEY-ID':id,'X-NCP-APIGW-API-KEY':secret},signal:AbortSignal.timeout(12000)});
+        if(!retry.ok)throw Error('HTTP '+retry.status);
+        data=await retry.json();
+        if(!Array.isArray(data?.items))throw Error('Invalid response after one retry');
+      }
       const targetPath=targetFor(query,truckQueries,regionalTargets);
       report.results.push(diagnose({query,inspected:data.items.length,matches:inspect(data.items),comparisons:Object.fromEntries(COMPETITORS.map(d=>[d,inspect(data.items,d)])),targetPath,targetSitemapOwner:targetPath?owners[targetPath]||null:null}));
     }catch(e){failures++;report.failureDetails.push({query,error:e.message});report.results.push({query,error:e.message});if(/HTTP (401|403|429)/.test(e.message)||failures>=5)break;}
