@@ -820,6 +820,17 @@ const historicalRides=(Array.isArray(rides)?rides:[]).map((x,i)=>{
 });
 const historicalRideById=new Map(historicalRides.map(x=>[x.id,x]));
 const historyCanonicalById=load('data/seo-history-duplicates.json').canonicalById;
+ // Verify every public record against its source row without logging private addresses.
+ for(let i=0;i<historicalRides.length;i++){
+  const source=rides[i], record=historicalRides[i];
+  if(record.date!==source.date||record.fare!==(source.fare||'')||
+     record.departure!==completedRidePublicPlace(source.departure)||
+     record.destination!==completedRidePublicPlace(source.destination)){
+   throw Error('Historical ride source mismatch: '+record.id);
+  }
+ }
+ console.info('SEO_RIDE_SOURCE_AUDIT '+JSON.stringify({checked:historicalRides.length,mismatches:0,scope:'source-to-public-model',fields:['date','departure','destination','fare']}));
+
 // A record with neither public origin nor public destination remains available
 // under its immutable history URL, but must not be treated as a distinct
 // geographic search landing page. Do not infer either place from private notes.
