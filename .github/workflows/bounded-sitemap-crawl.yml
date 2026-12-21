@@ -62,6 +62,8 @@ jobs:
           slot=(int(time.time())//7200)%slots
           selected=urls[slot*batch:(slot+1)*batch]
           rows=[]
+          signatures={}
+          evidenceSets={}
           for url in selected:
               start=time.monotonic(); row={'url':url,'issues':[]}
               try:
@@ -71,6 +73,12 @@ jobs:
                   h={k.lower():v for k,v in headers.items()}
                   p=Meta(); p.feed(body.decode('utf-8','replace'))
                   main=' '.join(' '.join(p.parts).split())
+                  normalized=re.sub(r'\s+','',main)
+                  shingles={normalized[i:i+5] for i in range(max(0,len(normalized)-4))}
+                  signatures[url]=set(sorted(int.from_bytes(hashlib.blake2b(x.encode(),digest_size=8).digest(),'big') for x in shingles)[:256])
+                  evidence={urllib.parse.urljoin(url,x).split('#')[0].split('?')[0] for x in p.links if re.search(r'/reviews/history/[^/?#]+/',x)}
+                  evidenceSets[url]=evidence
+                  row['historicalRideLinks']=len(evidence)
                   row['mainChars']=len(main)
                   row['mainHash']=hashlib.sha256(main.encode()).hexdigest() if main else None
                   row['internalLinks']=len({urllib.parse.urljoin(url,x) for x in p.links if urllib.parse.urlsplit(urllib.parse.urljoin(url,x)).netloc=='jeongukdaeri.kr'})
@@ -81,6 +89,21 @@ jobs:
               except Exception as e: row['issues'].append(str(e))
               row['ms']=round((time.monotonic()-start)*1000); rows.append(row)
               time.sleep(0.5)
+          for row in rows:
+              url=row['url']; sig=signatures.get(url,set())
+              if not sig: continue
+              best=(0,None)
+              for other,otherSig in signatures.items():
+                  if other==url or not otherSig: continue
+                  sample=set(sorted(sig|otherSig)[:256])
+                  score=len(sample&sig&otherSig)/len(sample)
+                  if score>best[0]: best=(score,other)
+              row['nearestMainSimilarity']=round(best[0],3)
+              row['nearestMainUrl']=best[1]
+              if best[0]>=0.85: row['issues'].append('review-near-duplicate')
+              if urllib.parse.urlsplit(url).path.startswith(('/daeri/','/taksong/')):
+                  own=evidenceSets.get(url,set())
+                  row['historicalRideLinksSharedInBatch']=len(own & set().union(*(v for k,v in evidenceSets.items() if k!=url)))
           groups={}
           for row in rows:
               if row.get('mainHash'): groups.setdefault(row['mainHash'],[]).append(row['url'])
