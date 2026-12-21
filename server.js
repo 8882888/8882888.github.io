@@ -3401,7 +3401,7 @@ function applySeo(html,route){
   const schema={
    '@context':'https://schema.org','@type':'WebPage',
    name, url:host+route,
-   description:rule.description||'스마트24 대리운전·자동차탁송 안내',
+   description:rule.description||'전국 대리운전·자동차탁송 안내',
    isPartOf:{'@type':'WebSite',name:SITE_NAME,url:host+'/','@id':host+'/#website'}
   };
   // The two national canonical hubs describe distinct services, not local
