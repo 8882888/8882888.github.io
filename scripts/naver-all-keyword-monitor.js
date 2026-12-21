@@ -230,6 +230,7 @@ async function main(){
   const save=()=>fs.writeFileSync('naver-all-keyword-result.json',JSON.stringify(report,null,2)+'\n');
   if(!id||!secret){report.error='Missing Naver Search API credentials';save();throw Error(report.error);}
   let failures=0;
+  report.failureDetails=[];
   for(const query of selected.queries){
     try{
       const endpoint=new URL('https://naverapihub.apigw.ntruss.com/search/v1/webkr');
@@ -239,7 +240,7 @@ async function main(){
       const data=await res.json();if(!Array.isArray(data.items))throw Error('Invalid response');
       const targetPath=targetFor(query,truckQueries,regionalTargets);
       report.results.push(diagnose({query,inspected:data.items.length,matches:inspect(data.items),comparisons:Object.fromEntries(COMPETITORS.map(d=>[d,inspect(data.items,d)])),targetPath,targetSitemapOwner:targetPath?owners[targetPath]||null:null}));
-    }catch(e){failures++;report.results.push({query,error:e.message});if(/HTTP (401|403|429)/.test(e.message)||failures>=5)break;}
+    }catch(e){failures++;report.failureDetails.push({query,error:e.message});report.results.push({query,error:e.message});if(/HTTP (401|403|429)/.test(e.message)||failures>=5)break;}
   }
   report.unattempted=selected.queries.length-report.results.length;
   report.checked=report.results.filter(r=>!r.error).length;
@@ -259,7 +260,10 @@ async function main(){
     const lines=report.results.filter(r=>PRIORITY.includes(r.query)).map(r=>'| '+r.query+' | '+(r.siteBestPosition??'미발견')+' | '+(r.targetBestPosition??'미확인')+' | '+(r.bestCompetitor?r.bestCompetitor.domain+' '+r.bestCompetitor.position:'미확인')+' | '+(r.visibility||'오류')+' |');
     fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'\n## 주요 검색어 대표 URL 비교\n\n| 검색어 | 사이트 | 대표 URL | 경쟁 결과 | 상태 |\n|---|---:|---:|---|---|\n'+lines.join('\n')+'\n\n- 대표 URL 확인: '+report.targetFound+'\n- 다른 자사 URL만 확인: '+report.otherPageOnly+'\n- 목표 URL 미설정: '+report.targetUnknown+'\n- 사이트맵 미등록 대표 URL (색인 적격성 별도 검수): '+report.targetOutsideSitemap+'\n- 개선 후보: '+report.opportunities.length+'\n');
   }
-  if(failures||report.unattempted)throw Error('Partial search monitoring; inspect artifact');
+  if(failures||report.unattempted){
+    console.error(JSON.stringify({failureDetails:report.failureDetails,unattempted:report.unattempted}));
+    throw Error('Partial search monitoring; inspect artifact');
+  }
 }
 if(require.main===module)main().catch(e=>{console.error(e.message);process.exitCode=1;});
 module.exports={inventory,plan,rotation,PRIORITY,SUFFIXES,diagnose,SPECIAL_TARGETS,targetFor,truckTargetQueries,regionalTargetMap,regionalAliasTargets,reviewedRouteTargets,FOCUS_GROUPS};
