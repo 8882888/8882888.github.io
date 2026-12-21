@@ -122,6 +122,18 @@ function truckTargetQueries(inv){
 function pathOf(url) {
   try {const u=new URL(url);if(!['jeongukdaeri.kr','www.jeongukdaeri.kr'].includes(u.hostname))return null;return decodeURIComponent(u.pathname).replace(/\/?$/,'/');}catch{return null;}
 }
+// Discover unlisted search-result hosts without assuming they are commercial competitors.
+function discoverSearchHosts(items){
+  const hosts=new Map();
+  for(const [i,item] of items.entries()){
+    try{
+      const u=new URL(item.link),host=u.hostname.toLowerCase().replace(/^www\./,'');
+      if(!['http:','https:'].includes(u.protocol)||host==='jeongukdaeri.kr'||hosts.has(host))continue;
+      hosts.set(host,{host,position:i+1,url:u.href,title:String(item.title||'').replace(/<[^>]*>/g,'').slice(0,200)});
+    }catch{}
+  }
+  return [...hosts.values()].slice(0,10);
+}
 function diagnose(row){
   if(row.error)return {...row,visibility:'query-error'};
   const matches=row.matches||[], target=row.targetPath?pathOf('https://jeongukdaeri.kr'+row.targetPath):null;
@@ -246,7 +258,7 @@ async function main(){
         if(!Array.isArray(data?.items))throw Error('Invalid response after one retry');
       }
       const targetPath=targetFor(query,truckQueries,regionalTargets);
-      report.results.push(diagnose({query,inspected:data.items.length,matches:inspect(data.items),comparisons:Object.fromEntries(COMPETITORS.map(d=>[d,inspect(data.items,d)])),targetPath,targetSitemapOwner:targetPath?owners[targetPath]||null:null}));
+      report.results.push(diagnose({query,inspected:data.items.length,discoveredSearchHosts:discoverSearchHosts(data.items),matches:inspect(data.items),comparisons:Object.fromEntries(COMPETITORS.map(d=>[d,inspect(data.items,d)])),targetPath,targetSitemapOwner:targetPath?owners[targetPath]||null:null}));
     }catch(e){failures++;report.failureDetails.push({query,error:e.message});report.results.push({query,error:e.message});if(/HTTP (401|403|429)/.test(e.message)||failures>=5)break;}
   }
   report.unattempted=selected.queries.length-report.results.length;
@@ -260,6 +272,15 @@ async function main(){
   // Non-owned dynamic pages may intentionally be noindex; don't treat their absence
   // as a ranking failure or instruct automatic index submission.
   report.opportunities=report.results.filter(r=>!r.error&&(!r.targetPath||r.targetSitemapOwner)&&(r.visibility==='site-not-found'||r.visibility==='other-site-page-only'||r.competitorPositionGap>0)).map(({query,visibility,siteBestPosition,targetBestPosition,bestCompetitor,targetPath,targetSitemapOwner})=>({query,visibility,siteBestPosition,targetBestPosition,bestCompetitor,targetPath,targetSitemapOwner}));
+  const discovered=new Map();
+  for(const row of report.results)for(const entry of row.discoveredSearchHosts||[]){
+    const current=discovered.get(entry.host)||{host:entry.host,queryCount:0,bestPosition:Infinity,exampleQueries:[]};
+    current.queryCount++;
+    current.bestPosition=Math.min(current.bestPosition,entry.position);
+    if(current.exampleQueries.length<5)current.exampleQueries.push(row.query);
+    discovered.set(entry.host,current);
+  }
+  report.discoveredSearchHosts=[...discovered.values()].sort((a,b)=>b.queryCount-a.queryCount||a.bestPosition-b.bestPosition);
   save();
   console.log(JSON.stringify({checked:report.checked,siteObserved:report.siteObserved,failed:report.failed,targetFound:report.targetFound,otherPageOnly:report.otherPageOnly,targetUnknown:report.targetUnknown,targetOutsideSitemap:report.targetOutsideSitemap,coverage:report.coverage}));
   if(process.env.GITHUB_STEP_SUMMARY)fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'# 전국 전체 키워드 순환 검색 점검\n\n'+Object.entries(report.coverage).map(([k,v])=>'- '+k+': '+(typeof v==='object'?JSON.stringify(v):v)).join('\n')+'\n\n- 정상 조회: '+report.checked+'\n- 사이트 발견: '+report.siteObserved+'\n- 실패: '+failures+'\n- 미시도: '+report.unattempted+'\n\n웹문서 API 결과이며 통합검색 순위나 색인 확정이 아닙니다. 순환 기간은 모든 예약 실행이 정상 수행될 때의 이론값입니다.\n');
