@@ -2,7 +2,9 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {spawn}=require('node:child_process');
 const {render:renderCompact}=require('../lib/national-hub-v2.cjs');
-const root=path.resolve(__dirname,'..'),base='http://127.0.0.1:39870';
+const root=path.resolve(__dirname,'..');
+const net=require('node:net');
+async function availablePort(){const server=net.createServer();await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve)});const port=server.address().port;await new Promise((resolve,reject)=>server.close(err=>err?reject(err):resolve()));return port;}
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 test('two stable national hubs are rendered once per Node boot, not per request',()=>{
  const s=fs.readFileSync(path.join(root,'server.js'),'utf8');
@@ -15,15 +17,17 @@ test('two stable national hubs are rendered once per Node boot, not per request'
  }
 });
 test('local pre-rendered national service pages retain distinct title, canonical, SEO and quote links',async()=>{
- const child=spawn(process.execPath,['server.js'],{cwd:root,env:{...process.env,PORT:'39870',PUBLIC_HOST:'jeongukdaeri.kr'},stdio:'ignore'});
+ const port=await availablePort(),base='http://127.0.0.1:'+port;
+ const child=spawn(process.execPath,['server.js'],{cwd:root,env:{...process.env,PORT:String(port),PUBLIC_HOST:'jeongukdaeri.kr'},stdio:['ignore','pipe','pipe']});
+ let output='';for(const stream of [child.stdout,child.stderr])stream.on('data',chunk=>{output=(output+chunk.toString()).slice(-12000)});
  try{
   let ok=false;
   for(let i=0;i<100;i++){
-   if(child.exitCode!==null)throw Error('server failed to start');
+   if(child.exitCode!==null)throw Error('server failed to start (exit '+child.exitCode+'): '+output);
    try{if((await fetch(base+'/health',{signal:AbortSignal.timeout(900)})).ok){ok=true;break}}catch{}
    await delay(200);
   }
-  assert(ok,'Node service pre-render boot');
+  assert(ok,'Node service pre-render boot: '+output);
   const homeResponse=await fetch(base+'/',{headers:{'user-agent':'Yeti/1.1','x-smart24-monitor':'github-health-probe'},signal:AbortSignal.timeout(15000)});
   assert.equal(homeResponse.status,200);
   const home=await homeResponse.text();
