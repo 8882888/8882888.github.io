@@ -5378,6 +5378,7 @@ if(pathname==='/sitemap.xml'){
   '/','/coverage/','/taksongdaeri/','/daeri/','/taksong/','/travel/food-map/','/taksong/jeju/','/fare/','/fare/jeju/',
   '/reviews/','/reviews/completed-calls-20261114/','/reviews/integrated-20261114/','/reviews/history/','/reviews/taksong/','/reviews/ride-record-stories/','/reviews/verified/',...publishedCaseEntries.slice(0,40).map(x=>x.path),'/routes/reviewed/','/blog/','/blog/archive/','/find/',
   // Search value comes from publicly verified completed rides, not mass-generated localities.
+  ...publicRides.filter(x=>sitemapOwnerByPath[rideUrl(x)]==='/sitemap.xml').map(rideUrl),
   ...publicRides.slice(0,60).map(rideUrl),
   '/route-taksong/','/route-taksong/centers/','/설악산탁송/','/지리산탁송/','/special/cycling-trail-transport/',
    ...blogArchive.groups.map(g=>'/blog/archive/'+g.id+'/'),'/region/',
