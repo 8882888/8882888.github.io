@@ -23,10 +23,16 @@ for(const item of manifest.articles){
  const tail=html.slice(begins[0].index),match=tail.match(/<p class="tags"[^>]*>([\s\S]*?)<\/p>/);
  assert(match,'visible tags missing: '+route);
  assert.deepEqual(match[1].trim().split(/\s+/),item.tags,'tag list mismatch: '+route);
- assert(html.slice(0,begins[0].index).includes('01040721577'),'direct phone before tags: '+route);
- assert(/tel:(?:18773015|18110963)/.test(html.slice(0,begins[0].index)),'representative phone before tags: '+route);
+ const contact=html.slice(0,begins[0].index);
+ if(item.slug==='daejeon-daeri'){
+  assert(contact.includes('tel:18114294'),'current representative phone before tags: '+route);
+  assert(!/tel:(?:18773015|01040721577|18110963)/.test(contact),'obsolete booking contact: '+route);
+ }else{
+  assert(contact.includes('01040721577'),'legacy direct phone before tags: '+route);
+  assert(/tel:(?:18773015|18110963)/.test(contact),'legacy representative phone before tags: '+route);
+ }
  assert(/<\/p><\/section><\/(?:article|main)>/.test(tail),'hashtags must be last article section: '+route);
- assert(html.includes('전 직원 100% 보험가입 안전운행'),'fixed safety sentence missing: '+route);
+ if(item.slug!=='daejeon-daeri')assert(html.includes('전 직원 100% 보험가입 안전운행'),'legacy safety sentence missing: '+route);
 }
 const nextTen=manifest.articles.slice(-10);
 for(const item of nextTen){
@@ -35,4 +41,4 @@ for(const item of nextTen){
  assert((html.match(/<h2>/g)||[]).length>=6,'new local guide needs useful distinct sections: '+item.slug);
  assert(html.includes('https://blog.naver.com/wjdtnr4757'),'preserve source navigation: '+item.slug);
 }
-console.log('PASS: thirty published regional articles; exact 30 unique hashtags after contact; canonical, blog directory, insurance notice intact');
+console.log('PASS: thirty published regional articles; exact 30 unique hashtags after contact; canonical, blog directory, current Daejeon booking contact and legacy article checks intact');
