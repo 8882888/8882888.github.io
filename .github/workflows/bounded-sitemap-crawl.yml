@@ -93,7 +93,7 @@ jobs:
                   normalized=re.sub(r'\s+','',main)
                   shingles={normalized[i:i+5] for i in range(max(0,len(normalized)-4))}
                   signatures[url]=set(sorted(int.from_bytes(hashlib.blake2b(x.encode(),digest_size=8).digest(),'big') for x in shingles)[:256])
-                  evidence={urllib.parse.urljoin(url,x).split('#')[0].split('?')[0] for x in p.links if re.search(r'/reviews/history/[^/?#]+/',x)}
+                  evidence={urllib.parse.urljoin(url,x).split('#')[0].split('?')[0] for x in p.links if re.search(r'/reviews/(?:history/[^/?#]+|verified/[^/?#]+|[0-9a-f]{16})/',x)}
                   evidenceSets[url]=evidence
                   row['historicalRideLinks']=len(evidence)
                   row['mainChars']=len(main)
