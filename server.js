@@ -3533,6 +3533,8 @@ function respond(res,status,body,type='text/html; charset=utf-8'){
  const isHtml=status===200&&type.startsWith('text/html;');
  if(isHtml){
   let html=Buffer.isBuffer(body)?body.toString('utf8'):String(body);
+  // Archived blog titles can be regenerated; never expose obsolete contact suffixes in homepage links.
+  if(res._smartPath==='/'||res._smartPath==='/index.html')html=html.replace(/\s+1877-3015(?=\s*<\/a>)/g,'');
   // Keep an explicit, single Korean site name on every crawler-facing HTML page.
   // WebSite structured data remains root-only: no new duplicate WebSite nodes.
   // Normalize and deduplicate both identity tags, including legacy static pages.
