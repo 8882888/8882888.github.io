@@ -4381,7 +4381,7 @@ if(searchIntent){
  const place=normalized.match(/^(?:전국)?(.+?)(?:대리운전|대리)$/);
  const placeTaksong=normalized.match(/^(?:전국)?(펜션|팬션|풀빌라|리조트|캠핑장|야영장|글램핑장|관광지|유명관광지|계곡|맛집|음식점|식당|횟집|회센터|장어집|장어구이|해수욕장|해변|항구|항만|포구|낚시터)(?:자동차|차량)?탁송$/);
  const placeTaksongCategory=placeTaksong&&(/^(펜션|팬션|풀빌라|리조트)$/.test(placeTaksong[1])?'펜션':/^(캠핑장|야영장|글램핑장)$/.test(placeTaksong[1])?'캠핑장':/^(맛집|음식점|식당|횟집|회센터|장어집|장어구이)$/.test(placeTaksong[1])?'맛집':/^(해수욕장|해변)$/.test(placeTaksong[1])?'해수욕장':/^(항구|항만|포구)$/.test(placeTaksong[1])?'항구':placeTaksong[1]==='낚시터'?'낚시터':'관광지');
- const placeTarget=placeTaksongCategory?'/places/'+encodeURIComponent(placeTaksongCategory)+'/':place&&placeSearchTargets.get(place[1]);
+ const placeTarget=placeTaksongCategory?(placeTaksongCategory==='맛집'?'/taksong/activities/food/':placeTaksongCategory==='펜션'?'/taksong/activities/stay/':placeTaksongCategory==='캠핑장'?'/taksong/activities/camping/':placeTaksongCategory==='관광지'?'/taksong/activities/'+(placeTaksong[1]==='계곡'?'valley':'leisure')+'/':'/places/'+encodeURIComponent(placeTaksongCategory)+'/'):place&&placeSearchTargets.get(place[1]);
  const truck=normalized.match(/^(?:전국)?(?:화물차)?([0-9]+(?:\.[0-9]+)?톤)(?:화물차)?(윙바디)?(?:차량|자동차)?탁송$/);
  const truckTopic=truck&&truck[1]+(truck[2]||'')+'탁송';
  const truckTarget=truckTopic&&(vehicleTopicMap.has(truckTopic)?vehicleTopicPath(truckTopic):'/service/heavy-truck-taksong/');
