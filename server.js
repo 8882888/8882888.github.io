@@ -5407,13 +5407,17 @@ if(pathname==='/sitemap.xml'){
  // The primary discovery map stays intentionally under 500 URLs; deeper regional
  // and completed-route pages remain reachable in their dedicated sitemaps.
  const registeredCanonicalRides=[...publicRideById.values()].filter(x=>{const route='/reviews/'+x.publicId+'/';return sitemapOwnerByPath[route]==='/sitemap.xml'&&rideUrl(x)===route;}).map(rideUrl);
- const urls=[...new Set([...registeredCanonicalRides,...focused])].slice(0,499);
+ const urls=[...new Set(focused)].slice(0,499);
+ // Preserve discovery order and the bounded candidate list. Registered rides
+ // that are still self-canonical may fill slots displaced by unowned candidates.
+ const ownedUrls=urls.filter(p=>sitemapOwnerByPath[decodeURI(p)]==='/sitemap.xml');
+ for(const route of registeredCanonicalRides)if(!ownedUrls.includes(route)&&ownedUrls.length<499)ownedUrls.push(route);
  // Never allow new keyword targets to displace reviewed regional guide URLs.
  const sitemapUrls=new Set(urls);
  const missingReviewed=priorityRegionalPages.map(entry=>servicePath(regionByFullName.get(entry.region),entry.kind)).filter(p=>!sitemapUrls.has(p));
  if(missingReviewed.length)throw Error('Reviewed region guides missing from primary sitemap: '+missingReviewed.join(', '));
  for(const hub of ['/설악산탁송/','/지리산탁송/'])if(!sitemapUrls.has(hub))throw Error('Priority mountain hub missing from main sitemap: '+hub);
- const xml='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+urls.map(p=>'<url><loc>'+esc(new URL(base+p).href)+'</loc></url>').join('')+'</urlset>';
+ const xml='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+ownedUrls.map(p=>'<url><loc>'+esc(new URL(base+p).href)+'</loc></url>').join('')+'</urlset>';
  sitemapCache.set(pathname,xml);
  return respond(res,200,xml,'application/xml; charset=utf-8');
 }
