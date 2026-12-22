@@ -5406,7 +5406,8 @@ if(pathname==='/sitemap.xml'){
  ];
  // The primary discovery map stays intentionally under 500 URLs; deeper regional
  // and completed-route pages remain reachable in their dedicated sitemaps.
- const urls=[...new Set(focused)].slice(0,499);
+ const registeredCanonicalRides=[...publicRideById.values()].filter(x=>{const route='/reviews/'+x.publicId+'/';return sitemapOwnerByPath[route]==='/sitemap.xml'&&rideUrl(x)===route;}).map(rideUrl);
+ const urls=[...new Set([...registeredCanonicalRides,...focused])].slice(0,499);
  // Never allow new keyword targets to displace reviewed regional guide URLs.
  const sitemapUrls=new Set(urls);
  const missingReviewed=priorityRegionalPages.map(entry=>servicePath(regionByFullName.get(entry.region),entry.kind)).filter(p=>!sitemapUrls.has(p));
