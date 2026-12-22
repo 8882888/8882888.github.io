@@ -4227,7 +4227,7 @@ if(pathname==='/reviews/'||pathname==='/reviews'){
 }
 const rideMatch=pathname.match(/^\/reviews\/([a-f0-9]{16})\/?$/);
 if(rideMatch){
- const x=publicRideById.get(rideMatch[1]);if(x)return respond(res,200,ridePage(x));
+ const x=publicRideById.get(rideMatch[1]);if(x){const canonicalRidePath=rideUrl(x);if(canonicalRidePath!=='/reviews/'+rideMatch[1]+'/'){res.writeHead(301,{Location:canonicalRidePath});return res.end();}return respond(res,200,ridePage(x));}
  const view=ownerReview.detail(rideMatch[1]);if(!view)return respond(res,404,'확인된 운행 기록이 없습니다.');
  if(view.redirect){res.writeHead(301,{Location:view.redirect});return res.end();}
  res.setHeader('X-Robots-Tag','noindex, follow');
