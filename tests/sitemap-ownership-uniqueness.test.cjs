@@ -127,6 +127,9 @@ test('live sitemap output preserves all registered canonical URLs exactly once u
    emitted.push(route);
   }
  }
+ const emittedSet=new Set(emitted);
+ const missing=Object.keys(owners).filter(route=>!emittedSet.has(route));
+ assert.deepEqual(missing,[],'registered URLs missing from feeds: '+JSON.stringify(missing));
  assert.equal(emitted.length,Object.keys(owners).length,'all registered URLs must remain in feeds');
  assert.equal(new Set(emitted).size,emitted.length,'a URL must be listed in only one feed');
  assert.deepEqual(new Set(emitted),new Set(Object.keys(owners)),'the unique URL set must be unchanged');
