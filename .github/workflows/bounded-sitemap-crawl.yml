@@ -2,7 +2,7 @@ name: Bounded production sitemap crawl audit
 on:
   workflow_dispatch:
   schedule:
-    - cron: '25 */2 * * *'
+    - cron: '*/20 * * *'
   push:
     paths:
       - '.github/workflows/bounded-sitemap-crawl.yml'
@@ -14,7 +14,7 @@ concurrency:
 jobs:
   audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/cache/restore@v4
         with:
@@ -64,7 +64,7 @@ jobs:
               else: urls.update(locs)
           urls=sorted(urls)
           if not urls: raise RuntimeError('empty sitemap inventory')
-          batch=120
+          batch=300
           slots=(len(urls)+batch-1)//batch
           try:
               with open('crawl-signatures.json') as f: prior=json.load(f)
