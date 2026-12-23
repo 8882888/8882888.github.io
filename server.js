@@ -2764,7 +2764,7 @@ const placeSearchTargets=new Map([
  ['낚시터','/places/낚시터/'],
  ['해수욕장','/coast/'],['해변','/coast/'],['항구','/coast/'],
  ['항','/coast/'],['포구','/coast/'],['포','/coast/'],
- ['강원랜드','/daeri/#gangwonland-daeri'],['정선카지노','/daeri/#gangwonland-daeri']
+ ['강원랜드','/daeri/#gangwonland-daeri'],['정선카지노','/daeri/#gangwonland-daeri'],['강원랜드카지노','/daeri/#gangwonland-daeri'],['하이원리조트','/daeri/#gangwonland-daeri']
 ]);
 const placeCategories=[
  ['낚시터','낚시터·낚시 출항지','낚시터 이름, 차량이 있는 주차장, 낚시 종료 또는 입항 시각과 도착 주소를 알려주세요. 야간에는 기사 접근과 복귀 여건을 확인합니다.'],
