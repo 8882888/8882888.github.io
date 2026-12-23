@@ -36,14 +36,17 @@ jobs:
                   return r.status,r.geturl(),dict(r.headers),r.read(4000000)
           class Meta(HTMLParser):
               def __init__(self):
-                  super().__init__(); self.canonical=[]; self.robots=[]; self.links=set(); self.main=False; self.parts=[]; self.skip=0
+                  super().__init__(); self.canonical=[]; self.robots=[]; self.links=set(); self.main=False; self.parts=[]; self.skip=0; self.h1=0; self.descriptions=[]; self.titles=0
               def handle_starttag(self,tag,attrs):
                   a=dict(attrs)
                   if tag=='main': self.main=True
+                  if tag=='h1': self.h1+=1
+                  if tag=='title': self.titles+=1
+                  if tag=='meta' and a.get('name','').lower()=='description': self.descriptions.append(a.get('content','').strip())
                   if tag in ('script','style'): self.skip+=1
                   if tag=='a' and a.get('href'): self.links.add(a['href'])
                   if tag=='link' and 'canonical' in a.get('rel','').lower().split(): self.canonical.append(a.get('href',''))
-                  if tag=='meta' and a.get('name','').lower() in ('robots','yeti'): self.robots.append(a.get('content',''))
+                  if tag=='meta' and a.get('name','').lower() in ('robots','yeti','naverbot'): self.robots.append(a.get('content',''))
               def handle_endtag(self,tag):
                   if tag=='main': self.main=False
                   if tag in ('script','style'): self.skip=max(0,self.skip-1)
@@ -100,8 +103,11 @@ jobs:
                   row['mainHash']=hashlib.sha256(main.encode()).hexdigest() if main else None
                   row['internalLinks']=len({urllib.parse.urljoin(url,x) for x in p.links if urllib.parse.urlsplit(urllib.parse.urljoin(url,x)).netloc=='jeongukdaeri.kr'})
                   if not main: row['issues'].append('empty-main-text')
+                  if p.h1!=1: row['issues'].append('missing-or-multiple-h1')
+                  if p.titles!=1: row['issues'].append('missing-or-multiple-title')
+                  if len(p.descriptions)!=1 or not p.descriptions[0]: row['issues'].append('missing-or-multiple-description')
                   if [urllib.parse.unquote(x) for x in p.canonical]!=[urllib.parse.unquote(url)]: row['issues'].append('canonical-mismatch')
-                  if 'noindex' in (' '.join(p.robots)+' '+h.get('x-robots-tag','')).lower(): row['issues'].append('noindex')
+                  if re.search(r'\b(?:noindex|none)\b',(' '.join(p.robots)+' '+h.get('x-robots-tag','')).lower()): row['issues'].append('noindex')
                   if 'text/html' not in h.get('content-type',''): row['issues'].append('non-html')
               except Exception as e: row['issues'].append(str(e))
               attempted[url]=int(time.time())
