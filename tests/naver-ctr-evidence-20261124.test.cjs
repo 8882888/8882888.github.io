@@ -58,7 +58,7 @@ test('Service-center content CTR: title, OG and H1 consistently identify auto de
 });
 test('Gangneung new search title preserves the priority region detail and verified ride separation',()=>{
  const part=server.slice(server.indexOf('const gangneungSearchTitle='),server.indexOf('const gangwonProvinceDaeri='));
- assert.ok(part.includes('강릉탁송·자동차탁송 비용조회 | 장거리 차량이동·예약'));
+ assert.ok(part.includes('강릉 자동차탁송 비용조회 | 장거리 차량이동·회수 예약'));
  assert.ok(!part.includes('강릉탁송 실제 후기·요금 | 용인→강릉'));
  const p=JSON.parse(read('data/priority-regions.json')).pages.find(x=>x.region==='강원특별자치도 강릉시'&&x.kind==='taksong');
  const newDescription='강릉탁송 비용조회. 강릉항·주문진·동해안 종주 차량회수 자동차탁송·입출고 상담. 강릉 경포대와 주문진·강릉항 차량 인수 상담 1811-4294.';
@@ -68,9 +68,9 @@ test('Gangneung new search title preserves the priority region detail and verifi
  assert.ok(newDescription.length<170);
  assert.ok(server.includes("const gangneungSearchDesc=r.full_name==='강원특별자치도 강릉시'"));
 });
-test('National driver hub new CTR experiment preserves the transport hub and historical control',()=>{
+test('National hub CTR experiment preserves historical control and booking discovery',()=>{
  const byPath=new Map(coreRules.map(p=>[p.path,p]));
- assert.equal(byPath.get('/daeri/').title,'전국대리운전 요금조회·예약 | 심야·장거리·골프장·법인·24시');
+ assert.equal(byPath.get('/daeri/').title,'전국대리운전 비용 조회·전화예약 | 심야·장거리·24시');
  assert.match(byPath.get('/daeri/').description,/^전국대리운전 요금조회·예약/);
  assert.ok([...byPath.get('/daeri/').description].length<=80);
  const current=JSON.parse(read('data/naver-search-advisor-baseline-20261130.json'));
@@ -85,7 +85,7 @@ test('National driver hub new CTR experiment preserves the transport hub and his
  }
  for(const target of ['/fare/?service=daeri','/reviews/history/?kind=daeri','/service/long-distance-daeri/','/service/golf/','/service/daily-driver/','/service/corporate/','tel:18114294'])assert.ok(direct.includes('href="'+target+'"'),target);
  assert.match(direct,/최종 요금과 기사 배차 가능 여부는 상담/);
- assert.equal(byPath.get('/taksong/').title,'전국 자동차탁송 요금·실제 운행후기 | 전국대리운전');
+ assert.equal(byPath.get('/taksong/').title,'전국 자동차탁송 비용 조회 | 출발·도착 예상요금·예약');
  assert.equal(priority.length,16);
  assert.equal(new Set(priority.map(p=>p.path)).size,16);
  assert.equal(baseline.ctrExperiment.controlPaths.includes('/'),true);
