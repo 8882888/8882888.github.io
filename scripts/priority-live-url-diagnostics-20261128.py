@@ -145,6 +145,10 @@ def inspect(path):
             result["telephone_link_present"] = "tel:18114294" in parser.links
             if not result["telephone_link_present"]:
                 issues.append("missing_telephone_link")
+        if "/coast/" in path:
+            result["telephone_link_present"] = "tel:18114294" in parser.links
+            if not result["telephone_link_present"]:
+                issues.append("missing_coastal_telephone_link")
         if path in SPECIAL_SERVICE_PATHS:
             result["telephone_link_present"] = "tel:18114294" in parser.links
             if not result["telephone_link_present"]:
