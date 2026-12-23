@@ -116,7 +116,7 @@ test('Completed service examples show the three latest long-distance or four lat
  }
 });
 test('Inspect every candidate HTML: applied evidence snippets match actual record and preserve indexability',{timeout:360000},async()=>{
- const port=39876,host='http://127.0.0.1:'+port;
+ const port=41000+(process.pid%20000),host='http://127.0.0.1:'+port;
  const child=spawn(process.execPath,['server.js'],{cwd:fileURLToPath(new URL('../',import.meta.url)),env:{...process.env,PORT:String(port),PUBLIC_HOST:'jeongukdaeri.kr'},stdio:['ignore','pipe','pipe']});
  let output='';
  for(const stream of [child.stdout,child.stderr])stream.on('data',x=>{output=(output+String(x)).slice(-5000)});
