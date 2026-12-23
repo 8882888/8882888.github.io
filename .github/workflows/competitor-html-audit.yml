@@ -21,6 +21,7 @@ jobs:
           hosts=['jeongukdaeri.kr','kdaeri.co.kr','k-daeri.com','daerion.com','daericall.com','goldtaksong.kr']
           agent='Public-SEO-Structure-Audit/1.0'
           def fetch(url):
+              url=urllib.parse.quote(url,safe=':/?&=%#@+;,$-_.!~*()')
               start=time.monotonic()
               with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':agent}),timeout=12) as r:
                   return r.geturl(),r.status,dict(r.headers),r.read(2000000).decode('utf-8','replace'),round((time.monotonic()-start)*1000)
