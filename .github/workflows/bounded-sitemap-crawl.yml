@@ -137,7 +137,7 @@ jobs:
           with open('crawl-signatures.json','w') as f: json.dump(previous,f,separators=(',',':'))
           for row in rows:
               url=row['url']; sig=signatures.get(url,set())
-              if not sig: continue
+              if url not in successful or not sig: continue
               best=(0,None)
               for other,otherSig in signatures.items():
                   if other==url or not otherSig: continue
@@ -154,7 +154,7 @@ jobs:
                   own=evidenceSets.get(url,set())
                   row['historicalRideLinksSharedInRetainedInventory']=len(own & set().union(*(v for k,v in evidenceSets.items() if k!=url)))
           with open('crawl-signatures.json','w') as f: json.dump(previous,f,separators=(',',':'))
-          reviewQueue=sorted([{'url':u,**v['similarityReview']} for u,v in previous.items() if v.get('similarityReview')],key=lambda x:(-x['score'],x['url']))
+          reviewQueue=sorted([{'url':u,**v['similarityReview']} for u,v in previous.items() if v.get('similarityReview') and v['similarityReview'].get('nearest') in inventory and v.get('latestPass') is not False],key=lambda x:(-x['score'],x['url']))
           with open('similarity-review-queue.json','w') as f: json.dump(reviewQueue,f,ensure_ascii=False,indent=2)
           def reviewKind(url):
               path=urllib.parse.urlsplit(url).path
@@ -167,7 +167,7 @@ jobs:
           for url,entry in previous.items():
               if entry.get('mainHash'): groups.setdefault(entry['mainHash'],[]).append(url)
           duplicates=[v for v in groups.values() if len(v)>1]
-          inventoryDelta={'added':sorted(inventory-set(prior)) if prior else [],'removed':sorted(set(prior)-inventory)}
+          inventoryDelta={'notInRetainedAttemptCache':sorted(inventory-set(prior)),'cachedUrlsAbsentFromCurrentInventory':sorted(set(prior)-inventory)}
           with open('sitemap-discovery-audit.json','w') as f: json.dump({'feedCount':len(seen),'multipleFeedUrls':{u:sorted(v) for u,v in sitemapOwners.items() if len(v)>1},'inventoryDeltaAgainstRetainedCache':inventoryDelta,'priorityOwners':{u:sorted(sitemapOwners.get(u,set())) for u in sorted(prioritySet)}},f,ensure_ascii=False,indent=2)
           report={'retainedComparisonUrls':sum(bool(v['sig']) for v in previous.values()),'attemptedInventoryUrls':len(previous),'latestTechnicalPassUrls':sum(v.get('technicalSchema')==2 and v.get('latestPass') is True for v in previous.values()),'latestTechnicalFailUrls':sum(v.get('technicalSchema')==2 and v.get('latestPass') is False for v in previous.values()),'unknownTechnicalResultUrls':len(inventory)-sum(v.get('technicalSchema')==2 and isinstance(v.get('latestPass'),bool) for v in previous.values()),'unattemptedInventoryUrls':len(inventory-set(previous)),'missingPriorityUrls':sorted(prioritySet-{urllib.parse.unquote(u) for u in urls}),'exactDuplicateMainGroups':duplicates,'exactHashCoverageUrls':sum(bool(v.get('mainHash')) for v in previous.values()),'time':datetime.datetime.now(datetime.timezone.utc).isoformat(),'inventory':len(urls),'feeds':len(seen),'slot':slot,'slots':slots,'checked':len(rows),'failed':sum(any(i!='review-near-duplicate' for i in r['issues']) for r in rows),'nearDuplicateReviewUrls':sum('review-near-duplicate' in r['issues'] for r in rows),'nearDuplicateByKind':{k:sum('review-near-duplicate' in r['issues'] and reviewKind(r['url'])==k for r in rows) for k in ('historical-record','regional-service','other')},'officialNaverIndex':'NOT_INSPECTED','rows':rows}
           with open('crawl-audit.json','w') as f: json.dump(report,f,ensure_ascii=False,indent=2)
