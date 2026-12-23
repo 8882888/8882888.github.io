@@ -55,7 +55,7 @@ jobs:
           _,_,_,robots=get(base+'/robots.txt')
           policy=urllib.robotparser.RobotFileParser(); policy.parse(robots.decode().splitlines())
           feeds=[x.split(':',1)[1].strip() for x in robots.decode().splitlines() if x.lower().startswith('sitemap:')]
-          seen=set(); urls=set()
+          seen=set(); urls=set(); sitemapOwners={}
           while feeds:
               f=feeds.pop()
               if f in seen: continue
@@ -64,7 +64,9 @@ jobs:
               root=ET.fromstring(body)
               locs=[x.text for x in root.findall('.//{*}loc') if x.text]
               if root.tag.endswith('sitemapindex'): feeds.extend(locs)
-              else: urls.update(locs)
+              else:
+                  urls.update(locs)
+                  for u in locs: sitemapOwners.setdefault(urllib.parse.unquote(u),set()).add(f)
           urls=sorted(urls)
           if not urls: raise RuntimeError('empty sitemap inventory')
           batch=300
@@ -165,6 +167,8 @@ jobs:
           for url,entry in previous.items():
               if entry.get('mainHash'): groups.setdefault(entry['mainHash'],[]).append(url)
           duplicates=[v for v in groups.values() if len(v)>1]
+          inventoryDelta={'added':sorted(inventory-set(prior)) if prior else [],'removed':sorted(set(prior)-inventory)}
+          with open('sitemap-discovery-audit.json','w') as f: json.dump({'feedCount':len(seen),'multipleFeedUrls':{u:sorted(v) for u,v in sitemapOwners.items() if len(v)>1},'inventoryDeltaAgainstRetainedCache':inventoryDelta,'priorityOwners':{u:sorted(sitemapOwners.get(u,set())) for u in sorted(prioritySet)}},f,ensure_ascii=False,indent=2)
           report={'retainedComparisonUrls':sum(bool(v['sig']) for v in previous.values()),'attemptedInventoryUrls':len(previous),'latestTechnicalPassUrls':sum(v.get('technicalSchema')==2 and v.get('latestPass') is True for v in previous.values()),'latestTechnicalFailUrls':sum(v.get('technicalSchema')==2 and v.get('latestPass') is False for v in previous.values()),'unknownTechnicalResultUrls':len(inventory)-sum(v.get('technicalSchema')==2 and isinstance(v.get('latestPass'),bool) for v in previous.values()),'unattemptedInventoryUrls':len(inventory-set(previous)),'missingPriorityUrls':sorted(prioritySet-{urllib.parse.unquote(u) for u in urls}),'exactDuplicateMainGroups':duplicates,'exactHashCoverageUrls':sum(bool(v.get('mainHash')) for v in previous.values()),'time':datetime.datetime.now(datetime.timezone.utc).isoformat(),'inventory':len(urls),'feeds':len(seen),'slot':slot,'slots':slots,'checked':len(rows),'failed':sum(any(i!='review-near-duplicate' for i in r['issues']) for r in rows),'nearDuplicateReviewUrls':sum('review-near-duplicate' in r['issues'] for r in rows),'nearDuplicateByKind':{k:sum('review-near-duplicate' in r['issues'] and reviewKind(r['url'])==k for r in rows) for k in ('historical-record','regional-service','other')},'officialNaverIndex':'NOT_INSPECTED','rows':rows}
           with open('crawl-audit.json','w') as f: json.dump(report,f,ensure_ascii=False,indent=2)
           print(json.dumps({k:v for k,v in report.items() if k!='rows'},ensure_ascii=False))
@@ -182,3 +186,4 @@ jobs:
           path: |
             crawl-audit.json
             similarity-review-queue.json
+            sitemap-discovery-audit.json
