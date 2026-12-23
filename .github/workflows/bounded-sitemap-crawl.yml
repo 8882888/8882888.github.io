@@ -120,8 +120,9 @@ jobs:
           now=int(time.time())
           inventory=set(urls)
           previous={k:v for k,v in previous.items() if k in inventory and now-v.get('at',0)<14*86400}
+          mainHashes={row['url']:row.get('mainHash') for row in rows}
           for url,sig in signatures.items():
-              previous[url]={'at':now,'sig':sorted(sig),'evidence':sorted(evidenceSets.get(url,set())),'lastPass':previous.get(url,{}).get('lastPass',0)}
+              previous[url]={'at':now,'sig':sorted(sig),'evidence':sorted(evidenceSets.get(url,set())),'lastPass':previous.get(url,{}).get('lastPass',0),'mainHash':mainHashes.get(url)}
           for url,at in attempted.items():
               entry=previous.setdefault(url,{'sig':[],'evidence':[]})
               entry['at']=at
@@ -146,10 +147,10 @@ jobs:
                   own=evidenceSets.get(url,set())
                   row['historicalRideLinksSharedInRetainedInventory']=len(own & set().union(*(v for k,v in evidenceSets.items() if k!=url)))
           groups={}
-          for row in rows:
-              if row.get('mainHash'): groups.setdefault(row['mainHash'],[]).append(row['url'])
+          for url,entry in previous.items():
+              if entry.get('mainHash'): groups.setdefault(entry['mainHash'],[]).append(url)
           duplicates=[v for v in groups.values() if len(v)>1]
-          report={'retainedComparisonUrls':sum(bool(v['sig']) for v in previous.values()),'attemptedInventoryUrls':len(previous),'latestTechnicalPassUrls':sum(v.get('latestPass') is True for v in previous.values()),'latestTechnicalFailUrls':sum(v.get('latestPass') is False for v in previous.values()),'unknownTechnicalResultUrls':len(inventory)-sum(isinstance(v.get('latestPass'),bool) for v in previous.values()),'unattemptedInventoryUrls':len(inventory-set(previous)),'missingPriorityUrls':sorted(prioritySet-{urllib.parse.unquote(u) for u in urls}),'exactDuplicateMainGroups':duplicates,'time':datetime.datetime.now(datetime.timezone.utc).isoformat(),'inventory':len(urls),'feeds':len(seen),'slot':slot,'slots':slots,'checked':len(rows),'failed':sum(any(i!='review-near-duplicate' for i in r['issues']) for r in rows),'nearDuplicateReviewUrls':sum('review-near-duplicate' in r['issues'] for r in rows),'officialNaverIndex':'NOT_INSPECTED','rows':rows}
+          report={'retainedComparisonUrls':sum(bool(v['sig']) for v in previous.values()),'attemptedInventoryUrls':len(previous),'latestTechnicalPassUrls':sum(v.get('latestPass') is True for v in previous.values()),'latestTechnicalFailUrls':sum(v.get('latestPass') is False for v in previous.values()),'unknownTechnicalResultUrls':len(inventory)-sum(isinstance(v.get('latestPass'),bool) for v in previous.values()),'unattemptedInventoryUrls':len(inventory-set(previous)),'missingPriorityUrls':sorted(prioritySet-{urllib.parse.unquote(u) for u in urls}),'exactDuplicateMainGroups':duplicates,'exactHashCoverageUrls':sum(bool(v.get('mainHash')) for v in previous.values()),'time':datetime.datetime.now(datetime.timezone.utc).isoformat(),'inventory':len(urls),'feeds':len(seen),'slot':slot,'slots':slots,'checked':len(rows),'failed':sum(any(i!='review-near-duplicate' for i in r['issues']) for r in rows),'nearDuplicateReviewUrls':sum('review-near-duplicate' in r['issues'] for r in rows),'officialNaverIndex':'NOT_INSPECTED','rows':rows}
           with open('crawl-audit.json','w') as f: json.dump(report,f,ensure_ascii=False,indent=2)
           print(json.dumps({k:v for k,v in report.items() if k!='rows'},ensure_ascii=False))
           for r in rows:
