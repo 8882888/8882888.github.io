@@ -73,7 +73,7 @@ jobs:
               with open('crawl-signatures.json') as f: prior=json.load(f)
           except (OSError,ValueError): prior={}
           # Resume oldest/unvisited URLs instead of skipping batches after missed runs.
-          pending=sorted(urls,key=lambda u:(prior.get(u,{}).get('at',0),u))
+          pending=sorted(urls,key=lambda u:(prior.get(u,{}).get('technicalSchema')==2,prior.get(u,{}).get('at',0),u))
           slot=None
           priority=['/','/daeri/','/taksong/','/fare/','/service/card-daeri/','/special/24-hour-service/','/service/long-distance-daeri/','/service/long-distance-taksong/','/daeri/gangwon/jeongseon-gun/sabuk-eup/','/설악산탁송/','/지리산탁송/','/daeri/gangwon/gangreung-si/','/taksong/gangwon/gangreung-si/','/service/heavy-truck-taksong/','/route-taksong/courses/nakdonggang/','/route-taksong/courses/eastcoast/','/route-taksong/courses/seomjin/','/route-taksong/courses/yeongsan/','/special/national-cycling-tour/']
           prioritySet={urllib.parse.unquote(base+x) for x in priority}
@@ -127,6 +127,7 @@ jobs:
               entry=previous.setdefault(url,{'sig':[],'evidence':[]})
               entry['at']=at
               entry['latestPass']=url in successful
+              entry['technicalSchema']=2
               if url in successful: entry['lastPass']=successful[url]
           signatures={k:set(v['sig']) for k,v in previous.items()}
           evidenceSets={k:set(v['evidence']) for k,v in previous.items()}
@@ -150,7 +151,7 @@ jobs:
           for url,entry in previous.items():
               if entry.get('mainHash'): groups.setdefault(entry['mainHash'],[]).append(url)
           duplicates=[v for v in groups.values() if len(v)>1]
-          report={'retainedComparisonUrls':sum(bool(v['sig']) for v in previous.values()),'attemptedInventoryUrls':len(previous),'latestTechnicalPassUrls':sum(v.get('latestPass') is True for v in previous.values()),'latestTechnicalFailUrls':sum(v.get('latestPass') is False for v in previous.values()),'unknownTechnicalResultUrls':len(inventory)-sum(isinstance(v.get('latestPass'),bool) for v in previous.values()),'unattemptedInventoryUrls':len(inventory-set(previous)),'missingPriorityUrls':sorted(prioritySet-{urllib.parse.unquote(u) for u in urls}),'exactDuplicateMainGroups':duplicates,'exactHashCoverageUrls':sum(bool(v.get('mainHash')) for v in previous.values()),'time':datetime.datetime.now(datetime.timezone.utc).isoformat(),'inventory':len(urls),'feeds':len(seen),'slot':slot,'slots':slots,'checked':len(rows),'failed':sum(any(i!='review-near-duplicate' for i in r['issues']) for r in rows),'nearDuplicateReviewUrls':sum('review-near-duplicate' in r['issues'] for r in rows),'officialNaverIndex':'NOT_INSPECTED','rows':rows}
+          report={'retainedComparisonUrls':sum(bool(v['sig']) for v in previous.values()),'attemptedInventoryUrls':len(previous),'latestTechnicalPassUrls':sum(v.get('technicalSchema')==2 and v.get('latestPass') is True for v in previous.values()),'latestTechnicalFailUrls':sum(v.get('technicalSchema')==2 and v.get('latestPass') is False for v in previous.values()),'unknownTechnicalResultUrls':len(inventory)-sum(v.get('technicalSchema')==2 and isinstance(v.get('latestPass'),bool) for v in previous.values()),'unattemptedInventoryUrls':len(inventory-set(previous)),'missingPriorityUrls':sorted(prioritySet-{urllib.parse.unquote(u) for u in urls}),'exactDuplicateMainGroups':duplicates,'exactHashCoverageUrls':sum(bool(v.get('mainHash')) for v in previous.values()),'time':datetime.datetime.now(datetime.timezone.utc).isoformat(),'inventory':len(urls),'feeds':len(seen),'slot':slot,'slots':slots,'checked':len(rows),'failed':sum(any(i!='review-near-duplicate' for i in r['issues']) for r in rows),'nearDuplicateReviewUrls':sum('review-near-duplicate' in r['issues'] for r in rows),'officialNaverIndex':'NOT_INSPECTED','rows':rows}
           with open('crawl-audit.json','w') as f: json.dump(report,f,ensure_ascii=False,indent=2)
           print(json.dumps({k:v for k,v in report.items() if k!='rows'},ensure_ascii=False))
           for r in rows:
