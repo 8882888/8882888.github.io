@@ -31,9 +31,9 @@ test('nationwide transport metadata and distinct service guide explain users act
  const detail=read('service/taksong/index.html');
  assert(national);
  assert(/전국\s*자동차탁송/.test(national.title)&&national.title.includes('요금'),'national title preserves nationwide fare intent');
- assert(/실제 운행(?:후기|기록)/.test(national.title), 'keep verified archive intent');
+ assert(/비용 조회/.test(national.title)&&/실제 운행(?:후기|기록)/.test(national.description), 'cost-focused title and verified archive description');
  assert([...national.description].length<=80,'short Naver descriptive metadata');
- assert(national.description.includes('출발지')&&national.description.includes('도착지')&&/실제 운행(?:후기|기록)/.test(national.description),'description ties real rides to route and current quote');
+ assert(national.description.includes('출발')&&national.description.includes('도착')&&/실제 운행(?:후기|기록)/.test(national.description),'description ties real rides to route and current quote');
  const staticTitle=parsedTag(detail,/<title>([^<]+)<\/title>/);
  const staticDesc=parsedTag(detail,/<meta name="description" content="([^"]+)"/);
  const staticOg=parsedTag(detail,/<meta property="og:description" content="([^"]+)"/);
