@@ -2314,8 +2314,8 @@ async function servicePage(r,kind){
  // Lead with the actual service and customer intent, rather than an isolated
  // historic route in the primary title. Verified rides remain linked in body.
  const gangneungSearchTitle=r.full_name==='강원특별자치도 강릉시'
-  ?(kind==='daeri'?'강릉대리운전 | 야간·심야 귀가 요금조회·전화예약'
-   :'강릉탁송·자동차탁송 비용조회 | 장거리 차량이동·예약')
+  ?(kind==='daeri'?'강릉대리운전 요금조회 | 경포·안목·주문진 심야 귀가 예약'
+   :'강릉 자동차탁송 비용조회 | 장거리 차량이동·회수 예약')
   :null;
  const gangwonProvinceDaeri=kind==='daeri'&&r.full_name==='강원특별자치도';
   const gyeongnamSearchMeta=(r.full_name==='경상남도'||(!priorityMeta&&!focus50Info&&!historicalTitleTrip&&!verifiedTitleTrip&&!verifiedDaeriTitleTrip))?gyeongnamServiceGuides.searchMeta(r,kind):null;
@@ -3652,7 +3652,7 @@ function respond(res,status,body,type='text/html; charset=utf-8'){
       :priorityFocus.detail.split(/[.!?。]/)[0].trim().slice(0,16)):'';
   const priorityMetaDescription=priorityFocus&&res._smartPath!=='/taksong/gangwon/gangreung-si/'?
     (res._smartPath==='/daeri/gangwon/gangreung-si/'?
-     '강릉대리운전 | 경포·안목·교동·주문진 대리운전·법인·장거리 상담. 경포해변·안목해변의 음식점과 카페에서 심야 귀가 예약 '+PHONE:
+     '강릉 경포·안목·교동·주문진에서 출발하는 대리운전 예상요금을 조회하세요. 심야 귀가·장거리 이동·카드 결제 가능 여부 전화 상담 '+PHONE:
      priorityFocus.region+' · '+priorityFocus.topic+'. '+metaFirstSentence+' 상담 '+PHONE):'';
   html=stripPersonVehicleImages(keywordExpansion.enhance(html,res._smartPath||''));
   // Final commercial metadata takes precedence over generic keyword-card defaults.
