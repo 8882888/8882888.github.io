@@ -62,9 +62,26 @@ jobs:
                   row.update(status=status,final=final,ms=ms,title=' '.join(p.title).strip(),h1=' '.join(p.h1).strip(),description=p.description,canonical=p.canonical,robots=p.robots,xRobotsTag=next((v for k,v in headers.items() if k.lower()=='x-robots-tag'),None),serverTextChars=len(' '.join(' '.join(p.text).split())),scripts=p.scripts,internalLinks=len({urllib.parse.urljoin(final,x) for x in p.links if urllib.parse.urlsplit(urllib.parse.urljoin(final,x)).netloc==urllib.parse.urlsplit(final).netloc}))
                   row['comparisonEligible']=row['serverTextChars']>=300 and not re.search(r'one moment|loader|just a moment|access denied',' '.join(p.title),re.I)
                   if not row['comparisonEligible']: row['limitation']='Possible challenge or client-rendered shell; do not infer SEO weakness'
+                  row['serviceSamples']=[]
+                  if row['comparisonEligible']:
+                      candidates=set()
+                      for link in p.links:
+                          u=urllib.parse.urlsplit(urllib.parse.urljoin(final,link))
+                          if u.scheme=='https' and u.netloc==host and not u.query and u.path!='/' and re.search(r'daeri|taksong|fare|service|대리|탁송|요금',urllib.parse.unquote(u.path),re.I):
+                              candidates.add(urllib.parse.urlunsplit((u.scheme,u.netloc,u.path,'','')))
+                      for target in sorted(candidates,key=lambda u:(len(urllib.parse.urlsplit(u).path),u))[:2]:
+                          sample={'url':target,'yetiPolicyAllows':policy.can_fetch('Yeti',target)}
+                          if not policy.can_fetch(agent,target): sample['skipped']='robots disallows audit'
+                          else:
+                              try:
+                                  time.sleep(2)
+                                  sf,ss,sh,sb,sm=fetch(target); sp=Page(); sp.feed(sb)
+                                  sample.update(final=sf,status=ss,ms=sm,title=' '.join(sp.title).strip(),canonical=sp.canonical,robots=sp.robots,serverTextChars=len(' '.join(' '.join(sp.text).split())),links=len(sp.links))
+                              except Exception as e: sample['error']=str(e)
+                          row['serviceSamples'].append(sample)
               except Exception as e: row['error']=str(e); row['comparisonEligible']=False
               rows.append(row); time.sleep(2)
-          report={'scope':'public homepage HTML only; not official index or ranking; dynamic rendering not inferred','rows':rows}
+          report={'scope':'public homepage and up to two discovered service pages per eligible host; not official index or ranking; dynamic rendering not inferred','rows':rows}
           print(json.dumps(report,ensure_ascii=False,indent=2))
           with open('competitor-html-audit.json','w') as f: json.dump(report,f,ensure_ascii=False,indent=2)
           PY
