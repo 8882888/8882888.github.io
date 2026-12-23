@@ -1,0 +1,72 @@
+name: Public competitor HTML discovery comparison
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/competitor-html-audit.yml'
+  schedule:
+    - cron: '17 21 * * 1'
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Compare public HTML and robots policies
+        run: |
+          python3 - <<'PY'
+          import urllib.request, urllib.parse, urllib.robotparser, json, time, re
+          from html.parser import HTMLParser
+          hosts=['jeongukdaeri.kr','kdaeri.co.kr','k-daeri.com','daerion.com','daericall.com','goldtaksong.kr']
+          agent='Public-SEO-Structure-Audit/1.0'
+          def fetch(url):
+              start=time.monotonic()
+              with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':agent}),timeout=12) as r:
+                  return r.geturl(),r.status,dict(r.headers),r.read(2000000).decode('utf-8','replace'),round((time.monotonic()-start)*1000)
+          class Page(HTMLParser):
+              def __init__(self):
+                  super().__init__(); self.title=[]; self.h1=[]; self.text=[]; self.links=set(); self.canonical=[]; self.robots=[]; self.description=[]; self.scripts=0; self.skip=0; self.t=False; self.h=False
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs)
+                  if tag=='title': self.t=True
+                  if tag=='h1': self.h=True
+                  if tag in ('script','style'): self.skip+=1
+                  if tag=='script': self.scripts+=1
+                  if tag=='a' and a.get('href'): self.links.add(a['href'])
+                  if tag=='link' and 'canonical' in a.get('rel','').lower().split(): self.canonical.append(a.get('href'))
+                  if tag=='meta' and a.get('name','').lower() in ('robots','yeti','naverbot'): self.robots.append(a.get('content',''))
+                  if tag=='meta' and a.get('name','').lower()=='description': self.description.append(a.get('content',''))
+              def handle_endtag(self,tag):
+                  if tag=='title': self.t=False
+                  if tag=='h1': self.h=False
+                  if tag in ('script','style'): self.skip=max(0,self.skip-1)
+              def handle_data(self,data):
+                  if self.t: self.title.append(data)
+                  if self.h: self.h1.append(data)
+                  if not self.skip: self.text.append(data)
+          rows=[]
+          for host in hosts:
+              base='https://'+host
+              row={'host':host}
+              try:
+                  _,_,_,robots,_=fetch(base+'/robots.txt')
+                  policy=urllib.robotparser.RobotFileParser(); policy.parse(robots.splitlines())
+                  row['sitemaps']=[x.split(':',1)[1].strip() for x in robots.splitlines() if x.lower().startswith('sitemap:')]
+                  row['yetiPolicyAllowsHome']=policy.can_fetch('Yeti',base+'/')
+                  if not policy.can_fetch(agent,base+'/'):
+                      row['skipped']='robots disallows audit'; rows.append(row); continue
+                  time.sleep(1)
+                  final,status,headers,body,ms=fetch(base+'/')
+                  p=Page(); p.feed(body)
+                  row.update(status=status,final=final,ms=ms,title=' '.join(p.title).strip(),h1=' '.join(p.h1).strip(),description=p.description,canonical=p.canonical,robots=p.robots,xRobotsTag=next((v for k,v in headers.items() if k.lower()=='x-robots-tag'),None),serverTextChars=len(' '.join(' '.join(p.text).split())),scripts=p.scripts,internalLinks=len({urllib.parse.urljoin(final,x) for x in p.links if urllib.parse.urlsplit(urllib.parse.urljoin(final,x)).netloc==urllib.parse.urlsplit(final).netloc}))
+              except Exception as e: row['error']=str(e)
+              rows.append(row); time.sleep(2)
+          report={'scope':'public homepage HTML only; not official index or ranking; dynamic rendering not inferred','rows':rows}
+          print(json.dumps(report,ensure_ascii=False,indent=2))
+          with open('competitor-html-audit.json','w') as f: json.dump(report,f,ensure_ascii=False,indent=2)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: competitor-html-audit
+          path: competitor-html-audit.json
