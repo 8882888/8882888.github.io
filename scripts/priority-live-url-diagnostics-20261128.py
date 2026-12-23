@@ -26,6 +26,9 @@ PATHS = [
     "/business/used-car/", "/business/", "/service/card-daeri/",
 ]
 SPECIAL_SERVICE_PATHS = set(PATHS[-5:])
+# Recheck the two coastal destinations previously flagged for similar content.
+PATHS += [f"/{kind}/coast/{place}/" for kind in ("daeri", "taksong")
+          for place in ("302819d23de3e6ffb046", "24768d2c4b08c99a81a6")]
 
 class Metadata(HTMLParser):
     def __init__(self):
