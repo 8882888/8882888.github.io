@@ -15,16 +15,17 @@ for(const slug of ['/','/daeri/','/taksong/']){
  assert(item.title.length<85,'Search title must remain concise: '+slug);
 }
 assert(pages.get('/').title.startsWith('전국대리운전 실제 운행후기·24시탁송'),'National homepage target missing');
-assert.equal(pages.get('/daeri/').title,'전국대리운전 요금조회·예약 | 심야·장거리·골프장·법인·24시','Designated-driver title must retain every approved booking intent and add 24-hour search intent');
+assert.equal(pages.get('/daeri/').title,'전국대리운전 비용 조회·전화예약 | 심야·장거리·24시','Designated-driver title must retain cost, telephone booking and 24-hour intent');
 assert.match(pages.get('/daeri/').description,/출발·도착지별 예상요금/);
 assert.ok([...pages.get('/daeri/').description].length<=80,'Concise national driver search snippet');
 // The approved national title focuses on actual route evidence and fare intent.
 // 24-hour searches have their own dedicated service guide and navigation link.
 const taksongTitle=pages.get('/taksong/').title;
 assert(/^전국\s*자동차탁송/.test(taksongTitle)
-  && /실제 운행(?:기록·)?후기|실제 운행기록·후기/.test(taksongTitle)
-  && taksongTitle.includes('요금'),
-  'Vehicle transport title must retain national, actual ride and fare intent');
+  && /비용 조회/.test(taksongTitle)
+  && /예상요금·예약/.test(taksongTitle)
+  && /실제 운행기록|실제 운행후기/.test(pages.get('/taksong/').description),
+  'Vehicle transport metadata must retain national, actual ride and fare intent');
 assert(home.includes('<title>'+pages.get('/').title+'</title>'),'Homepage source and runtime metadata differ');
 assert(home.includes('id="keyword-service-navigation-20261106"'),'Keyword-specific customer routing missing');
 assert(home.includes('실제 배차·최종 요금은 별도 확정합니다.'),'Never promise guaranteed 24-hour dispatch');
