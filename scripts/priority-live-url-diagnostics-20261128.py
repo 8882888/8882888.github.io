@@ -153,6 +153,8 @@ def inspect(path):
                     issues.append("truck_filter_options_missing_or_mismatch")
                 if "truck-type-tonnage-table" not in parser.ids:
                     issues.append("truck_catalog_missing")
+                if "truck-inspection-tuning-20261223" not in parser.ids:
+                    issues.append("truck_inspection_section_missing")
             if path == "/service/taksong-purpose/":
                 if not all(term in result["title"] for term in ("자동차검사대행", "구조변경검사대행")):
                     issues.append("inspection_title_missing_keywords")
