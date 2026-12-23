@@ -75,7 +75,7 @@ jobs:
           # Resume oldest/unvisited URLs instead of skipping batches after missed runs.
           pending=sorted(urls,key=lambda u:(prior.get(u,{}).get('at',0),u))
           slot=None
-          priority=['/','/daeri/','/taksong/','/fare/','/service/card-daeri/','/special/24-hour-service/','/service/long-distance-daeri/','/service/long-distance-taksong/','/daeri/gangwon/jeongseon-gun/sabuk-eup/','/설악산탁송/','/지리산탁송/','/route-taksong/courses/eastcoast/','/route-taksong/courses/seomjin/','/route-taksong/courses/yeongsan/','/special/national-cycling-tour/']
+          priority=['/','/daeri/','/taksong/','/fare/','/service/card-daeri/','/special/24-hour-service/','/service/long-distance-daeri/','/service/long-distance-taksong/','/daeri/gangwon/jeongseon-gun/sabuk-eup/','/설악산탁송/','/지리산탁송/','/daeri/gangwon/gangreung-si/','/taksong/gangwon/gangreung-si/','/service/heavy-truck-taksong/','/route-taksong/courses/nakdonggang/','/route-taksong/courses/eastcoast/','/route-taksong/courses/seomjin/','/route-taksong/courses/yeongsan/','/special/national-cycling-tour/']
           prioritySet={urllib.parse.unquote(base+x) for x in priority}
           selected=list(dict.fromkeys([u for u in urls if urllib.parse.unquote(u) in prioritySet]+pending[:batch]))
           rows=[]
