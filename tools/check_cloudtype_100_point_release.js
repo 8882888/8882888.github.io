@@ -411,13 +411,15 @@ const rules=[
     "group": "seo",
     "path": "data/seo-pages.json",
     "name": "taksong title",
-    "needle": "전국 자동차탁송 요금·실제 운행후기 | 전국대리운전"
+    "pagePath": "/taksong/",
+    "needle": "전국 자동차탁송 비용 조회 | 출발·도착 예상요금·예약"
   },
   {
     "group": "seo",
     "path": "data/seo-pages.json",
     "name": "driver title",
-    "needle": "전국대리운전 요금조회·예약 | 심야·장거리·골프장·법인"
+    "pagePath": "/daeri/",
+    "needle": "전국대리운전 비용 조회·전화예약 | 심야·장거리·24시"
   },
   {
     "group": "seo",
@@ -616,7 +618,7 @@ for(let i=0;i<rules.length;i++){
  if(source===undefined){source=fs.readFileSync(path.join(root,r.path),'utf8');cache.set(r.path,source)}
  const negate=r.needle.startsWith('!');
  const needle=negate?r.needle.slice(1):r.needle;
- const pass=negate?!source.includes(needle):source.includes(needle);
+ const pass=r.pagePath?JSON.parse(source).pages.find(p=>p.path===r.pagePath)?.title===needle:negate?!source.includes(needle):source.includes(needle);
  const label=String(i+1).padStart(3,'0');
  process.stdout.write((pass?'PASS ':'FAIL ')+label+' '+r.group+' / '+r.name+'\n');
  if(!pass)failures++;
