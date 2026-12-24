@@ -140,7 +140,7 @@ jobs:
               if url not in successful or not sig: continue
               best=(0,None)
               for other,otherSig in signatures.items():
-                  if other==url or not otherSig: continue
+                  if other==url or not otherSig or previous[other].get('latestPass') is False: continue
                   sample=set(sorted(sig|otherSig)[:256])
                   score=len(sample&sig&otherSig)/len(sample)
                   if score>best[0]: best=(score,other)
@@ -154,7 +154,7 @@ jobs:
                   own=evidenceSets.get(url,set())
                   row['historicalRideLinksSharedInRetainedInventory']=len(own & set().union(*(v for k,v in evidenceSets.items() if k!=url)))
           with open('crawl-signatures.json','w') as f: json.dump(previous,f,separators=(',',':'))
-          reviewQueue=sorted([{'url':u,**v['similarityReview']} for u,v in previous.items() if v.get('similarityReview') and v['similarityReview'].get('nearest') in inventory and v.get('latestPass') is not False],key=lambda x:(-x['score'],x['url']))
+          reviewQueue=sorted([{'url':u,**v['similarityReview']} for u,v in previous.items() if v.get('similarityReview') and v['similarityReview'].get('nearest') in inventory and v.get('latestPass') is not False and previous.get(v['similarityReview'].get('nearest'),{}).get('latestPass') is not False],key=lambda x:(-x['score'],x['url']))
           with open('similarity-review-queue.json','w') as f: json.dump(reviewQueue,f,ensure_ascii=False,indent=2)
           def reviewKind(url):
               path=urllib.parse.urlsplit(url).path
@@ -165,7 +165,7 @@ jobs:
           with open('similarity-review-queue.json','w') as f: json.dump(reviewQueue,f,ensure_ascii=False,indent=2)
           groups={}
           for url,entry in previous.items():
-              if entry.get('mainHash'): groups.setdefault(entry['mainHash'],[]).append(url)
+              if entry.get('mainHash') and entry.get('latestPass') is not False: groups.setdefault(entry['mainHash'],[]).append(url)
           duplicates=[v for v in groups.values() if len(v)>1]
           inventoryDelta={'notInRetainedAttemptCache':sorted(inventory-set(prior)),'cachedUrlsAbsentFromCurrentInventory':sorted(set(prior)-inventory)}
           with open('sitemap-discovery-audit.json','w') as f: json.dump({'feedCount':len(seen),'multipleFeedUrls':{u:sorted(v) for u,v in sitemapOwners.items() if len(v)>1},'inventoryDeltaAgainstRetainedCache':inventoryDelta,'priorityOwners':{u:sorted(sitemapOwners.get(u,set())) for u in sorted(prioritySet)}},f,ensure_ascii=False,indent=2)
