@@ -27,7 +27,7 @@ test('Gijang blog list includes Gijang-only sources and excludes stadium false s
   assert.match(section[1],/부산기장군탁송|부산동부권탁송|경동오토필드|기장군탁송/,'real local source still linked');
   assert.doesNotMatch(section[1],/완주군\s*봉동|도원동\s*축구전용경기장|경기장까지/,'unrelated stadium title must not be attributed to Gijang');
   assert.match(section[1],/게시글 링크만으로 해당 지역의 완료 운행을 확정하지 않습니다/,'blog links must not imply verified local trips');
-  assert.match(section[1],/운행 완료 여부와 당시 요금은 원문에서 확인하며, 스마트24의 현재 예약요금과 구분합니다/,'published blog details and current quotes remain distinct');
+  assert.match(section[1],/운행 완료 여부와 당시 요금은 원문에서 확인하며, 전국대리운전의 현재 예약요금과 구분합니다/,'published blog details and current quotes remain distinct');
   assert.match(section[1],/href="\/reviews\/history\/\?kind=taksong"/,'confirmed completed rides remain independently accessible');
   assert.match(html,/1811-4294/,'homepage contact must be preserved');
  }finally{
