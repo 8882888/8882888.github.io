@@ -798,7 +798,7 @@ test('Local pickup answers cite their location and appear once in regional HTML'
   if(info.kind==='taksong')assert.ok(answers[0][1].includes('수령 주소와 시각'),region.full_name);
   counts[info.kind]++;
  }
- assert.deepEqual(counts,{daeri:418,taksong:399});
+ assert.deepEqual(counts,{daeri:419,taksong:400});
 });
 
 test('Regional HTML links to the cited answer and uses the published booking context', async()=>{
