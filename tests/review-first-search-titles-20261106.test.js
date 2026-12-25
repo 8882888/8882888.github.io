@@ -11,7 +11,13 @@ const long=read('service/long-distance-daeri/index.html');
 const server=read('server.js');
 for(const route of ['/','/taksong/']){
  const page=byPath.get(route);
- assert(page&&/운행(?:기록·)?후기|운행기록·후기/.test(page.title),'Verified ride records or reviews must be visible in service search title: '+route);
+ assert(page,'Missing service SEO metadata: '+route);
+ if(route==='/') assert(/운행(?:기록·)?후기|운행기록·후기/.test(page.title),'Homepage review title must remain visible');
+ else {
+  assert.equal(page.title,'전국 자동차탁송 비용 조회 | 출발·도착 예상요금·예약','Preserve approved national transport CTR experiment');
+  assert.match(page.description,/실제 운행(?:후기|기록)/,'Transport description must retain verified evidence signal');
+  assert(server.includes('verifiedTaksongProof.length'),'Transport hub must retain verified evidence filter');
+ }
  assert(page.description.includes('운행'),'Review title needs context in its search description: '+route);
  assert(page.title.length<=75,'Avoid overly long search title: '+route);
 }
