@@ -20,7 +20,7 @@ assert(night.includes('24시·야간 운행을 완료했다는 증거가 아니�
 assert(night.includes('<link rel="canonical" href="https://jeongukdaeri.kr/special/24-hour-service/"'),'Original canonical must remain');
 assert(home.includes('href="/special/24-hour-service/"'),'Home needs navigable 24-hour link');
 const driver=seo.pages.find(x=>x.path==='/daeri/');
-assert(driver?.title.startsWith('전국대리운전 요금조회·예약')&&driver.description.includes('출발·도착지별 예상요금')&&[...driver.description].length<=80,'National driver page prioritizes regional fare and booking intent');
+assert(driver?.title.startsWith('전국대리운전 비용 조회·전화예약')&&driver.description.includes('출발·도착지별 예상요금')&&[...driver.description].length<=80,'National driver page prioritizes regional fare and booking intent');
 console.log('PASS: nationwide 24-hour taksong, typo alias, evidence-first route and canonical');
 
 const nationalBooking=require('../lib/national-24h-booking-20261216.cjs');
