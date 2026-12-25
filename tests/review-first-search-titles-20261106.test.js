@@ -21,7 +21,8 @@ for(const route of ['/','/taksong/']){
  assert(page.description.includes('운행'),'Review title needs context in its search description: '+route);
  assert(page.title.length<=75,'Avoid overly long search title: '+route);
 }
-assert.match(byPath.get('/daeri/').title,/^전국대리운전 요금조회·예약/,'Driver title should prioritize regional booking instead of reviews');
+assert.match(byPath.get('/daeri/').title,/^전국대리운전 비용 조회·전화예약/,'Driver title should preserve approved cost and phone booking intent');
+assert.doesNotMatch(byPath.get('/daeri/').title,/후기/,'Driver title should prioritize booking instead of reviews');
 assert.match(byPath.get('/daeri/').description,/출발·도착지별 예상요금/,'Driver description should prioritize regional booking');
 assert.equal((home.match(/<title>(.*?)<\/title>/)||[])[1],byPath.get('/').title,'Homepage source and runtime titles must match');
 assert(home.includes('id="homepage-verified-reviews-first-20261106"'),'Review-first homepage section missing');
