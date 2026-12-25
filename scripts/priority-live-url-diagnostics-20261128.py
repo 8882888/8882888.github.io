@@ -36,6 +36,7 @@ class Metadata(HTMLParser):
         self.canonicals = []
         self.robots = []
         self.descriptions = []
+        self.social_meta = {}
         self.h1_count = 0
         self.links = set()
         self.followable_links = set()
@@ -67,6 +68,9 @@ class Metadata(HTMLParser):
         if tag == "meta":
             name = (a.get("name") or "").lower()
             value = a.get("content") or ""
+            key = (a.get("property") or name).lower()
+            if key.startswith(("og:", "twitter:")) or key == "application-name":
+                self.social_meta.setdefault(key, []).append(value)
             if name in ("robots", "yeti", "naverbot"):
                 self.robots.append(value)
             if name == "description":
@@ -102,6 +106,25 @@ def inspect(path):
                       description_count=len(parser.descriptions),
                       robots=parser.robots, h1_count=parser.h1_count,
                       description=parser.descriptions[0] if len(parser.descriptions) == 1 else None)
+        result["social_meta"] = parser.social_meta
+        social_issues = []
+        for key in ("og:title", "og:description", "og:url", "og:image", "og:site_name", "application-name"):
+            values = parser.social_meta.get(key, [])
+            if len(values) != 1 or not values[0].strip():
+                social_issues.append("missing_empty_or_duplicate:" + key)
+        for key in ("og:site_name", "application-name"):
+            if parser.social_meta.get(key) != ["전국대리운전"]:
+                social_issues.append("brand_mismatch:" + key)
+        if [unquote(x) for x in parser.social_meta.get("og:url", [])] != [expected]:
+            social_issues.append("og_url_mismatch")
+        for key in ("og:image:width", "og:image:height", "og:image:alt", "twitter:image"):
+            if not any(v.strip() for v in parser.social_meta.get(key, [])):
+                social_issues.append("missing:" + key)
+        for value in parser.social_meta.get("og:image", []):
+            if urlsplit(value).scheme != "https" or not urlsplit(value).netloc:
+                social_issues.append("og_image_not_absolute_https")
+        result["social_meta_issues"] = social_issues
+        result["social_meta_status"] = "REVIEW" if social_issues else "PASS"
         issues = []
         if result["http_status"] != 200:
             issues.append("non_200")
