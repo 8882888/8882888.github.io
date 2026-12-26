@@ -725,3 +725,37 @@ test('golf and daily-driver primary menus use service canonical hubs; golf schem
  assert.equal(graph.filter(node=>node['@type']==='BreadcrumbList').length,1);
  assert.ok(golf.includes('<h1>전국 골프장대리운전 · 편도 귀가·왕복 일일기사</h1>'));
 });
+
+test('home links distinguish national vehicle transport from overnight and service-center intent',()=>{
+ const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+ const anchors=[...html.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([^<]*)<\/a>/g)];
+ const expected={
+  '24시·야간·심야탁송':'/special/24-hour-service/',
+  '24시탁송 서비스 안내':'/special/24-hour-service/',
+  '전국 24시탁송 안내':'/special/24-hour-service/',
+  '전국 차량탁송 신청 방법':'/taksong/',
+  '전국자동차탁송 자세히 보기':'/taksong/',
+  '자동차탁송 서비스 자세히 보기':'/taksong/'
+ };
+ for(const [label,target] of Object.entries(expected)){
+  assert.deepEqual(anchors.filter(m=>m[2]===label).map(m=>m[1]),[target],label);
+ }
+});
+
+test('overnight quote is inline and only back-to-top button is fixed',()=>{
+ const html=fs.readFileSync(path.join(root,'special/24-hour-service/index.html'),'utf8');
+ const quote=html.match(/<section id="overnight-route-quote-20261216"[\s\S]*?<\/section>/)?.[0];
+ assert.ok(quote);
+ assert.match(html,/button\.page-top-button\{position:fixed;/);
+ assert.doesNotMatch(html,/[}\n]button\{position:fixed;/);
+ assert.match(html,/<button class="page-top-button" type="button"[^>]*aria-label="맨 위로 이동"/);
+ assert.match(quote,/<button type="submit" style="position:static;/);
+ assert.match(quote,/<form action="\/fare\/" method="get"/);
+ assert.ok(quote.includes('name="auto" value="1" data-explicit-quote'));
+ for(const field of ['from','to'])assert.ok(quote.includes('name="'+field+'" required minlength="2" maxlength="150"'));
+ assert.ok(quote.includes('<option value="taksong">24시탁송')&&quote.includes('<option value="daeri">24시대리운전'));
+ assert.doesNotMatch(html,/href="\/service\/taksong\/"[^>]*>전국자동차탁송<\/a>/);
+ assert.equal((html.match(/href="\/taksong\/"[^>]*>전국자동차탁송<\/a>/g)||[]).length,2);
+ assert.ok(html.includes('href="#overnight-direct-booking-20261212">24시간대리운전·24시대리 예약'));
+ assert.ok(html.includes('/assets/explicit-quote-submit.js'));
+});
