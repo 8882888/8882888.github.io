@@ -603,3 +603,46 @@ test('golf, executive, airport and island travel queries keep separate booking i
  assert.equal(eng.airportIntentTarget('공항주차요금'),null);
  assert.equal(eng.airportIntentTarget('서울제주공항탁송'),null);
 });
+
+// Focus keywords are discoverability candidates, not automatic evidence for indexation.
+test('final XML gate does not bypass village evidence for focus-list membership',()=>{
+ const start=server.indexOf('   // Match the service sitemap and HTML evidence gate.');
+ const end=server.indexOf('   const modified=verifiedPriorityLastmod',start);
+ assert.ok(start>=0&&end>start);
+ const gate=server.slice(start,end);
+ assert.ok(gate.includes("r.level==='리'"));
+ assert.ok(gate.includes('hasReviewedVillageServiceGuide(r,service[1])'));
+ assert.ok(gate.includes('priorityByKey.has'));
+ assert.ok(gate.includes('regionalServiceEvidence(r,kind).length'));
+ assert.ok(gate.includes('publicRides.some'));
+ assert.ok(!gate.includes('!focus50ByKey.has'),'a focused but source-empty noindex village must not pass');
+});
+
+test('priority discovery audit counts unassigned, unresolved and reviewed candidates separately',()=>{
+ const start=server.indexOf('function priorityRegionDiscoveryAudit(');
+ const end=server.indexOf('function publicSiteQuality(){',start);
+ assert.ok(start>=0&&end>start);
+ const audit=require('node:vm').runInNewContext(server.slice(start,end)+';priorityRegionDiscoveryAudit');
+ const rows=[
+  {region:'경기도 A',kind:'daeri',topic:'a',pickup:'b',handover:'c',localEvidenceReviewed:true},
+  {region:'경기도 B',kind:'taksong',topic:'a',pickup:' b ',handover:'c',localEvidenceReviewed:true},
+  {region:'경기도 C',kind:'taksong',bookingBody:{topic:'x',pickup:'y',handover:'z'}},
+  {region:'unknown',kind:'daeri'}
+ ];
+ const regions=new Map(['A','B','C'].map((name,i)=>['경기도 '+name,{full_name:'경기도 '+name,slug:name,level:i===0?'동':'리'}]));
+ const result=audit(rows,regions,(r,k)=>'/'+k+'/'+r.slug+'/',{'/daeri/A/':'/sitemap-daeri.xml'});
+ assert.equal(result.entries,4);
+ assert.equal(result.assigned,1);
+ assert.equal(result.unassigned,2);
+ assert.equal(result.unresolved,1);
+ assert.equal(result.reviewedFlag,2);
+ assert.equal(result.reviewedUnassigned,1);
+ assert.equal(result.uniqueCanonicalPaths,3);
+ assert.equal(result.byLevel['리'].unassigned,2);
+ assert.equal(result.byService.taksong.unassigned,2);
+ assert.equal(result.byProvince['경기도'].entries,3);
+ assert.equal(result.byOwner['/sitemap-daeri.xml'],1);
+ assert.equal(result.exactRepeatedBodyGroups,1);
+ assert.equal(result.exactRepeatedBodyEntries,2);
+ assert.ok(server.includes('priorityRegionDiscovery:priorityRegionDiscoveryAudit(focused,regionByFullName,servicePath,sitemapOwnerByPath)'));
+});
