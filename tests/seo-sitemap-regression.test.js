@@ -570,3 +570,36 @@ test('registered service-center topics support booking and handover variants wit
  assert.ok(engine.markup().includes('재규어서비스센터탁송'));
  assert.equal(engine.bookingKeywordCount,190,'previous booking aliases retained');
 });
+
+
+test('golf, executive, airport and island travel queries keep separate booking intents',()=>{
+ const commercial=server.slice(server.indexOf('const commercialPlaceIntentGroups='),server.indexOf('const placeSearchTargets=new Map(['));
+ const resolve=new Function(commercial+'\nreturn commercialPlaceIntentTarget;')();
+ const groups=[["daeri","/service/golf/",["골프","골프장","골프장귀가","골프장예약","골프장장거리","골프장법인","골프장단체","골프라운딩","cc","골프장편도"]],["daeri","/service/corporate/#nationwide-ceo-daeri-booking-20261124",["프리미엄","고급","고급차","정장기사","정장","비흡연","비흡연기사","vip","vip의전","임원","대표이사","ceo","기업임원","의전"]],["taksong","/service/golf/#golf-car-transfer-20261204",["골프장","골프장차량회수","골프장자동차","골프장주차차량","골프장회송"]]];
+ for(const [kind,url,terms] of groups)for(const term of terms)for(const prefix of ['','전국'])
+  for(const suffix of kind==='daeri'?['대리','대리운전']:['탁송','자동차탁송','차량탁송'])assert.equal(resolve(prefix+term+suffix),url);
+ const code=server.slice(server.indexOf('const nationwidePlaceIntent=['),server.indexOf('function nationwidePlaceIntentLinks'));
+ const rows=new Function(code+'\nreturn nationwidePlaceIntent;')();
+ const names=new Set(rows.filter(x=>x[0].includes('공항')).map(x=>x[2]));
+ const folder=path.join(root,'data/legal-regions');
+ const legal=new Set(fs.readdirSync(folder).filter(n=>/^\d{2}\.json$/.test(n)).flatMap(n=>JSON.parse(fs.readFileSync(path.join(folder,n),'utf8')).full_names));
+ const regions=new Map([...names].map(name=>{assert.ok(legal.has(name),'registered region: '+name);return [name,{full_name:name}]}));
+ const servicePath=(r,k)=>'/'+k+'/'+r.full_name+'/';
+ const eng=new Function('regionByFullName','servicePath','esc',code+'\nreturn {airportPlaceIndex,airportIntentTarget,executiveDriverBookingTarget,airportRegionalBookingLinks};')(regions,servicePath,String);
+ for(const [name,full] of eng.airportPlaceIndex)for(const prefix of ['','전국'])
+  for(const [suffix,kind] of [['대리운전','daeri'],['대리','daeri'],['자동차탁송','taksong'],['차량탁송','taksong'],['탁송','taksong']])
+   assert.equal(eng.airportIntentTarget(prefix+name+suffix),servicePath(regions.get(full),kind));
+ const driver=[{"url":"/service/golf/#golf-driver-comparison-8","q":["골프장일일기사","골프장왕복기사","골프장왕복대리운전","골프장수행기사","골프장대기기사","골프장왕복예약","골프수행기사","골프장정장기사"]},{"url":"/service/corporate/#nationwide-ceo-daeri-booking-20261124","q":["정장기사","정장대리기사","비흡연대리기사","프리미엄대리기사","고급차대리기사","vip대리기사","임원대리기사","법인정장기사"]},{"url":"/service/daily-driver/","q":["vip수행기사","ceo수행기사","대표이사수행기사","임원수행기사","의전기사","출장동행기사","프리미엄일일기사","정장일일기사"]}];
+ const islands=[{"url":"/fare/jeju/","q":["제주도탁송요금","제주도탁송비용","제주탁송비용","제주도차량선적비","제주도자동차선적비","육지제주탁송비용","목포제주탁송비용","목포항제주항탁송비용","육지제주차량탁송","목포제주차량탁송","제주도자동차탁송비용"]},{"url":"/taksong/jeju/","q":["제주육지탁송","제주도육지탁송","제주육지차량탁송","제주목포탁송","제주항목포항탁송","제주육지탁송비용","제주목포탁송비용","제주도차량선적","제주도자동차선적","제주도탁송예약","제주도차량탁송예약"]}];
+ for(const {url,q} of driver)for(const name of q)for(const prefix of ['','전국'])assert.equal(eng.executiveDriverBookingTarget(prefix+name),url);
+ for(const {url,q} of islands)for(const name of q)for(const prefix of ['','전국'])assert.equal(eng.airportIntentTarget(prefix+name),url);
+ for(const term of ['공항','공항장기주차','공항차량인수','공항픽업','공항주차장','공항새벽예약'])for(const prefix of ['','전국'])
+  for(const suffix of ['대리','대리운전','탁송','자동차탁송','차량탁송'])assert.equal(eng.airportIntentTarget(prefix+term+suffix),'/blog/guides/airport-terminal-parking/');
+ for(const [,r] of regions)for(const kind of ['daeri','taksong'])assert.ok(eng.airportRegionalBookingLinks(r,kind).includes('/fare/?service='+kind));
+ assert.equal(eng.airportRegionalBookingLinks({full_name:'경기도 오산시'},'daeri'),'');
+ assert.equal(eng.airportIntentTarget('제주도탁송비용','daeri'),null);
+ assert.equal(eng.airportIntentTarget('인천공항대리운전','taksong'),null);
+ assert.equal(eng.executiveDriverBookingTarget('정장기사','taksong'),null);
+ assert.equal(eng.airportIntentTarget('공항주차요금'),null);
+ assert.equal(eng.airportIntentTarget('서울제주공항탁송'),null);
+});
