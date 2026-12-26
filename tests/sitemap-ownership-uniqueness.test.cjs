@@ -92,6 +92,49 @@ test('live sitemap output preserves all registered canonical URLs exactly once u
    assert.doesNotMatch([response.headers.get('x-robots-tag'),...robots].join(' '),/\b(?:noindex|none)\b/i,route+' '+ua);
   }
  }
+ // Check robots delivery and the high-intent business hubs with the same
+ // browser/crawler probes. A simulated Yeti UA is not a search-engine index.
+ const discoveryUas=['Mozilla/5.0','Mozilla/5.0 (compatible; Yeti/1.1; +http://naver.me/spd)'];
+ const businessHubs=[
+  '/','/daeri/','/taksong/','/fare/','/fare/jeju/',
+  '/service/long-distance-daeri/','/service/long-distance-taksong/',
+  '/service/golf/','/service/corporate/','/service/card-daeri/',
+  '/service/taksong/','/service/heavy-truck-taksong/',
+  '/설악산탁송/','/지리산탁송/',
+  '/route-taksong/courses/eastcoast/','/route-taksong/courses/seomjin/'
+ ];
+ let baselineRobots;
+ for(const ua of discoveryUas){
+  const robotsResponse=await fetch(base+'/robots.txt',{headers:{'User-Agent':ua},redirect:'manual',signal:AbortSignal.timeout(30000)});
+  assert.equal(robotsResponse.status,200,'robots response: '+ua);
+  assert.match(robotsResponse.headers.get('content-type')||'',/^text\/plain\b/i);
+  const robotsText=await robotsResponse.text();
+  assert.match(robotsText,/^User-agent:\s*\*\s*$/mi);
+  assert.match(robotsText,/^Allow:\s*\/\s*$/mi);
+  assert.doesNotMatch(robotsText,/^Disallow:\s*\/\s*$/mi);
+  assert.match(robotsText,/^Sitemap:\s*https:\/\/example\.com\/sitemap-all\.xml\s*$/mi);
+  if(baselineRobots===undefined)baselineRobots=robotsText;else assert.equal(robotsText,baselineRobots,'robots must not vary for Yeti');
+  for(const route of businessHubs){
+   assert.ok(owners[route],'business hub must be sitemap-owned: '+route);
+   const response=await fetch(base+route,{headers:{'User-Agent':ua},redirect:'manual',signal:AbortSignal.timeout(30000)});
+   assert.equal(response.status,200,route+' '+ua);
+   assert.match(response.headers.get('content-type')||'',/^text\/html\b/i,route);
+   const html=await response.text(),head=html.split(/<\/head>/i)[0];
+   const directives=(head.match(/<meta\b[^>]*>/gi)||[]).filter(tag=>/\bname=["'](?:robots|yeti|naverbot|googlebot|bingbot)["']/i.test(tag));
+   assert.doesNotMatch([response.headers.get('x-robots-tag'),...directives].join(' '),/\b(?:noindex|none)\b/i,route+' '+ua);
+   const canonicals=(head.match(/<link\b[^>]*>/gi)||[]).filter(tag=>/\brel=["']canonical["']/i.test(tag));
+   assert.equal(canonicals.length,1,route+' canonical count '+ua);
+   const href=canonicals[0].match(/\bhref=["']([^"']+)/i);
+   assert.ok(href,route+' canonical href');
+   const canonicalUrl=new URL(href[1]);
+   assert.equal(canonicalUrl.protocol,'https:',route+' canonical protocol');
+   assert.ok(['example.com','jeongukdaeri.kr'].includes(canonicalUrl.hostname),route+' canonical site');
+   assert.equal(decodeURI(canonicalUrl.pathname),route,route+' canonical path '+ua);
+   assert.equal(canonicalUrl.search,'',route+' canonical query');
+   assert.equal(canonicalUrl.hash,'',route+' canonical fragment');
+   assert.match(html,/<h1\b[^>]*>[\s\S]*?<\/h1>/i,route+' server-rendered H1');
+  }
+ }
  const diagnostic=await fetch(base+'/health/locality-sitemaps.json',{signal:AbortSignal.timeout(30000)});
  assert.match(diagnostic.headers.get('x-robots-tag')||'',/\bnoindex\b/i,'keep diagnostics excluded');
  async function verifyRevalidation(feedPath){
