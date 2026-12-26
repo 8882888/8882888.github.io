@@ -47,7 +47,14 @@ test('live sitemap output preserves all registered canonical URLs exactly once u
   "/taksong/gyeonggi/namyangju-si/onam-eup/": "오남 제1공영",
   "/taksong/seoul/songpa-gu/pungnap-dong/": "풍납유수지",
   "/taksong/chungnam/asan-si/songak-myeon/": "거산1리회관",
-  "/taksong/gyeonggi/yeoju-si/gangcheon-myeon/": "긴골마을회관"
+  "/taksong/gyeonggi/yeoju-si/gangcheon-myeon/": "긴골마을회관",
+  "/taksong/busan/haeundae-gu/seokdae-dong/": "해운대수목원 야외주차장",
+  "/taksong/seoul/geumcheon-gu/doksan-dong/": "독산1동 공영주차장",
+  "/taksong/gangwon/chuncheon-si/gyo-dong/": "시청별관 공영주차장",
+  "/taksong/gyeongnam/yangsan-si/deokgye-dong/": "덕계종합상설시장 주차장",
+  "/daeri/seoul/geumcheon-gu/doksan-dong/": "독산1동 공영주차장",
+  "/daeri/gangwon/chuncheon-si/gyo-dong/": "시청별관 공영주차장",
+  "/daeri/jeonbuk/wanju-gun/bongdong-eup/": "봉동시장 공영주차장"
 };
  const restored=[
   ...Object.keys(reviewedDiscoveryMarkers),
