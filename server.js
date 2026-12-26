@@ -2848,6 +2848,84 @@ const commercialPlaceIntentGroups=[
       "수출단지입고",
       "항만수출차량"
     ]
+  ],
+  [
+    "taksong",
+    "/service/taksong-purpose/#service-center-checklist",
+    [
+      "서비스센터",
+      "자동차서비스센터",
+      "정비소",
+      "자동차정비소",
+      "공업사",
+      "자동차공업사",
+      "정비공장",
+      "서비스센터입고",
+      "서비스센터출고",
+      "정비소입고",
+      "정비소출고",
+      "수리완료차량",
+      "리콜차량",
+      "정기점검차량"
+    ]
+  ],
+  [
+    "taksong",
+    "/business/rental-car/",
+    [
+      "렌터카",
+      "렌트카",
+      "렌터카업체",
+      "렌트카업체",
+      "렌터카회송",
+      "렌트카회송",
+      "렌터카반납",
+      "렌트카반납",
+      "렌터카고객인도",
+      "사고대차",
+      "보험사사고대차",
+      "대차차량",
+      "대차차량회수",
+      "대차차량반납"
+    ]
+  ],
+  [
+    "taksong",
+    "/business/rental-car/#capital-returns",
+    [
+      "장기렌터카반납",
+      "장기렌트카반납",
+      "장기렌트반납",
+      "리스반납",
+      "리스차량반납",
+      "캐피탈반납",
+      "캐피탈차량반납",
+      "만기반납차량"
+    ]
+  ],
+  [
+    "taksong",
+    "/business/scrapyard/",
+    [
+      "폐차장",
+      "자동차폐차장",
+      "폐차업체",
+      "폐차장입고",
+      "폐차차량",
+      "폐차예정차량",
+      "폐차장매입차량",
+      "폐차장낙찰차량"
+    ]
+  ],
+  [
+    "taksong",
+    "/business/scrapyard/#scrapyard-partnership",
+    [
+      "폐차장정기",
+      "폐차업체정기",
+      "폐차장협력",
+      "폐차업체협력"
+    ]
   ]
 ];
 function commercialPlaceIntentTarget(normalized){
@@ -4478,9 +4556,9 @@ if(searchIntent){
  const normalized=compact(searchIntent).toLowerCase();
  // Explicit inspection booking queries reuse established pages, not new indexable URLs.
  const inspectionQuery=explicitKeyword&&u.searchParams.get('service')!=='daeri'?compact(explicitKeyword).normalize('NFKC').replace(/[·ㆍ]/g,''):'';
- const inspectionIntent='(?:자동차검사대행|정기검사대행|종합검사대행|구조변경검사대행|튜닝검사대행|자동차튜닝검사대행|구조변경탁송|검사소탁송|검사대행탁송|튜닝검사탁송|구조변경검사탁송|검사소입고탁송|검사소출고탁송)';
+ const inspectionIntent='(?:자동차검사대행|정기검사대행|종합검사대행|구조변경검사대행|튜닝검사대행|자동차튜닝검사대행|구조변경탁송|검사소탁송|검사대행탁송|튜닝검사탁송|구조변경검사탁송|검사소입고탁송|검사소출고탁송|자동차정기검사대행|자동차종합검사대행|자동차구조변경검사대행|자동차검사소탁송|정기검사탁송|종합검사탁송|자동차검사탁송|자동차검사입고탁송|검사장탁송|구조변경검사소탁송|튜닝검사소탁송)';
  const generalInspection=new RegExp('^(?:전국)?(?:승용차|승합차|SUV|수입차|국산차|전기차|하이브리드|캠핑카|모터홈)?'+inspectionIntent+'$','i');
- const heavyInspection=new RegExp('^(?:전국)?(?:[0-9]{1,2}(?:\\.[0-9])?톤(?:화물차|카고|윙바디|탑차|냉동탑차|냉장탑차|무진동화물차|무진동차량|무진동윙바디|무진동|특장차|덤프트럭|암롤|고소차|탱크로리)?|화물차|특장차|특수차|카고|윙바디|탑차|냉동탑차|냉장탑차|무진동화물차|무진동차량|무진동윙바디|무진동|덤프트럭|암롤|고소차|사다리차|집게차|크레인|탱크로리|물차|살수차|추레라|렉카|버스)'+inspectionIntent+'$');
+ const heavyInspection=new RegExp('^(?:전국)?(?:[0-9]{1,2}(?:\\.[0-9])?톤(?:화물차|카고|윙바디|탑차|냉동탑차|냉장탑차|냉동차|냉장차|무진동화물차|무진동차량|무진동윙바디|무진동|특장차|덤프트럭|암롤|고소차|탱크로리)?|화물차|대형화물차|대형트럭|상용차|트럭|특장차|특수차|카고|윙바디|탑차|냉동탑차|냉장탑차|냉동차|냉장차|무진동화물차|무진동차량|무진동윙바디|무진동|덤프트럭|암롤|고소차|사다리차|집게차|크레인|탱크로리|물차|살수차|추레라|추레라헤드|렉카|버스)'+inspectionIntent+'$');
  const inspectionTarget=heavyInspection.test(inspectionQuery)?'/service/heavy-truck-taksong/#heavy-truck-inspection-tuning-20261215':generalInspection.test(inspectionQuery)?'/service/taksong-purpose/#vehicle-inspection-tuning-20261215':null;
  if(inspectionTarget){res.writeHead(302,{location:inspectionTarget,'cache-control':'no-store'});return res.end();}
  const recruitTarget=recruitmentIntent(searchIntent);

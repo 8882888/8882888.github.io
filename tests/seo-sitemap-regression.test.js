@@ -538,3 +538,35 @@ test('exact commercial search variants reach existing pages and leave unrelated/
  assert.ok(business.includes('id="industrial-logistics"'));
  assert.ok(business.includes('href="/fare/?service=taksong"'));
 });
+
+
+test('fleet and repair search variants reuse existing destinations',()=>{
+ const start=server.indexOf('const commercialPlaceIntentGroups='),end=server.indexOf('const placeSearchTargets=new Map([',start);
+ const resolve=new Function(server.slice(start,end)+'\nreturn commercialPlaceIntentTarget;')();
+ const groups=[["taksong","/service/taksong-purpose/#service-center-checklist",["서비스센터","자동차서비스센터","정비소","자동차정비소","공업사","자동차공업사","정비공장","서비스센터입고","서비스센터출고","정비소입고","정비소출고","수리완료차량","리콜차량","정기점검차량"]],["taksong","/business/rental-car/",["렌터카","렌트카","렌터카업체","렌트카업체","렌터카회송","렌트카회송","렌터카반납","렌트카반납","렌터카고객인도","사고대차","보험사사고대차","대차차량","대차차량회수","대차차량반납"]],["taksong","/business/rental-car/#capital-returns",["장기렌터카반납","장기렌트카반납","장기렌트반납","리스반납","리스차량반납","캐피탈반납","캐피탈차량반납","만기반납차량"]],["taksong","/business/scrapyard/",["폐차장","자동차폐차장","폐차업체","폐차장입고","폐차차량","폐차예정차량","폐차장매입차량","폐차장낙찰차량"]],["taksong","/business/scrapyard/#scrapyard-partnership",["폐차장정기","폐차업체정기","폐차장협력","폐차업체협력"]]];
+ for(const [,url,terms] of groups)for(const term of terms)for(const prefix of ['','전국'])
+  for(const suffix of ['탁송','자동차탁송','차량탁송'])assert.equal(resolve(prefix+term+suffix),url,prefix+term+suffix);
+ for(const q of ['렌터카','서울폐차장탁송','제주렌터카예약','서비스센터대리운전'])assert.equal(resolve(q),null,q);
+ const lines=server.split('\n').filter(x=>/^\s*const (inspectionIntent|generalInspection|heavyInspection|inspectionTarget)=/.test(x));
+ assert.equal(lines.length,4);
+ const inspect=new Function('inspectionQuery',lines.join('\n')+'\nreturn inspectionTarget;');
+ const fixture={"terms":["자동차정기검사대행","자동차종합검사대행","자동차구조변경검사대행","자동차검사소탁송","정기검사탁송","종합검사탁송","자동차검사탁송","자동차검사입고탁송","검사장탁송","구조변경검사소탁송","튜닝검사소탁송"],"general":["","승용차","수입차","전기차","캠핑카"],"heavy":["대형화물차","대형트럭","상용차","트럭","화물차","특장차","25톤윙바디","5톤냉동탑차","추레라헤드","냉동차"]};
+ for(const [types,url] of [[fixture.general,'/service/taksong-purpose/#vehicle-inspection-tuning-20261215'],[fixture.heavy,'/service/heavy-truck-taksong/#heavy-truck-inspection-tuning-20261215']])
+  for(const type of types)for(const term of fixture.terms)for(const prefix of ['','전국'])assert.equal(inspect(prefix+type+term),url,prefix+type+term);
+ for(const q of ['자동차검사비용','서울자동차검사대행','자동차검사대리운전','폐차장대리운전'])assert.equal(inspect(q),null,q);
+});
+test('registered service-center topics support booking and handover variants without new URLs',()=>{
+ const {createServiceCenterTaksong}=require('../lib/service-center-taksong.cjs');
+ const data=JSON.parse(fs.readFileSync(path.join(root,'data/service-center-keywords-20261117.json'),'utf8'));
+ const code=server.slice(server.indexOf('const importBrands='),server.indexOf('const vehicleTopics='));
+ const brands=new Function(code+'\nreturn {importBrands,domesticBrands};')();
+ const map=new Map([...brands.importBrands.map(x=>[x+'서비스센터탁송',{category:'수입차 서비스센터 탁송'}]),...brands.domesticBrands.map(x=>[x+'서비스센터탁송',{category:'국산차 서비스센터 탁송'}]),['블루핸즈탁송',{category:'현대 블루핸즈 탁송'}],['기아오토큐탁송',{category:'기아 오토큐 탁송'}]]);
+ const pathFor=name=>'/existing/'+name+'/';
+ const engine=createServiceCenterTaksong({data,vehicleTopicMap:map,vehicleTopicPath:pathFor,esc:String,compact:x=>String(x).replace(/\s+/g,'')});
+ const suffixes=['탁송','입고탁송','출고탁송','입출고탁송','수리완료탁송','정비입고탁송','정비출고탁송','정기점검탁송','리콜탁송','픽업탁송','딜리버리탁송','탁송예약','탁송비용','탁송요금조회','자동차탁송','차량탁송'];
+ for(const brand of [...brands.importBrands,...brands.domesticBrands])for(const prefix of ['','전국'])for(const suffix of suffixes)
+  assert.equal(engine.find(prefix+brand+'서비스센터'+suffix),pathFor(brand+'서비스센터탁송'),brand+suffix);
+ for(const q of ['서울벤츠서비스센터탁송','자동차수리비','벤츠서비스센터','가짜서비스센터입고탁송'])assert.equal(engine.find(q),null,q);
+ assert.ok(engine.markup().includes('재규어서비스센터탁송'));
+ assert.equal(engine.bookingKeywordCount,190,'previous booking aliases retained');
+});
