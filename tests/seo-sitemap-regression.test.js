@@ -490,3 +490,20 @@ test('national long-distance taksong and corporate pages answer the customer int
   if(route.includes('taksong')){assert.ok(html.includes('표본 13건'));assert.equal((html.match(/data-evidence-case="/g)||[]).length,13);assert.ok(html.includes('전국 전체 평균이나 현재 확정요금이 아닙니다.'));}else{assert.ok(html.includes('후불 계약·월별 정산·영수증 제공은 사전 협의'));assert.ok(html.includes('일반 완료 운행기록은 법인 계약 운행이 확인된 경우에만 법인 실적으로 구분합니다.'));}
  }
 });
+
+test('fare basic distance examples stay synchronized with the existing road fare calculator',()=>{
+ const html=fs.readFileSync(path.join(root,'fare/index.html'),'utf8');
+ const RoadFare=require('../assets/road-fare.js');
+ const section=html.match(/<section id="fare-basic-distance-examples-20261227"[\s\S]*?<\/section>/);
+ assert.ok(section,'server-readable basic calculation examples must exist');
+ const rows=[...section[0].matchAll(/<tr data-base-km="(\d+)"><th[^>]*>[^<]+<\/th><td>([^<]+)<\/td><td>([^<]+)<\/td><\/tr>/g)];
+ assert.deepEqual(rows.map(r=>Number(r[1])),[10,50,100,150,200,300,400,500]);
+ const format=values=>values.map(n=>n.toLocaleString('ko-KR')+'원').join(' ~ ');
+ for(const [,km,taksong,daeri] of rows){
+  assert.equal(taksong,format(RoadFare.baseQuote(Number(km),'taksong')));
+  assert.equal(daeri,format(RoadFare.baseQuote(Number(km),'daeri')));
+ }
+ assert.match(section[0],/지역·시간·차량 조건 반영 전 계산 예시/);
+ assert.match(section[0],/확정 견적이 아닙니다/);
+ assert.match(html,/href="#fare-basic-distance-examples-20261227"/);
+});
