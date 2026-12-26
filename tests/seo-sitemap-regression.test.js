@@ -759,3 +759,43 @@ test('overnight quote is inline and only back-to-top button is fixed',()=>{
  assert.ok(html.includes('href="#overnight-direct-booking-20261212">24시간대리운전·24시대리 예약'));
  assert.ok(html.includes('/assets/explicit-quote-submit.js'));
 });
+
+test('Gangneung CTR metadata is service-specific and does not present old quoted amounts as current fares',()=>{
+ const rules=JSON.parse(fs.readFileSync(path.join(root,'data/seo-pages.json'),'utf8')).pages;
+ for(const [kind,label] of [['daeri','강릉대리운전 요금조회'],['taksong','강릉탁송 비용조회']]){
+  const rule=rules.find(p=>p.path==='/'+kind+'/gangwon/gangreung-si/');
+  assert.ok(rule.title.startsWith(label));
+  assert.ok(rule.title.endsWith(' | 전국대리운전'));
+  assert.ok(rule.description.includes('예상요금')&&rule.description.includes('1811-4294'));
+  assert.ok([...rule.description].length<=80);
+  assert.doesNotMatch(rule.description,/\d[\d,]+원|2026-\d{2}-\d{2}/);
+ }
+});
+
+test('Gangneung route shortcuts preserve the existing form and prefill only the correct service',()=>{
+ const {enhance,routes,marker}=require(path.join(root,'lib/gangneung-booking-intents-20261210.cjs'));
+ const form='<form id="regional-direct-route-quote-20261107" action="/fare/"><input name="from"></form>';
+ const html='<html><body><main><h1>강릉</h1>'+form+'<div id="regional-inline-quote-result-20261130" hidden></div></main></body></html>';
+ for(const [i,kind] of ['daeri','taksong'].entries()){
+  const page=enhance(html,routes[i]);
+  const block=page.match(/<aside id="gangneung-fare-route-choices-20261227"[\s\S]*?<\/aside>/)?.[0];
+  assert.ok(block);
+  assert.ok(page.indexOf(block)<page.indexOf(form));
+  assert.ok(page.includes(form+'<div id="regional-inline-quote-result-20261130" hidden>'));
+  const links=[...block.matchAll(/href="(\/fare\/\?[^"]+)"/g)];
+  assert.equal(links.length,3);
+  const pairs=links.map(m=>{
+   const u=new URL(m[1].replaceAll('&amp;','&'),'https://jeongukdaeri.kr');
+   assert.equal(u.searchParams.get('service'),kind);
+   assert.deepEqual([...u.searchParams.keys()].sort(),['from','service','to']);
+   return [u.searchParams.get('from'),u.searchParams.get('to')];
+  });
+  assert.ok(pairs.every(([from,to])=>from&&to&&from!==to));
+  assert.ok(block.includes('완료 운행기록이나 확정 요금이 아닙니다')&&block.includes('tel:18114294'));
+  assert.ok(page.includes('id="'+marker+'"'));
+  assert.equal(enhance(page,routes[i]),page);
+  if(kind==='taksong')assert.deepEqual(pairs.slice(0,2),[['강릉역','서울역'],['서울역','강릉역']]);
+ }
+ assert.equal(enhance(html,'/daeri/gangwon/sokcho-si/'),html);
+ assert.doesNotMatch(enhance('<main>no form</main>',routes[0]),/id="gangneung-fare-route-choices-20261227"/);
+});
