@@ -3958,10 +3958,9 @@ function respond(res,status,body,type='text/html; charset=utf-8'){
    if(history&&(historyCanonicalById[history[1]]||!historySearchEligible(historicalRideById.get(history[1]))))return '';
    const service=route.match(/^\/(taksong|daeri)\/(.+)\/$/);
    const r=service&&byPath.get(service[2]);
-   // Match the region servicePage indexable focus-page gate. Otherwise the XML
-   // response filter silently discards genuine curated /daeri/ and /taksong/
-   // pages (even though those HTML pages deliberately return index,follow).
-   if(r&&r.level==='리'&&!hasReviewedVillageServiceGuide(r,service[1])&&!priorityByKey.has(service[1]+'|'+r.full_name)&&!focus50ByKey.has(service[1]+'|'+r.full_name)){
+   // Match the service sitemap and HTML evidence gate. Focus-list membership
+   // alone is not evidence: an unsupported village can still render noindex.
+   if(r&&r.level==='리'&&!hasReviewedVillageServiceGuide(r,service[1])&&!priorityByKey.has(service[1]+'|'+r.full_name)){
     const kind=service[1];
     const confirmed=publicRides.some(x=>x.service===kind&&tripMatchesRegion(x,r));
     if(!confirmed&&!regionalServiceEvidence(r,kind).length)return '';
@@ -4278,6 +4277,38 @@ let cachedHomepageHtml=null;
 let cachedHomepageSignature='';
 // Read-only quality diagnostics: no advertising claims, no customer data.
 // This endpoint reports software structure, NOT Naver index or visitor performance.
+// Read-only discovery inventory: owner registration is not live XML inclusion
+// or search-engine indexing. Keep unassigned candidates visible to editors.
+function priorityRegionDiscoveryAudit(rows,lookup,routeFor,owners){
+ const counts=()=>({entries:0,assigned:0,unassigned:0,reviewedFlag:0,reviewedUnassigned:0,unresolved:0});
+ const total=counts(),byService=Object.create(null),byLevel=Object.create(null),byProvince=Object.create(null),byOwner=Object.create(null);
+ const paths=new Set(),bodies=new Map();
+ for(const row of rows){
+  const region=lookup.get(row.region);
+  const route=region?routeFor(region,row.kind):null;
+  const owner=route?owners[route]:null;
+  const level=region?.level||'unresolved';
+  const province=region?region.full_name.split(' ')[0]:'unresolved';
+  const group=(map,key)=>map[key]||(map[key]=counts());
+  for(const c of [total,group(byService,row.kind),group(byLevel,level),group(byProvince,province)]){
+   c.entries++;
+   if(owner)c.assigned++;else if(route)c.unassigned++;else c.unresolved++;
+   if(row.localEvidenceReviewed===true){c.reviewedFlag++;if(route&&!owner)c.reviewedUnassigned++;}
+  }
+  if(route)paths.add(route);
+  if(owner)byOwner[owner]=(byOwner[owner]||0)+1;
+  const raw=row.bookingBody||row;
+  const parts=['topic','pickup','handover'].map(k=>typeof raw[k]==='string'?raw[k].normalize('NFC').replace(/\s+/g,' ').trim():'');
+  if(parts.every(Boolean)){
+   const key=JSON.stringify(parts);
+   bodies.set(key,(bodies.get(key)||0)+1);
+  }
+ }
+ const duplicateGroups=[...bodies.values()].filter(n=>n>1);
+ return { ...total,uniqueCanonicalPaths:paths.size,byService,byLevel,byProvince,byOwner,
+  exactRepeatedBodyGroups:duplicateGroups.length,exactRepeatedBodyEntries:duplicateGroups.reduce((a,b)=>a+b,0),
+  scope:'Owner registry and exact normalized editorial body only; not actual sitemap URL delivery, near-duplicate detection or search index coverage.'};
+}
 function publicSiteQuality(){
  const focused=naverFocus2900;
  const uniqueKeywords=new Set(focused.map(x=>x.keyword));
@@ -4296,6 +4327,7 @@ function publicSiteQuality(){
    publishedBlogLinks:publishedBlogPosts.length,
    historicalRideRecords:historicalRides.length
   },
+  priorityRegionDiscovery:priorityRegionDiscoveryAudit(focused,regionByFullName,servicePath,sitemapOwnerByPath),
   scope:'Repository-level structural checks only; no claim about live uptime, page speed, search ranking, bookings, or revenue.'
  };
 }
