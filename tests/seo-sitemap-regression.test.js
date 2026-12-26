@@ -646,3 +646,37 @@ test('priority discovery audit counts unassigned, unresolved and reviewed candid
  assert.equal(result.exactRepeatedBodyEntries,2);
  assert.ok(server.includes('priorityRegionDiscovery:priorityRegionDiscoveryAudit(focused,regionByFullName,servicePath,sitemapOwnerByPath)'));
 });
+
+test('fare quote results and booking contact stay immediately after form, before discovery navigation',()=>{
+ const html=fs.readFileSync(path.join(root,'fare/index.html'),'utf8');
+ const formEnd=html.indexOf('</form>',html.indexOf('id="quote-form"'));
+ const result=html.indexOf('id="result" role="status"');
+ const contact=html.indexOf('id="fare-consult-after-result-20261105"');
+ const specialists=html.indexOf('id="fare-specialist-links-20261216"');
+ assert.ok(formEnd>0&&formEnd<result&&result<contact&&contact<specialists);
+ assert.equal((html.match(/id="result"/g)||[]).length,1);
+ assert.ok(html.includes('<button id="fare-swap-direction" type="button"'));
+});
+
+test('fare direction swap and input changes invalidate old quote without an automatic provider request',()=>{
+ const html=fs.readFileSync(path.join(root,'fare/index.html'),'utf8');
+ const reset=html.match(/function resetQuoteForInput\(\)\{[\s\S]*?\n\}/)?.[0];
+ const swap=html.match(/document\.getElementById\('fare-swap-direction'\)\.addEventListener\('click',\(\)=>\{[\s\S]*?\n\}\);/)?.[0];
+ assert.ok(reset&&swap);
+ const fields={from:{value:'서울',focus(){}},to:{value:'부산'}};
+ let click,sync=0,aborts=0;
+ const result={hidden:false,dataset:{quoteState:'success'},replaceChildren(){this.cleared=true}};
+ const submit={disabled:true};
+ const context={document:{getElementById(id){return id==='fare-swap-direction'?{addEventListener(type,cb){click=cb}}:fields[id]}},result,submit,syncFareHistoryLinks(){sync++},controller:{abort(){aborts++}}};
+ const vm=require('node:vm');
+ vm.runInNewContext('let quoteRevision=0,activeQuoteController=controller;'+reset+'\n'+swap,context);
+ click();
+ assert.equal(fields.from.value,'부산');assert.equal(fields.to.value,'서울');
+ assert.equal(result.hidden,true);assert.equal(result.cleared,true);
+ assert.equal(result.dataset.quoteState,undefined);assert.equal(submit.disabled,false);
+ assert.equal(aborts,1);assert.equal(sync,1);
+ assert.doesNotMatch(swap,/fetch\(|requestSubmit\(/);
+ assert.ok(html.includes("resetQuoteForInput();syncFareHistoryLinks();"));
+ assert.ok((html.match(/if\(revision!==quoteRevision\)return/g)||[]).length>=3);
+ assert.ok(html.includes('if(revision===quoteRevision){activeQuoteController=null;submit.disabled=false}'));
+});
