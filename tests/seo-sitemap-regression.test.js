@@ -680,3 +680,48 @@ test('fare direction swap and input changes invalidate old quote without an auto
  assert.ok((html.match(/if\(revision!==quoteRevision\)return/g)||[]).length>=3);
  assert.ok(html.includes('if(revision===quoteRevision){activeQuoteController=null;submit.disabled=false}'));
 });
+
+test('golf, corporate and daily-driver pages expose service-specific one-way fare forms with distinct booking caveats',()=>{
+ const routes={
+  'service/golf/index.html':['golf-route-quote-20261227','왕복 일일기사·대기시간·식대·통행료'],
+  'service/corporate/index.html':['corporate-route-quote-20261227','법인카드·후불·단체·월별 계약'],
+  'service/daily-driver/index.html':['daily-driver-route-quote-20261227','일일기사·왕복·반복 출퇴근·대기 일정']
+ };
+ for(const [file,[id,caveat]] of Object.entries(routes)){
+  const html=fs.readFileSync(path.join(root,file),'utf8');
+  const start=html.indexOf('id="'+id+'"'),end=html.indexOf('</section>',start);
+  assert.ok(start>=0&&end>start,file);
+  const section=html.slice(start,end);
+  assert.ok(section.includes('action="/fare/" method="get"'));
+  assert.ok(section.includes('name="service" value="daeri"'));
+  for(const field of ['from','to'])assert.ok(section.includes('name="'+field+'" required minlength="2" maxlength="150"'));
+  assert.ok(section.includes('position:static'),'avoid floating submit control inherited from legacy CSS');
+  assert.ok(section.includes(caveat)&&section.includes('href="tel:18114294"'));
+  assert.doesNotMatch(section,/name="auto"|<script\b/i,'form navigation must not silently calculate a quote');
+  const url='https://jeongukdaeri.kr/'+file.replace('index.html','');
+  assert.equal((html.match(/rel="canonical"/g)||[]).length,1);
+  assert.ok(html.includes('rel="canonical" href="'+url+'"'));
+  assert.ok(html.includes('property="og:url" content="'+url+'"'));
+ }
+});
+
+test('golf and daily-driver primary menus use service canonical hubs; golf schema matches visible intent',()=>{
+ for(const file of ['service/golf/index.html','service/daily-driver/index.html']){
+  const html=fs.readFileSync(path.join(root,file),'utf8');
+  assert.doesNotMatch(html,/href="\/special\/nationwide-daeri\/"[^>]*>전국대리운전<\/a>/);
+  assert.doesNotMatch(html,/href="\/service\/taksong\/"[^>]*>전국자동차탁송<\/a>/);
+  assert.match(html,/href="\/daeri\/"[^>]*>전국대리운전<\/a>/);
+  assert.match(html,/href="\/taksong\/"[^>]*>전국자동차탁송<\/a>/);
+ }
+ const golf=fs.readFileSync(path.join(root,'service/golf/index.html'),'utf8');
+ const scripts=[...golf.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
+ assert.equal(scripts.length,1);
+ const graph=JSON.parse(scripts[0][1])['@graph'];
+ const page=graph.find(node=>node['@type']==='WebPage');
+ assert.equal(page.url,'https://jeongukdaeri.kr/service/golf/');
+ assert.equal(page.name,golf.match(/<title>([^<]+)<\/title>/)[1]);
+ assert.equal(page.description,golf.match(/<meta name="description" content="([^"]+)"/)[1]);
+ assert.equal(graph.filter(node=>node['@type']==='Service').length,1);
+ assert.equal(graph.filter(node=>node['@type']==='BreadcrumbList').length,1);
+ assert.ok(golf.includes('<h1>전국 골프장대리운전 · 편도 귀가·왕복 일일기사</h1>'));
+});
