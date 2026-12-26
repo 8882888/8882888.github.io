@@ -2755,14 +2755,14 @@ function coastalLocalityService(keyword, findRegion, pathForService){
 }
 const placeSearchTargets=new Map([
  ['캠핑장','/daeri/activities/camping/'],['야영장','/daeri/activities/camping/'],
- ['글램핑장','/daeri/activities/camping/'],['펜션','/daeri/activities/stay/'],
+ ['글램핑장','/daeri/activities/camping/'],['오토캠핑장','/daeri/activities/camping/'],['글램핑','/daeri/activities/camping/'],['야영지','/daeri/activities/camping/'],['펜션','/daeri/activities/stay/'],
  ['팬션','/daeri/activities/stay/'],['호텔','/daeri/activities/stay/'],['관광호텔','/daeri/activities/stay/'],['모텔','/daeri/activities/stay/'],['콘도','/daeri/activities/stay/'],['숙박시설','/daeri/activities/stay/'],['숙소','/daeri/activities/stay/'],['관광지','/daeri/activities/leisure/'],
- ['유명관광지','/daeri/activities/leisure/'],['계곡','/daeri/activities/valley/'],
+ ['유명관광지','/daeri/activities/leisure/'],['유원지','/daeri/activities/leisure/'],['관광명소','/daeri/activities/leisure/'],['계곡','/daeri/activities/valley/'],['계곡유원지','/daeri/activities/valley/'],
  ['골프장','/service/golf/'],
  ['음식점','/daeri/activities/food/'],['식당','/daeri/activities/food/'],['맛집','/daeri/activities/food/'],
  ['횟집','/daeri/activities/food/'],['회센터','/daeri/activities/food/'],['장어집','/daeri/activities/food/'],['장어구이','/daeri/activities/food/'],['풀빌라','/daeri/activities/stay/'],['리조트','/daeri/activities/stay/'],
- ['낚시터','/places/낚시터/'],
- ['해수욕장','/coast/'],['해변','/coast/'],['항구','/coast/'],
+ ['낚시터','/places/낚시터/'],['낙시터','/places/낚시터/'],['바다낚시터','/places/낚시터/'],['민물낚시터','/places/낚시터/'],['낚시출항지','/places/낚시터/'],
+ ['해수욕장','/coast/'],['해변','/coast/'],['바닷가','/coast/'],['항구','/coast/'],['항만','/coast/'],['어항','/coast/'],['여객선터미널','/coast/'],
  ['항','/coast/'],['포구','/coast/'],['포','/coast/'],
  ['강원랜드','/daeri/#gangwonland-daeri'],['정선카지노','/daeri/#gangwonland-daeri'],['강원랜드카지노','/daeri/#gangwonland-daeri'],['하이원리조트','/daeri/#gangwonland-daeri']
 ]);
@@ -2782,7 +2782,8 @@ const placeCategories=[
 ];
 function placeCategoryPage(category){
  const [slug,name,detail]=category,host=process.env.PUBLIC_HOST||'jeongukdaeri.kr';
- const body='<section><h2>'+esc(name)+' 대리운전·탁송</h2><p>'+esc(detail)+'</p><p>개별 장소의 네이버 플레이스 등록 여부나 실시간 영업 상태는 확인되지 않았습니다. 공식 제휴 또는 해당 장소 상주기사를 의미하지 않습니다.</p><p>정확한 장소명·주소, 출발지·도착지, 희망 시간을 알려주시면 배차 가능 여부와 요금을 상담합니다.</p><p><a href="/region/">전국 행정구역별 대리운전·탁송 찾기</a> · <a href="/fare/">참고요금 계산</a> · <a href="tel:18114294">상담 '+PHONE+'</a></p></section><section><h2>다른 장소 유형</h2><ul>'+placeCategories.filter(x=>x[0]!==slug).map(x=>'<li><a href="/places/'+encodeURIComponent(x[0])+'/">'+esc(x[1])+' 대리운전·탁송</a></li>').join('')+'</ul></section>';
+ const fishing=slug==='낚시터'?'<section id="fishing-service-guide"><h2>바다낚시터·민물낚시터 대리운전 예약</h2><p>선상낚시는 출항지가 아닌 실제 입항 예정 부두와 차량 주차장, 민물낚시는 저수지 진입로와 관리실 등 만남 장소를 확인하세요. 새벽 종료나 외곽 귀가는 기사 접근과 복귀에 시간이 걸릴 수 있어 출발 전 예약을 상담하세요.</p><p><a href="/fare/?service=daeri">낚시터 대리운전 예상요금</a> · <a href="/service/long-distance-daeri/">장거리 귀가 상담</a></p><h2>낚시터 자동차탁송·차량회수</h2><p>고객이 먼저 이동했다면 차량 키 인수 권한, 장비 적재 상태, 주차장 출차 가능 여부, 차량 수령자와 도착 시간을 확인합니다. 선박 운송이나 견인 서비스와는 구분됩니다.</p><p><a href="/fare/?service=taksong">낚시터 차량탁송 예상요금</a> · <a href="/coast/">해변·항구 지역 안내</a></p></section>':'';
+ const body='<section><h2>'+esc(name)+' 대리운전·탁송</h2><p>'+esc(detail)+'</p><p>개별 장소의 네이버 플레이스 등록 여부나 실시간 영업 상태는 확인되지 않았습니다. 공식 제휴 또는 해당 장소 상주기사를 의미하지 않습니다.</p><p>정확한 장소명·주소, 출발지·도착지, 희망 시간을 알려주시면 배차 가능 여부와 요금을 상담합니다.</p><p><a href="/region/">전국 행정구역별 대리운전·탁송 찾기</a> · <a href="/fare/">참고요금 계산</a> · <a href="tel:18114294">상담 '+PHONE+'</a></p></section>'+fishing+'<section><h2>다른 장소 유형</h2><ul>'+placeCategories.filter(x=>x[0]!==slug).map(x=>'<li><a href="/places/'+encodeURIComponent(x[0])+'/">'+esc(x[1])+' 대리운전·탁송</a></li>').join('')+'</ul></section>';
  return layout(name+' 대리운전·탁송 | 장소별 예약 상담',name+' 대리운전·탁송 상담. '+detail,body,'https://'+host+'/places/'+encodeURIComponent(slug)+'/');
 }
 function placeCategoryHub(){
@@ -4381,9 +4382,9 @@ if(searchIntent){
  if(recruitTarget){res.writeHead(302,{location:recruitTarget,'cache-control':'no-store'});return res.end();}
 
  const place=normalized.match(/^(?:전국)?(.+?)(?:대리운전|대리)$/);
- const placeTaksong=normalized.match(/^(?:전국)?(펜션|팬션|풀빌라|리조트|호텔|관광호텔|모텔|콘도|숙박시설|숙소|캠핑장|야영장|글램핑장|관광지|유명관광지|계곡|맛집|음식점|식당|횟집|회센터|장어집|장어구이|해수욕장|해변|항구|항만|포구|낚시터)(?:자동차|차량)?탁송$/);
- const placeTaksongCategory=placeTaksong&&(/^(펜션|팬션|풀빌라|리조트|호텔|관광호텔|모텔|콘도|숙박시설|숙소)$/.test(placeTaksong[1])?'펜션':/^(캠핑장|야영장|글램핑장)$/.test(placeTaksong[1])?'캠핑장':/^(맛집|음식점|식당|횟집|회센터|장어집|장어구이)$/.test(placeTaksong[1])?'맛집':/^(해수욕장|해변)$/.test(placeTaksong[1])?'해수욕장':/^(항구|항만|포구)$/.test(placeTaksong[1])?'항구':placeTaksong[1]==='낚시터'?'낚시터':'관광지');
- const placeTarget=placeTaksongCategory?(placeTaksongCategory==='맛집'?'/taksong/activities/food/':placeTaksongCategory==='펜션'?'/taksong/activities/stay/':placeTaksongCategory==='캠핑장'?'/taksong/activities/camping/':placeTaksongCategory==='관광지'?'/taksong/activities/'+(placeTaksong[1]==='계곡'?'valley':'leisure')+'/':'/places/'+encodeURIComponent(placeTaksongCategory)+'/'):place&&placeSearchTargets.get(place[1]);
+ const placeTaksong=normalized.match(/^(?:전국)?(펜션|팬션|풀빌라|리조트|호텔|관광호텔|모텔|콘도|숙박시설|숙소|캠핑장|야영장|글램핑장|오토캠핑장|글램핑|야영지|관광지|유명관광지|유원지|관광명소|계곡|계곡유원지|맛집|음식점|식당|횟집|회센터|장어집|장어구이|해수욕장|해변|바닷가|항구|항만|포구|항|포|어항|여객선터미널|낚시터|낙시터|바다낚시터|민물낚시터|낚시출항지)(?:자동차|차량)?탁송$/);
+ const placeTaksongCategory=placeTaksong&&(/^(펜션|팬션|풀빌라|리조트|호텔|관광호텔|모텔|콘도|숙박시설|숙소)$/.test(placeTaksong[1])?'펜션':/^(캠핑장|야영장|글램핑장|오토캠핑장|글램핑|야영지)$/.test(placeTaksong[1])?'캠핑장':/^(맛집|음식점|식당|횟집|회센터|장어집|장어구이)$/.test(placeTaksong[1])?'맛집':/^(해수욕장|해변|바닷가)$/.test(placeTaksong[1])?'해수욕장':/^(항구|항만|포구|항|포|어항|여객선터미널)$/.test(placeTaksong[1])?'항구':/^(낚시터|낙시터|바다낚시터|민물낚시터|낚시출항지)$/.test(placeTaksong[1])?'낚시터':'관광지');
+ const placeTarget=placeTaksongCategory?(placeTaksongCategory==='맛집'?'/taksong/activities/food/':placeTaksongCategory==='펜션'?'/taksong/activities/stay/':placeTaksongCategory==='캠핑장'?'/taksong/activities/camping/':placeTaksongCategory==='관광지'?'/taksong/activities/'+(/^(계곡|계곡유원지)$/.test(placeTaksong[1])?'valley':'leisure')+'/':'/places/'+encodeURIComponent(placeTaksongCategory)+'/'):place&&placeSearchTargets.get(place[1]);
  const truck=normalized.match(/^(?:전국)?(?:화물차)?([0-9]+(?:\.[0-9]+)?톤)(?:화물차)?(윙바디)?(?:차량|자동차)?탁송$/);
  const truckTopic=truck&&truck[1]+(truck[2]||'')+'탁송';
  const truckTarget=truckTopic&&(vehicleTopicMap.has(truckTopic)?vehicleTopicPath(truckTopic):'/service/heavy-truck-taksong/');
