@@ -42,7 +42,15 @@ test('live sitemap output preserves all registered canonical URLs exactly once u
   try{await get(base+'/health');ready=true;break}catch(error){lastError=error;await new Promise(resolve=>setTimeout(resolve,250))}
  }
  assert.ok(ready,'server did not become ready: '+lastError);
+ const reviewedDiscoveryMarkers={
+  "/taksong/seoul/yeongdeungpo-gu/dorim-dong/": "도림동자치회관",
+  "/taksong/gyeonggi/namyangju-si/onam-eup/": "오남 제1공영",
+  "/taksong/seoul/songpa-gu/pungnap-dong/": "풍납유수지",
+  "/taksong/chungnam/asan-si/songak-myeon/": "거산1리회관",
+  "/taksong/gyeonggi/yeoju-si/gangcheon-myeon/": "긴골마을회관"
+};
  const restored=[
+  ...Object.keys(reviewedDiscoveryMarkers),
   "/taksong/gangwon/yangyang-gun/seo-myeon/osaek-ri/",
   "/daeri/gangwon/yangyang-gun/seo-myeon/osaek-ri/",
   "/daeri/gyeonggi/gapyeong-gun/jojong-myeon/hyeon-ri/",
@@ -64,6 +72,7 @@ test('live sitemap output preserves all registered canonical URLs exactly once u
    const html=await response.text();
    assert.equal(response.status,200);
    if(route==='/taksong/gangwon/yangyang-gun/seo-myeon/osaek-ri/')assert.ok(html.includes('id="osaek-hiking-pickup"')&&html.includes('백담사 입구까지 8만원'));
+   if(reviewedDiscoveryMarkers[route])assert.ok(html.includes(reviewedDiscoveryMarkers[route]),route+' source-backed location must be visible');
    const head=html.split(/<\/head>/i)[0];
    const tags=head.match(/<meta\b[^>]*>/gi)||[];
    const directives=tags.filter(tag=>/\bname=["'](?:robots|yeti|naverbot|googlebot|bingbot)["']/i.test(tag));
@@ -74,6 +83,12 @@ test('live sitemap output preserves all registered canonical URLs exactly once u
   }catch(error){failures.push([route,error.message.slice(0,180)])}
  }
  assert.deepEqual(failures,[]);
+ for(const route of Object.keys(reviewedDiscoveryMarkers)){
+  const parent=route.replace(/[^/]+\/$/,'');
+  assert.ok(owners[parent],'parent should be discoverable: '+parent);
+  const parentHtml=await get(base+parent);
+  assert.ok(parentHtml.includes('href="'+route+'"'),parent+' must link to '+route);
+ }
  // Independently reviewed booking pages must remain indexable with either
  // a regular browser or a simulated Yeti UA; this is not proof of Naver indexing.
  const reviewedVillageMarkers={
