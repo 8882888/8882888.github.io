@@ -11,11 +11,18 @@ const long=read('service/long-distance-daeri/index.html');
 const server=read('server.js');
 for(const route of ['/','/taksong/']){
  const page=byPath.get(route);
- assert(page&&/운행(?:기록·)?후기|운행기록·후기/.test(page.title),'Verified ride records or reviews must be visible in service search title: '+route);
+ assert(page,'Missing service SEO metadata: '+route);
+ if(route==='/') assert(/운행(?:기록·)?후기|운행기록·후기/.test(page.title),'Homepage review title must remain visible');
+ else {
+  assert.equal(page.title,'전국 자동차탁송 비용 조회 | 출발·도착 예상요금·예약','Preserve approved national transport CTR experiment');
+  assert.match(page.description,/실제 운행(?:후기|기록)/,'Transport description must retain verified evidence signal');
+  assert(server.includes('verifiedTaksongProof.length'),'Transport hub must retain verified evidence filter');
+ }
  assert(page.description.includes('운행'),'Review title needs context in its search description: '+route);
  assert(page.title.length<=75,'Avoid overly long search title: '+route);
 }
-assert.match(byPath.get('/daeri/').title,/^전국대리운전 요금조회·예약/,'Driver title should prioritize regional booking instead of reviews');
+assert.match(byPath.get('/daeri/').title,/^전국대리운전 비용 조회·전화예약/,'Driver title should preserve approved cost and phone booking intent');
+assert.doesNotMatch(byPath.get('/daeri/').title,/후기/,'Driver title should prioritize booking instead of reviews');
 assert.match(byPath.get('/daeri/').description,/출발·도착지별 예상요금/,'Driver description should prioritize regional booking');
 assert.equal((home.match(/<title>(.*?)<\/title>/)||[])[1],byPath.get('/').title,'Homepage source and runtime titles must match');
 assert(home.includes('id="homepage-verified-reviews-first-20261106"'),'Review-first homepage section missing');

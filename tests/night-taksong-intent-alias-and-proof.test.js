@@ -20,7 +20,7 @@ assert(night.includes('24시·야간 운행을 완료했다는 증거가 아니�
 assert(night.includes('<link rel="canonical" href="https://jeongukdaeri.kr/special/24-hour-service/"'),'Original canonical must remain');
 assert(home.includes('href="/special/24-hour-service/"'),'Home needs navigable 24-hour link');
 const driver=seo.pages.find(x=>x.path==='/daeri/');
-assert(driver?.title.startsWith('전국대리운전 요금조회·예약')&&driver.description.includes('출발·도착지별 예상요금')&&[...driver.description].length<=80,'National driver page prioritizes regional fare and booking intent');
+assert(driver?.title.startsWith('전국대리운전 비용 조회·전화예약')&&driver.description.includes('출발·도착지별 예상요금')&&[...driver.description].length<=80,'National driver page prioritizes regional fare and booking intent');
 console.log('PASS: nationwide 24-hour taksong, typo alias, evidence-first route and canonical');
 
 const nationalBooking=require('../lib/national-24h-booking-20261216.cjs');
@@ -29,7 +29,45 @@ for(const [term,[kind,target]] of Object.entries(nationalBooking.terms)){assert.
 for(const term of ['대구24시탁송','강원랜드대리운전','영산강자전거길종주탁송','24시탁송기사모집','24시탁송법령'])assert.equal(nationalBooking.resolve(term),null);
 const section=night.match(/<section id="overnight-route-quote-20261216"[^]*?<\/section>/)?.[0];assert.ok(section);
 for(const term of ['action="/fare/"','method="get"','name="service"','value="taksong"','value="daeri"','name="from" required','name="to" required','min-height:48px','href="#overnight-national-regions-20261129"','href="#overnight-booking-choice-20261209"','href="/service/card-daeri/"','href="tel:18114294"'])assert.ok(section.includes(term),term);
-assert.ok(!section.includes('name="auto"'));assert.ok(night.indexOf('id="overnight-direct-booking-20261212"')<night.indexOf(section));
+// Only an explicitly submitted, valid form may start a quote automatically.
+assert.equal((section.match(/name="auto"/g)||[]).length,1);
+assert.ok(section.includes('<input type="hidden" name="auto" value="1" data-explicit-quote>'));
+assert.ok(section.includes('<button type="submit"'));
+assert.ok(night.includes('<script src="/assets/explicit-quote-submit.js" defer>'));
+const vm=require('node:vm');
+const explicitSubmitScript=read('assets/explicit-quote-submit.js');
+let submitHandler, valid=true, stored='';
+const optInForm={elements:{namedItem:()=>({})},checkValidity:()=>valid,addEventListener:(name,fn)=>{assert.equal(name,'submit');submitHandler=fn;}};
+vm.runInNewContext(explicitSubmitScript,{
+ document:{querySelectorAll:selector=>{assert.equal(selector,'form[action="/fare/"] input[data-explicit-quote][name="auto"][value="1"]');return [{form:optInForm}];}},
+ sessionStorage:{setItem:(key,value)=>{assert.equal(key,'smart24_explicit_quote_submit');stored=value;}},
+ Date:{now:()=>1000000}
+});
+assert.equal(stored,'','Navigation must not create a submit marker');
+submitHandler({isTrusted:false});assert.equal(stored,'','Synthetic submits must not create a marker');
+valid=false;submitHandler({isTrusted:true});assert.equal(stored,'','Invalid submits must not create a marker');
+valid=true;submitHandler({isTrusted:true});assert.equal(stored,'1000000','Valid trusted submit creates the marker');
+const farePage=read('fare/index.html');
+const autoGuard=farePage.match(/try\{\s*const stamp=Number\(sessionStorage\.getItem\('smart24_explicit_quote_submit'\)[\s\S]*?\}catch\(_\)\{\/\* Storage-disabled browsers keep the normal manual quote button\. \*\/\}/)?.[0];
+assert.ok(autoGuard,'Fare page must retain the explicit-submit guard');
+function autoQuoteCase(marker,auto='1',from='서울',to='부산'){
+ let submits=0,removed=false;
+ vm.runInNewContext(autoGuard,{
+  sessionStorage:{getItem:()=>marker,removeItem:key=>{assert.equal(key,'smart24_explicit_quote_submit');removed=true;}},
+  preset:{get:key=>key==='auto'?auto:null},Date:{now:()=>1000000},
+  document:{getElementById:id=>({value:id==='from'?from:to})},form:{requestSubmit:()=>{submits++;}}
+ });
+ assert.ok(removed,'Submit marker must be consumed');
+ return submits;
+}
+assert.equal(autoQuoteCase(null),0,'Copied auto URL must only prefill');
+assert.equal(autoQuoteCase('879999'),0,'Expired marker must not submit');
+assert.equal(autoQuoteCase('1000001'),0,'Future marker must not submit');
+assert.equal(autoQuoteCase('1000000','0'),0,'Ordinary link must only prefill');
+assert.equal(autoQuoteCase('1000000','1',''),0,'Missing route must not submit');
+assert.equal(autoQuoteCase('1000000','1','서울',' '),0,'Blank destination must not submit');
+assert.equal(autoQuoteCase('1000000'),1,'Explicit fresh route submit starts one quote');
+assert.ok(night.indexOf('id="overnight-direct-booking-20261212"')<night.indexOf(section));
 console.log('PASS exact national booking aliases and explicit 24-hour route fare form');
 
 // National driver hub: direct fare entry and complete province discovery, without new URLs.
