@@ -520,3 +520,21 @@ test('national tourism, coastal and fishing aliases preserve service destination
  assert.equal(resolve('강릉해변대리운전'),undefined,'locality resolution remains separate');
  assert.equal(resolve('호텔탁송'),'/taksong/activities/stay/','previous lodging aliases preserved');
 });
+
+
+test('exact commercial search variants reach existing pages and leave unrelated/local intent intact',()=>{
+ const start=server.indexOf('const commercialPlaceIntentGroups=');
+ const end=server.indexOf('const placeSearchTargets=new Map([',start);
+ assert.ok(start>=0&&end>start);
+ const resolve=new Function(server.slice(start,end)+'\nreturn commercialPlaceIntentTarget;')();
+ const groups=[["daeri","/service/corporate/",["회식","회사회식","기업회식","단체회식","워크숍","워크샵","기업행사","송년회","신년회","망년회"]],["daeri","/daeri/activities/food/",["한정식","한정식집","고깃집","고기집","갈비집","일식집","중식당","한식당","회식장소","상업지역","상권","먹자골목"]],["taksong","/business/#industrial-logistics",["산업단지","국가산업단지","공업단지","공장","공장단지","물류센터","복합물류센터","물류단지","자동차출고센터","차량보관소","차량보관센터","물류창고"]],["taksong","/business/auction/",["자동차경매장","중고차경매장","경매장","공매장","자동차공매장","낙찰차량","경매차량","경매장출고","경매장입고"]],["taksong","/business/used-car/",["중고차","중고차매매단지","자동차매매단지","매매단지","매매상사","중고차딜러","중고차출고"]],["taksong","/business/export-port/",["수출단지","중고차수출단지","수출차량","수출업체","중고차수출업체","수출자동차","수출차","수출단지입고","항만수출차량"]]];
+ for(const [kind,url,terms] of groups)for(const term of terms)for(const prefix of ['','전국'])
+  for(const suffix of kind==='daeri'?['대리','대리운전']:['탁송','자동차탁송','차량탁송'])
+   assert.equal(resolve(prefix+term+suffix),url,prefix+term+suffix);
+ for(const query of ['산업단지','서울회식대리운전','오산경매장탁송','물류센터대리운전','회식탁송','수출차량가격','강릉해변대리운전'])
+  assert.equal(resolve(query),null,query);
+ assert.ok(server.includes('||usedCarBuyerTarget||commercialPlaceIntentTarget(normalized)||serviceCenterTaksong.find(normalized)'));
+ const business=fs.readFileSync(path.join(root,'business/index.html'),'utf8');
+ assert.ok(business.includes('id="industrial-logistics"'));
+ assert.ok(business.includes('href="/fare/?service=taksong"'));
+});
