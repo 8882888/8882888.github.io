@@ -490,3 +490,18 @@ test('national long-distance taksong and corporate pages answer the customer int
   if(route.includes('taksong')){assert.ok(html.includes('표본 13건'));assert.equal((html.match(/data-evidence-case="/g)||[]).length,13);assert.ok(html.includes('전국 전체 평균이나 현재 확정요금이 아닙니다.'));}else{assert.ok(html.includes('후불 계약·월별 정산·영수증 제공은 사전 협의'));assert.ok(html.includes('일반 완료 운행기록은 법인 계약 운행이 확인된 경우에만 법인 실적으로 구분합니다.'));}
  }
 });
+
+
+test('national lodging aliases route to existing service-specific pages',()=>{
+ const map=server.match(/const placeSearchTargets=new Map\(\[[\s\S]*?\]\);/);
+ assert.ok(map,'shared place search map exists');
+ const lines=server.split('\n').filter(line=>/^\s*const (place=normalized|placeTaksong=|placeTaksongCategory=|placeTarget=)/.test(line));
+ assert.equal(lines.length,4);
+ const resolve=new Function('normalized',map[0]+'\n'+lines.join('\n')+'\nreturn placeTarget;');
+ for(const lodging of ['호텔','관광호텔','모텔','콘도','숙박시설','숙소','펜션','팬션','리조트','풀빌라'])
+  for(const prefix of ['','전국'])
+   for(const suffix of ['대리운전','대리','탁송','자동차탁송','차량탁송'])
+    assert.equal(resolve(prefix+lodging+suffix),suffix.includes('탁송')?'/taksong/activities/stay/':'/daeri/activities/stay/',prefix+lodging+suffix);
+ assert.equal(resolve('캠핑장탁송'),'/taksong/activities/camping/');
+ assert.equal(resolve('서울호텔대리운전'),undefined,'regional search is handled separately');
+});
