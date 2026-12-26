@@ -83,7 +83,7 @@ test('outage preserves route for explicit copy and Kakao consultation without au
  assert.match(feedback.textContent,/복사했습니다/);
  assert.equal(chat.href,'https://open.kakao.com/o/sGV88r7h');
  assert.match(note.textContent,/자동 전송되지 않습니다/);
- const failure=html.slice(html.indexOf('}catch(err){result.replaceChildren();'),html.indexOf('}finally{clearTimeout(timer)'));
+ const failure=html.slice(html.indexOf('}catch(err){if(revision!==quoteRevision)return;result.replaceChildren();'),html.indexOf('}finally{clearTimeout(timer)'));
  assert.ok(failure.includes('appendUnavailableQuoteConsultation(from,to,service)'));
  assert.ok(failure.indexOf('result.append(contact)')>=0&&failure.indexOf('result.append(contact)')<failure.indexOf('appendUnavailableQuoteConsultation(from,to,service)'));
 });
@@ -99,7 +99,7 @@ test('pending and failed quotes prioritize a genuine call link; configuration fa
  const loading=html.slice(html.indexOf('const pendingCall='),html.indexOf('const controller=new AbortController(),timer='));
  assert.ok(loading.includes("pendingCall.href='tel:18114294'"));
  assert.ok(loading.includes('result.append('));
- const failure=html.slice(html.indexOf('}catch(err){result.replaceChildren();'),html.indexOf('appendUnavailableQuoteConsultation(from,to,service)}finally'));
+ const failure=html.slice(html.indexOf('}catch(err){if(revision!==quoteRevision)return;result.replaceChildren();'),html.indexOf('appendUnavailableQuoteConsultation(from,to,service)}finally'));
  assert.ok(failure.includes("contact.href='tel:18114294'"));
  assert.ok(failure.indexOf('result.append(contact)')<failure.indexOf('const retry='));
  assert.ok(failure.includes("if(err?.kind!=='provider-config'){const retry="));
