@@ -54,7 +54,16 @@ test('live sitemap output preserves all registered canonical URLs exactly once u
   "/taksong/gyeongnam/yangsan-si/deokgye-dong/": "덕계종합상설시장 주차장",
   "/daeri/seoul/geumcheon-gu/doksan-dong/": "독산1동 공영주차장",
   "/daeri/gangwon/chuncheon-si/gyo-dong/": "시청별관 공영주차장",
-  "/daeri/jeonbuk/wanju-gun/bongdong-eup/": "봉동시장 공영주차장"
+  "/daeri/jeonbuk/wanju-gun/bongdong-eup/": "봉동시장 공영주차장",
+  "/taksong/daegu/dong-gu/hyomok-dong/": "효목시장",
+  "/daeri/daegu/dong-gu/hyomok-dong/": "효목시장",
+  "/taksong/daejeon/yuseong-gu/sinseong-dong/": "연구단지종합운동장",
+  "/daeri/daejeon/yuseong-gu/sinseong-dong/": "연구단지종합운동장",
+  "/taksong/ulsan/ulju-gun/seosaeng-myeon/": "진하해수욕장",
+  "/taksong/seoul/gwangjin-gu/gwangjang-dong/": "비스타 워커힐 서울",
+  "/taksong/gyeonggi/gwacheon-si/makgye-dong/": "서울대공원",
+  "/daeri/seoul/gwangjin-gu/gwangjang-dong/": "비스타 워커힐 서울",
+  "/daeri/gyeonggi/gwacheon-si/makgye-dong/": "서울대공원"
 };
  const restored=[
   ...Object.keys(reviewedDiscoveryMarkers),
