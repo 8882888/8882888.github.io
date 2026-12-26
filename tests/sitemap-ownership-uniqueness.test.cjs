@@ -63,7 +63,15 @@ test('live sitemap output preserves all registered canonical URLs exactly once u
   "/taksong/seoul/gwangjin-gu/gwangjang-dong/": "비스타 워커힐 서울",
   "/taksong/gyeonggi/gwacheon-si/makgye-dong/": "서울대공원",
   "/daeri/seoul/gwangjin-gu/gwangjang-dong/": "비스타 워커힐 서울",
-  "/daeri/gyeonggi/gwacheon-si/makgye-dong/": "서울대공원"
+  "/daeri/gyeonggi/gwacheon-si/makgye-dong/": "서울대공원",
+  "/daeri/gangwon/yeongwol-gun/yeongwol-eup/": "영월공설시장",
+  "/taksong/gangwon/hwacheon-gun/hwacheon-eup/": "화천 산천어축제",
+  "/taksong/gangwon/inje-gun/nam-myeon/": "소양호 인제 구간",
+  "/taksong/jeonbuk/wanju-gun/samrye-eup/": "삼례문화예술촌",
+  "/daeri/gangwon/hwacheon-gun/hwacheon-eup/": "화천 산천어축제",
+  "/daeri/gangwon/inje-gun/nam-myeon/": "소양호 인제 구간",
+  "/daeri/jeonbuk/wanju-gun/samrye-eup/": "삼례문화예술촌",
+  "/daeri/gyeonggi/gwangmyeong-si/soha-dong/": "기아로 음식문화거리"
 };
  const restored=[
   ...Object.keys(reviewedDiscoveryMarkers),
