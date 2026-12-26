@@ -505,3 +505,18 @@ test('national lodging aliases route to existing service-specific pages',()=>{
  assert.equal(resolve('캠핑장탁송'),'/taksong/activities/camping/');
  assert.equal(resolve('서울호텔대리운전'),undefined,'regional search is handled separately');
 });
+
+
+test('national tourism, coastal and fishing aliases preserve service destinations',()=>{
+ const map=server.match(/const placeSearchTargets=new Map\(\[[\s\S]*?\]\);/);
+ assert.ok(map);
+ const lines=server.split('\n').filter(line=>/^\s*const (place=normalized|placeTaksong=|placeTaksongCategory=|placeTarget=)/.test(line));
+ assert.equal(lines.length,4);
+ const resolve=new Function('normalized',map[0]+'\n'+lines.join('\n')+'\nreturn placeTarget;');
+ const groups=[{"k":["유원지","관광명소","관광지","유명관광지"],"d":"/daeri/activities/leisure/","t":"/taksong/activities/leisure/"},{"k":["계곡","계곡유원지"],"d":"/daeri/activities/valley/","t":"/taksong/activities/valley/"},{"k":["캠핑장","오토캠핑장","야영장","야영지","글램핑","글램핑장"],"d":"/daeri/activities/camping/","t":"/taksong/activities/camping/"},{"k":["해수욕장","해변","바닷가"],"d":"/coast/","t":"/places/%ED%95%B4%EC%88%98%EC%9A%95%EC%9E%A5/"},{"k":["항구","항만","포구","항","포","어항","여객선터미널"],"d":"/coast/","t":"/places/%ED%95%AD%EA%B5%AC/"},{"k":["낚시터","낙시터","바다낚시터","민물낚시터","낚시출항지"],"d":"/places/낚시터/","t":"/places/%EB%82%9A%EC%8B%9C%ED%84%B0/"}];
+ for(const g of groups)for(const k of g.k)for(const prefix of ['','전국'])
+  for(const suffix of ['대리','대리운전','탁송','자동차탁송','차량탁송'])
+   assert.equal(resolve(prefix+k+suffix),suffix.endsWith('탁송')?g.t:g.d,prefix+k+suffix);
+ assert.equal(resolve('강릉해변대리운전'),undefined,'locality resolution remains separate');
+ assert.equal(resolve('호텔탁송'),'/taksong/activities/stay/','previous lodging aliases preserved');
+});
