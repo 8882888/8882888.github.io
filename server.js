@@ -21,7 +21,7 @@ const {observeCrawlerRequest}=require('./lib/crawler-observability');
 const {handlePublicImage}=require('./lib/public-image-assets.cjs');
 const {canonicalHostDecision}=require('./lib/canonical-host.cjs');
 const serviceKeywordEntry=require('./lib/service-keyword-entry');
-const {normalizeSeoHead}=require('./lib/seo-head-guard.cjs');
+const {normalizeSeoHead,applyReviewedSearchSnippet}=require('./lib/seo-head-guard.cjs');
 const keywordExpansion=require('./lib/keyword-card-expansion');
 const regionalBlogKeywords=require('./lib/regional-blog-keywords');
 const exactKeywordCard=require('./lib/exact-keyword-card');
@@ -3754,6 +3754,8 @@ function recruitmentPage(kind,region){
 
 // Central SEO overrides: edit data/seo-pages.json; changes apply on next deployment.
 const seoRules=new Map(load('data/seo-pages.json').pages.map(p=>[p.path,p]));
+// The ten most exposed report URLs already own priority sitemap entries.
+const reviewedSearchSnippetPaths=new Set(["/","/daeri/","/taksong/","/service/long-distance-daeri/","/service/taksong/","/route-taksong/","/service/long-distance-taksong/","/daeri/gangwon/gangreung-si/","/service/corporate/","/taksong/gangwon/gangreung-si/"]);
 function applySeo(html,route){
  const rule=seoRules.get(route);
  if(!rule||typeof html!=='string')return html;
@@ -3944,6 +3946,8 @@ function respond(res,status,body,type='text/html; charset=utf-8'){
      // Factual page-level JSON-LD on all valid canonical HTML, including noindex.
      // This does NOT change noindex, sitemaps, or claim verified completed trips.
      includeExcludedWebPage:true,includeUnverifiedRouteWebPage:true});
+  const snippetPath=res._smartPath==='/index.html'?'/':res._smartPath;
+  if(reviewedSearchSnippetPaths.has(snippetPath))body=applyReviewedSearchSnippet(body,seoRules.get(snippetPath));
  }
  const headers={'content-type':type,'x-content-type-options':'nosniff'};
  if(res._smartPath==='/'){headers['cache-control']='no-store, max-age=0, must-revalidate';headers['surrogate-control']='no-store';headers['x-smart24-primary-nav']='four-services-sticky-20261106';}
