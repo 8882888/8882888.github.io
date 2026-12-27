@@ -76,8 +76,20 @@ check('18 Homepage card search is an actual form',async()=>{hasAll(await home(),
 check('19 Responsive card stylesheet served',async()=>{const r=await page('/assets/region-card-preview.css');assert.equal(r.res.status,200);has(r.body,'.smart24-card-grid')});
 check('20 Card interaction script served',async()=>{const r=await page('/assets/region-card-preview.js');assert.equal(r.res.status,200);hasAll(r.body,['openZoom','previewImage','AbortController'])});
 // C — product/service navigation and locality semantics
-check('21 Daeri hub HTTP 200 and service heading',async()=>{const r=await page('/daeri/');assert.equal(r.res.status,200);has(r.body,'대리운전')});
-check('22 Taksong hub HTTP 200 and service heading',async()=>{const r=await page('/taksong/');assert.equal(r.res.status,200);has(r.body,'탁송')});
+async function nationalHubImageMetadata(kind,label){
+ const r=await page('/'+kind+'/');assert.equal(r.res.status,200);has(r.body,label);
+ const head=r.body.split('</head>')[0],image='/assets/smart24-'+kind+'-brand.png';
+ for(const [key,value] of [['og:image:type','image/png'],['og:image:width','1200'],['og:image:height','800'],['og:image:alt','전국 '+label+' 전용 상담 명함 1811-4294']]){
+  assert.equal((head.match(new RegExp('property="'+key+'"','g'))||[]).length,1,kind+' '+key);
+  has(head,'property="'+key+'" content="'+value+'"');
+ }
+ assert.ok(head.includes('property="og:image" content="https://jeongukdaeri.kr'+image+'"'));
+ const png=await asset(image,'image/png');
+ assert.equal(png.body.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+ assert.equal(png.body.readUInt32BE(16),1200);assert.equal(png.body.readUInt32BE(20),800);
+}
+check('21 Daeri hub HTTP 200, service heading and exact PNG preview metadata',async()=>nationalHubImageMetadata('daeri','대리운전'));
+check('22 Taksong hub HTTP 200, service heading and exact PNG preview metadata',async()=>nationalHubImageMetadata('taksong','자동차탁송'));
 check('23 Corporate service hub HTTP 200',async()=>{assert.equal((await page('/service/corporate/')).res.status,200)});
 check('24 Golf driving service hub HTTP 200',async()=>{assert.equal((await page('/service/golf/')).res.status,200)});
 check('25 Region directory accessible',async()=>{const r=await page('/region/');assert.equal(r.res.status,200);has(r.body,'지역')});
