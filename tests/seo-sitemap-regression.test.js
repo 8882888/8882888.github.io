@@ -1026,3 +1026,40 @@ test('truck locality and body queries accept missing inquiry suffixes without a 
   assert.equal(eng.resolve('없는지역5톤윙바디탁송'+act),null);
  }
 });
+
+test('reviewed search snippets cover ten real priority owners without changing canonical or robots',()=>{
+ const {applyReviewedSearchSnippet,normalizeSeoHead}=require(path.join(root,'lib/seo-head-guard.cjs'));
+ const rules=JSON.parse(fs.readFileSync(path.join(root,'data/seo-pages.json'),'utf8')).pages;
+ const owners=JSON.parse(fs.readFileSync(path.join(root,'data/sitemap-url-owners.json'),'utf8'));
+ const paths=["/","/daeri/","/taksong/","/service/long-distance-daeri/","/service/taksong/","/route-taksong/","/service/long-distance-taksong/","/daeri/gangwon/gangreung-si/","/service/corporate/","/taksong/gangwon/gangreung-si/"];
+ const configured=server.match(/const reviewedSearchSnippetPaths=new Set\((\[[^\n]+\])\);/);
+ assert.deepEqual(JSON.parse(configured[1]),paths);
+ assert.ok(server.includes('body=applyReviewedSearchSnippet(body,seoRules.get(snippetPath))'));
+ for(const route of paths){
+  const url='https://jeongukdaeri.kr'+route,rule=rules.find(x=>x.path===route);
+  assert.equal(owners[route],'/sitemap-priority.xml');
+  assert.ok(rule.title&&rule.description.includes('1811-4294')&&[...rule.description].length<=80);
+  const body='<body><h1>기존 안내</h1><a href="/fare/">요금 조회</a></body>';
+  const schema={'@graph':[{'@type':'WebPage',url,name:'old',description:'old'},{'@type':'Service',url,name:'service',description:'original service'},{'@type':'WebPage',url:'https://example.org/',name:'offsite',description:'offsite description'}]};
+  const raw='<html><head><title>old</title><meta name="description" content="old"><meta name="description" content="duplicate"><meta property="og:title" content="outdated"><meta property="og:description" content="different"><meta name="robots" content="noindex,follow"><link rel="canonical" href="'+url+'"><script type="application/ld+json">'+JSON.stringify(schema)+'</script></head>'+body+'</html>';
+  const html=applyReviewedSearchSnippet(raw,rule);
+  assert.ok(html.includes('<title>'+rule.title+'</title>'));
+  assert.equal((html.match(/<meta name="description"/g)||[]).length,1);
+  assert.ok(html.includes('name="description" content="'+rule.description+'"')&&html.includes('property="og:description" content="'+rule.description+'"')&&html.includes('property="og:title" content="'+rule.title+'"'));
+  assert.ok(html.includes('<link rel="canonical" href="'+url+'">')&&html.includes('<meta name="robots" content="noindex,follow">')&&html.includes(body));
+  const nodes=JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
+  assert.equal(nodes[0].name,rule.title);assert.equal(nodes[0].description,rule.description);
+  assert.deepEqual(nodes.slice(1),schema['@graph'].slice(1));
+  assert.equal(applyReviewedSearchSnippet(html,rule),html);
+  const wrong=raw.replace('rel="canonical" href="'+url+'"','rel="canonical" href="https://jeongukdaeri.kr/region/"');
+  assert.equal(applyReviewedSearchSnippet(wrong,rule),wrong);
+ }
+ for(const route of ['/','/service/long-distance-daeri/','/service/taksong/','/route-taksong/','/service/long-distance-taksong/','/service/corporate/']){
+  const rule=rules.find(x=>x.path===route);
+  const raw=fs.readFileSync(path.join(root,route.slice(1),'index.html'),'utf8');
+  const result=applyReviewedSearchSnippet(normalizeSeoHead(raw),rule);
+  assert.ok(result.includes('<title>'+rule.title+'</title>'),route);
+  assert.ok(result.includes('property="og:description" content="'+rule.description+'"'),route);
+  assert.equal((result.match(/rel="canonical"/g)||[]).length,(raw.match(/rel="canonical"/g)||[]).length,route);
+ }
+});
