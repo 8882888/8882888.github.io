@@ -18,7 +18,17 @@ const base='http://127.0.0.1:39876';
   assert.equal(await kakao.getAttribute('href'),'https://open.kakao.com/o/sGV88r7h');
   assert.equal(await kakao.locator('img').evaluate(img=>img.complete&&img.naturalWidth>0),true,'Kakao image must load');
   assert.ok((await kakao.boundingBox()).height>=44);
-  assert.equal(await page.locator('#core-services-v2 .cards>a').count(),9);
+  assert.equal(await page.locator('#core-services-v2 .cards>a').count(),11);
+  for(const href of ['/special/24-hour-service/','/service/heavy-truck-taksong/']){
+   const card=page.locator('#core-services-v2 .cards>a[href="'+href+'"]');
+   assert.equal(await card.count(),1);
+   assert.equal(await card.isVisible(),true);
+   assert.ok((await card.boundingBox()).height>=44);
+  }
+  const sticky=page.locator('.homepage-one-tap-call');
+  assert.equal(await sticky.getAttribute('href'),'tel:18114294');
+  assert.equal(await sticky.isVisible(),width<=767);
+  if(width<=767){assert.equal(await sticky.evaluate(el=>getComputedStyle(el).position),'fixed');assert.ok((await sticky.boundingBox()).height>=60);}
   const cardService=page.locator('#core-services-v2 .cards>a[href="/service/card-daeri/"]');
   assert.equal(await cardService.count(),1);
   assert.equal(await cardService.isVisible(),true);
