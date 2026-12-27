@@ -18,7 +18,8 @@ for(const kind of ['daeri','taksong'])for(const level of levels)for(const eviden
  const row={url:'/reviews/history/excel-0123/',date:'2026-11-20',departure:'검사 출발',destination:'검사 도착',fare:'50,000원',tollIncluded:true,origin:evidenceType==='origin'};
  const publicEvidence=evidenceType==='none'?[]:evidenceType==='mixed'?[{...row,origin:false},{...row,origin:true,fare:'60,000원'}]:[row];
  const ctx={r,kind,keyword:name+kind,name,priorityByKey,focus50Info,localityEvidenceGuide:{plans:new Map(pickup?[[key,true]]:[])},bookingPlace:()=>pickup,pickupAnswer:()=>'<p>검사 위치 답변</p>',pickupAnswerId:'test-pickup',esc,publicEvidence,rideFareUrl:x=>'/fare/?service='+x.service+'&from=A',reviewedLocalMeta:pickup?{daytimeContext:'검사 낮대리'}:undefined,regionalPrimaryQuoteForm:()=>'<form action="/fare/"></form>'};
- const expected=vm.runInNewContext(old+'\nregionalAnswerFirst;',ctx);
+ const baselineExpected=vm.runInNewContext(old+'\nregionalAnswerFirst;',ctx);
+ const expected=evidenceType==='none'?baselineExpected.replace('이 지역의 공개 완료 운행기록은 아래 검색에서 확인할 수 있습니다.','현재 이 페이지에 표시할 수 있는 지역별 공개 완료 운행기록은 없습니다. 아래 운행기록 검색에서 다른 지역과 구간의 실제 기록을 확인할 수 있습니다.'):baselineExpected;
  const actual=render(ctx);
  const label=[kind,level,evidenceType,sourceType,pickup].join('|');
  // Permit only the reviewed specialist consultation blocks, not unrelated output drift.
@@ -26,14 +27,14 @@ for(const kind of ['daeri','taksong'])for(const level of levels)for(const eviden
  const card='<p id="regional-card-booking-link"><a href="/service/card-daeri/">신용카드·체크카드 대리운전 상담</a> · <a href="/service/card-daeri/#card-night-booking-20261216">24시·야간·심야 카드대리운전</a> · <a href="/service/card-daeri/#card-long-booking-20261216">장거리 카드대리운전</a> · <a href="/service/corporate/#corporate-card-daeri-20261210">법인카드 상담</a> · 배차 전 결제 가능 여부 확인</p>';
  assert.equal(actual.split('id="regional-card-booking-link"').length-1,eligible?1:0,label);
  const expectedWithCard=eligible?expected.replace('</form>','</form>'+card):expected;
- const centerEligible=kind==='taksong'&&level!=='unknown'&&(['시도','시','군','구'].includes(level)||evidenceType!=='none');
- const center='<p id="regional-service-center-booking-link"><a href="/service/taksong/#service-center-direct-quote-20261215">국산차·수입차 서비스센터 입고·출고탁송</a> · <a href="/service/taksong/#service-center-brand-routes-20261102">블루핸즈·오토큐·수입차 브랜드별 정비센터탁송</a> · <a href="/taksong/types/">화물차·특수차 차종별 탁송</a> · <a href="/service/heavy-truck-taksong/#truck-service-center-booking-20261215">대형트럭 정비탁송 별도 상담</a></p>';
+ const centerEligible=kind==='taksong'&&level!=='unknown';
+ const center='<p id="regional-service-center-booking-link"><a href="/service/taksong/#service-center-direct-quote-20261215">국산차·수입차 서비스센터 입고·출고탁송</a> · <a href="/service/taksong/#service-center-brand-routes-20261102">블루핸즈·오토큐·수입차 브랜드별 정비센터탁송</a> · <a href="/taksong/types/">화물차·특수차 차종별 탁송</a> · <a href="/service/heavy-truck-taksong/#truck-service-center-booking-20261215">대형트럭 정비탁송 별도 상담</a> · <a href="/service/taksong-purpose/#vehicle-inspection-tuning-20261215">자동차검사대행·구조변경검사대행</a></p>';
  assert.equal(actual.split('id="regional-service-center-booking-link"').length-1,centerEligible?1:0,label);
  const expectedSpecialists=centerEligible?expectedWithCard.replace('</form>','</form>'+center):expectedWithCard;
  const overnight='<p id="regional-overnight-booking-link">'+esc(name)+' '+(kind==='taksong'?'야간·새벽 차량탁송은 희망 인수·인계 시각을':'야간·새벽 대리운전은 희망 출발 시각과 만날 장소를')+' 상담 시 알려주세요. <a href="/special/24-hour-service/">'+(kind==='taksong'?'24시탁송 예약 안내':'24시대리운전 예약 안내')+'</a> · 시간대별 배차 가능 여부 사전 확인 · <a href="/service/long-distance-'+kind+'/">'+(kind==='taksong'?'장거리자동차탁송 안내':'장거리대리운전 안내')+'</a> · <a href="/routes/reviewed/">실제 운행자료가 확인된 출발·도착 구간</a></p>';
  assert.equal(actual.split('id="regional-overnight-booking-link"').length-1,level==='unknown'?0:1,label);
- const truck='<p id="regional-heavy-truck-quote-link"><a href="/service/heavy-truck-taksong/">전국 화물차탁송 비용·견적</a> · <a href="/service/heavy-truck-taksong/#truck-b2b-logistics-20261221">법인 화물차·물류센터 차량탁송</a> · 등록 톤급, 차량 제원 및 인수·인계 조건별 별도 견적</p>';
- const localCard='<p id="regional-card-local-booking-link"><a href="/service/card-daeri/">카드대리운전 결제 상담</a> · <a href="/service/corporate/">법인카드대리운전</a> · 배차 전 결제 가능 여부 확인</p>';
+ const truck='<p id="regional-heavy-truck-quote-link"><a href="/service/heavy-truck-taksong/">전국 화물차탁송 비용·견적</a> · <a href="/service/heavy-truck-taksong/#truck-b2b-logistics-20261221">법인 화물차·물류센터 차량탁송</a> · <a href="/service/heavy-truck-taksong/#truck-inspection-tuning-20261223">화물차 자동차검사·구조변경검사 차량 이동</a> · 등록 톤급, 차량 제원 및 인수·인계 조건별 별도 견적</p>';
+ const localCard='<p id="regional-card-local-booking-link"><a href="/service/card-daeri/">카드대리운전 결제 상담</a> · <a href="/service/card-daeri/#card-night-booking-20261216">야간·심야 카드대리운전</a> · <a href="/service/card-daeri/#card-long-booking-20261216">장거리 카드대리운전</a> · <a href="/service/corporate/">법인카드대리운전</a> · 배차 전 결제 가능 여부 확인</p>';
  const commercial=level==='unknown'?'':kind==='taksong'?truck:!eligible?localCard:'';
  assert.equal(actual.split('id="regional-heavy-truck-quote-link"').length-1,kind==='taksong'&&level!=='unknown'?1:0,label);
  assert.equal(actual.split('id="regional-card-local-booking-link"').length-1,kind==='daeri'&&level!=='unknown'&&!eligible?1:0,label);
