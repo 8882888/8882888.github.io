@@ -836,3 +836,46 @@ test('fare comparison uses the existing engine for both services without a new d
  const success=html.indexOf("result.dataset.quoteState='success'"),comparison=html.indexOf('appendQuoteComparison(km,from,to,service);'),error=html.indexOf('}catch(err){',success);
  assert.ok(success<comparison&&comparison<error);
 });
+
+test('cycling landing pages put one H1 and useful route navigation before long guide content',()=>{
+ for(const [file,nav,href] of [
+  ['route-taksong/index.html','전국 자전거길 종주탁송 빠른 예약','/route-taksong/courses/nakdonggang/'],
+  ['special/national-cycling-tour/index.html','국토종주 정·역방향 차량회수 선택','/route-taksong/centers/?from=center-01&amp;to=center-37']
+ ]){
+  const html=fs.readFileSync(path.join(root,file),'utf8');
+  assert.equal((html.match(/<h1\b/g)||[]).length,1);
+  assert.match(html,/<main><h1>[^<]+<\/h1><nav\b/);
+  const main=html.slice(html.indexOf('<main>')),end=main.indexOf('</nav>');
+  const front=main.slice(0,end);
+  assert.ok(front.includes('aria-label="'+nav+'"')&&front.includes('href="'+href+'"')&&front.includes('href="tel:18114294"'));
+  for(const m of front.matchAll(/href="#([^"]+)"/g))assert.ok(html.includes('id="'+m[1]+'"'),m[1]);
+ }
+});
+test('Nakdong booking list has all 12 existing center IDs paired in both directions',()=>{
+ const html=fs.readFileSync(path.join(root,'route-taksong/courses/nakdonggang/index.html'),'utf8');
+ assert.match(html,/<main><h1>낙동강자전거길종주탁송/);
+ const s=html.indexOf('<section id="smart24-course-centers-20261128"'),e=html.indexOf('</section>',s);
+ const rows=[...html.slice(s,e).matchAll(/<span>인증센터 (\d+)<\/span><strong>([^<]+)<\/strong><a href="\/route-taksong\/centers\/\?from=(center-\d+)">차량 인수지<\/a> · <a href="\/route-taksong\/centers\/\?to=(center-\d+)">차량 인계지<\/a>/g)];
+ assert.equal(rows.length,12);
+ assert.deepEqual(rows.map(m=>m[3]),['center-27','center-21',...Array.from({length:10},(_,i)=>'center-'+(i+28))]);
+ assert.ok(rows.every((m,i)=>+m[1]===i+1&&m[3]===m[4]));
+ assert.equal(rows[1][2],'상주 상풍교');
+ const desc=html.match(/<meta name="description" content="([^"]+)"/)[1];
+ assert.ok(desc.includes('기존 10만원')&&desc.includes('전체 별도 견적')&&desc.includes('1811-4294'));
+ assert.ok(html.includes('property="og:description" content="'+desc+'"'));
+ assert.ok(html.includes('"description":'+JSON.stringify(desc)));
+});
+test('Seoraksan six price-table routes link to specific handover reference locations in both directions',()=>{
+ const html=fs.readFileSync(path.join(root,'설악산탁송/index.html'),'utf8');
+ const s=html.indexOf('<section id="mountain-route-fare-table-202611"'),e=html.indexOf('</section>',s);
+ const part=html.slice(s,e);
+ const pairs=[...part.matchAll(/href="(\/fare\/\?service=taksong&amp;from=[^"]+)"/g)].map(m=>{
+  const p=new URL(m[1].replaceAll('&amp;','&'),'https://jeongukdaeri.kr').searchParams;
+  assert.deepEqual([...p.keys()],['service','from','to']);return [p.get('from'),p.get('to')];
+ });
+ const expected=[['오색공영주차장','설악산 소공원 주차장'],['한계령휴게소','설악산 소공원 주차장'],['백담사 입구','설악산 소공원 주차장'],['남교리 주차장','설악산 소공원 주차장'],['한계령휴게소','백담사 입구'],['오색공영주차장','백담사 입구']];
+ assert.deepEqual(pairs,expected.flatMap(([from,to])=>[[from,to],[to,from]]));
+ assert.equal((part.match(/<strong>7만원<\/strong>/g)||[]).length,1);
+ assert.equal((part.match(/<strong>8만원<\/strong>/g)||[]).length,5);
+ assert.ok(part.includes('현재 확정 견적은 아닙니다')&&part.includes('역방향은 별도 견적'));
+});
