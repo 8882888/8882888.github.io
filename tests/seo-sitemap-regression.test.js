@@ -925,3 +925,48 @@ test('broad regional pages link six existing service-specific activity guides wi
   assert.doesNotMatch(eng.localServiceMenu(regions[1],kind),/id="regional-activity-guide-20261228"/);
  }
 });
+
+test('business vehicle booking grammar handles region-specific actions without new keyword URLs',()=>{
+ const {createNationwideLocalityExplorer}=require(path.join(root,'lib/nationwide-locality-explorer.js'));
+ const regions=[
+  {full_name:'경기도',name:'경기도',slug:'gyeonggi',level:'시도'},
+  {full_name:'경기도 오산시',name:'오산시',slug:'osan',level:'시',parent_slug:'gyeonggi'},
+  {full_name:'강원특별자치도 고성군',name:'고성군',slug:'gangwon-goseong',level:'군'},
+  {full_name:'경상남도 고성군',name:'고성군',slug:'gyeongnam-goseong',level:'군'},
+  {full_name:'경기도 오산시 세교동',name:'세교동',slug:'segyo',level:'동',parent_slug:'osan'}
+ ];
+ const eng=createNationwideLocalityExplorer({regions,servicePath:(r,k)=>'/'+k+'/'+r.slug+'/'});
+ const categories=["산업단지","공단","물류센터","복합물류센터","자동차경매장","중고차경매장","경매장","중고차매매단지","매매단지","매매상사","자동차매매상사","수출단지","중고차수출단지","수출업체","항만","폐차장","자동차폐차장","폐차업체","정비소","공업사","자동차서비스센터","서비스센터","정비센터","렌터카","렌트카","리스반납","장기렌터카반납"];
+ for(const region of regions)for(const category of categories)for(const service of ['자동차탁송','차량탁송','탁송']){
+  const canonical='/taksong/'+region.slug+'/';
+  const bare=eng.resolvePlaceCategory(region.full_name+' '+category+service);
+  assert.ok(bare,region.full_name+category+service);assert.equal(bare.canonical,canonical);
+  for(const action of ['전화예약','예약','요금조회','비용조회']){
+   const query=region.full_name+' '+category+service+action;
+   const match=eng.resolve(query);
+   assert.ok(match,query);assert.equal(match.region,region,query);assert.equal(match.kind,'taksong');
+   assert.equal(match.canonical,canonical);
+   assert.equal(match.url,action.endsWith('조회')?'/fare/?service=taksong&from='+encodeURIComponent(region.full_name):canonical+'#local-service-booking');
+  }
+ }
+ assert.equal(eng.resolve('고성군물류센터탁송예약'),null);
+ assert.equal(eng.combinedBookingChoices('고성군물류센터탁송예약').candidates.length,2);
+ assert.equal(eng.resolvePlaceCategory('고성군산업단지탁송'),null);
+ assert.equal(eng.resolvePlaceCategory('산업단지탁송'),null);
+ assert.equal(eng.resolvePlaceCategory('오산시산업단지대리운전'),null);
+ assert.equal(eng.resolve('없는지역폐차장탁송예약'),null);
+ assert.equal(eng.suggestions('오산시물류센터탁송예약')[0].full_name,'경기도 오산시');
+ assert.equal(eng.resolve('오산시서비스센터입고탁송예약').kind,'taksong');
+ assert.equal(eng.resolve('오산시카드대리운전비용조회').kind,'daeri');
+});
+test('broad taksong region menus expose existing business guides and quote limitations',()=>{
+ const {createNationwideLocalityExplorer}=require(path.join(root,'lib/nationwide-locality-explorer.js'));
+ const regions=[{name:'오산시',full_name:'경기도 오산시',slug:'osan',level:'시'},{name:'세교동',full_name:'경기도 오산시 세교동',slug:'segyo',level:'동'}];
+ const eng=createNationwideLocalityExplorer({regions,servicePath:(r,k)=>'/'+k+'/'+r.slug+'/'});
+ const html=eng.localServiceMenu(regions[0],'taksong');
+ const nav=html.match(/<nav id="regional-business-taksong-guide-20261228"[\s\S]*?<\/nav>/)?.[0];
+ assert.ok(nav&&nav.includes('별도 상담')&&nav.includes('주행 불가능한 차량'));
+ assert.deepEqual([...nav.matchAll(/href="([^"]+)"/g)].map(m=>m[1]),['/business/#industrial-logistics','/business/auction/','/business/used-car/','/business/export-port/','/business/scrapyard/#scrapyard-partnership','/business/rental-car/']);
+ assert.doesNotMatch(eng.localServiceMenu(regions[0],'daeri'),/id="regional-business-taksong-guide-20261228"/);
+ assert.doesNotMatch(eng.localServiceMenu(regions[1],'taksong'),/id="regional-business-taksong-guide-20261228"/);
+});
