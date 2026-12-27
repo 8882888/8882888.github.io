@@ -17,10 +17,14 @@ for(const kind of ['daeri','taksong'])for(const level of levels)for(const eviden
  const focus50Info=['focus','both'].includes(sourceType)?{bookingBody:{pickup:'검사 위치',topic:'예약 안내'}}:undefined;
  const row={url:'/reviews/history/excel-0123/',date:'2026-11-20',departure:'검사 출발',destination:'검사 도착',fare:'50,000원',tollIncluded:true,origin:evidenceType==='origin'};
  const publicEvidence=evidenceType==='none'?[]:evidenceType==='mixed'?[{...row,origin:false},{...row,origin:true,fare:'60,000원'}]:[row];
- const ctx={r,kind,keyword:name+kind,name,priorityByKey,focus50Info,localityEvidenceGuide:{plans:new Map(pickup?[[key,true]]:[])},bookingPlace:()=>pickup,pickupAnswer:()=>'<p>검사 위치 답변</p>',pickupAnswerId:'test-pickup',esc,publicEvidence,rideFareUrl:x=>'/fare/?service='+x.service+'&from=A',reviewedLocalMeta:pickup?{daytimeContext:'검사 낮대리'}:undefined,regionalPrimaryQuoteForm:()=>'<form action="/fare/"></form>'};
- const baselineExpected=vm.runInNewContext(old+'\nregionalAnswerFirst;',ctx);
+ const ctx={r,kind,keyword:name+kind,name,priorityByKey,focus50Info,localityEvidenceGuide:{plans:new Map(pickup?[[key,true]]:[])},bookingPlace:()=>pickup?'검사 공영주차장':'',pickupAnswer:()=>'<p>검사 위치 답변</p>',pickupAnswerId:'test-pickup',esc,publicEvidence,rideFareUrl:x=>'/fare/?service='+x.service+'&from=A',reviewedLocalMeta:pickup?{daytimeContext:'검사 낮대리'}:undefined,regionalPrimaryQuoteForm:()=>'<form action="/fare/"></form>'};
+ // Explicitly approve the source-backed place fallback and pickup link expansion.
+ const approvedOld=old.replace("regionalAnswerFocus?.pickup||","regionalAnswerFocus?.pickup||(bookingPlace(r.full_name)?bookingPlace(r.full_name)+(kind==='taksong'?' 주변에서 차량을 인수할 경우 실제 주차 위치와 열쇠 전달 방법을 확인해 주세요.':' 주변에서 출발할 경우 실제 차량 위치와 고객이 기다릴 장소를 확인해 주세요.'):'')||").replace("regionalAnswerEligible&&focus50Info&&localityEvidenceGuide.plans.has(kind+'|'+r.full_name)&&bookingPlace(r.full_name)","regionalAnswerEligible&&bookingPlace(r.full_name)");
+ assert.notEqual(approvedOld,old);
+ const baselineExpected=vm.runInNewContext(approvedOld+'\nregionalAnswerFirst;',ctx);
  const expected=evidenceType==='none'?baselineExpected.replace('이 지역의 공개 완료 운행기록은 아래 검색에서 확인할 수 있습니다.','현재 이 페이지에 표시할 수 있는 지역별 공개 완료 운행기록은 없습니다. 아래 운행기록 검색에서 다른 지역과 구간의 실제 기록을 확인할 수 있습니다.'):baselineExpected;
  const actual=render(ctx);
+ assert.equal(actual.includes('href="#test-pickup"'),pickup&&level!=='unknown');
  const label=[kind,level,evidenceType,sourceType,pickup].join('|');
  // Permit only the reviewed specialist consultation blocks, not unrelated output drift.
  const eligible=kind==='daeri'&&level!=='unknown'&&(['시도','시','군','구'].includes(level)||evidenceType!=='none');
