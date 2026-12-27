@@ -78,12 +78,12 @@ test('eight reviewed service pages expose exact source information to crawlers, 
    assert(html.includes('tel:18114294'),row.keyword+' contact');
    if(row.id===320||row.id===370){
     const isDaeri=row.id===370;
-    const headline=isDaeri?'강릉대리운전 요금조회 | 경포·안목·주문진 심야 귀가 예약':'강릉 자동차탁송 비용조회 | 장거리 차량이동·회수 예약';
+    const headline=isDaeri?'강릉대리운전 요금조회·전화예약 | 경포·안목·주문진·장거리':'강릉탁송 비용조회 | 자동차탁송·강릉역·장거리 차량회수';
     assert(html.includes('<title>'+headline+' | 전국대리운전</title>'),row.keyword+' accurate search title');
     assert(html.includes('<h1>'+headline+'</h1>'),row.keyword+' visible H1/title parity');
     const desc=html.match(/<meta name="description" content="([^"]*)">/);
-    assert(desc&&desc[1].includes(isDaeri?'야간·심야 귀가 요금조회':'강릉탁송 비용조회'),row.keyword+' current booking intent in description');
-    assert(desc[1].includes(isDaeri?'경포·안목·교동·주문진':'동해안 종주 차량회수'),row.keyword+' unique local intent');
+    assert(desc&&desc[1].includes(isDaeri?'강릉대리운전 요금조회':'강릉 자동차탁송 비용조회'),row.keyword+' current booking intent in description');
+    assert(desc[1].includes(isDaeri?'경포·안목·교동·주문진':'동해안 차량회수'),row.keyword+' unique local intent');
     assert(html.includes(isDaeri?'2026-11-04':'2026-11-09')&&html.includes(isDaeri?'25,000원':'110,000원'),row.keyword+' historical date and fare remain visible');
     assert(html.includes(isDaeri?'경포해변':'강릉항'),row.keyword+' locality guidance remains visible');
     assert(desc[1].includes('1811-4294'),row.keyword+' phone');
