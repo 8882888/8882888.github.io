@@ -1063,3 +1063,19 @@ test('reviewed search snippets cover ten real priority owners without changing c
   assert.equal((result.match(/rel="canonical"/g)||[]).length,(raw.match(/rel="canonical"/g)||[]).length,route);
  }
 });
+
+test('service taksong social metadata identifies canonical page and actual existing SVG dimensions',()=>{
+ const svg=fs.readFileSync(path.join(root,'assets/service-taksong-visual.svg'),'utf8');
+ assert.match(svg,/<svg[^>]+width="1200"[^>]+height="630"[^>]+viewBox="0 0 1200 630"/);
+ for(const route of ['service/taksong/','service/long-distance-taksong/']){
+  const head=fs.readFileSync(path.join(root,route,'index.html'),'utf8').split('</head>')[0];
+  const url='https://jeongukdaeri.kr/'+route;
+  for(const [key,value] of [['og:url',url],['og:image','https://jeongukdaeri.kr/assets/service-taksong-visual.svg'],['og:image:width','1200'],['og:image:height','630']]){
+   assert.equal((head.match(new RegExp('property="'+key+'"','g'))||[]).length,1,route+' '+key);
+   assert.ok(head.includes('property="'+key+'" content="'+value+'"'),route+' '+key);
+  }
+  assert.ok(head.includes('rel="canonical" href="'+url+'"'));
+  assert.match(head,/property="og:image:alt" content="[^"]+"/);
+  assert.ok(head.includes('name="twitter:image" content="https://jeongukdaeri.kr/assets/service-taksong-visual.svg"'));
+ }
+});
