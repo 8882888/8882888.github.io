@@ -460,7 +460,11 @@ test('all 2900 source guides render exact administrative region searches and cor
  const regions=[...new Set(names)].map((full_name,i)=>({full_name,slug:'registry-'+i}));
  const localityEvidenceGuide=require('../lib/locality-evidence-guide-20261127.cjs').create({rows,regions,servicePath,esc});
  const sitemapBookingPlaces=require('../data/sitemap-owned-location-references.json');
- assert.equal(Object.keys(sitemapBookingPlaces).length,912);
+ assert.equal(Object.keys(sitemapBookingPlaces).length,936);
+ for(const [key,place] of Object.entries(sitemapBookingPlaces)){
+  assert.ok(place.name&&place.address,key+' location identity');
+  assert.match(place.source,/^https:\/\//,key+' source URL');
+ }
  for(const key of Object.keys(sitemapBookingPlaces))assert.ok(keys.has(key),'Unknown location reference: '+key);
  const render=vm.runInNewContext(server.slice(start,end)+';naverFocus50Guide',{focus50ByKey:keys,esc,servicePath,localityEvidenceGuide,sitemapBookingPlaces});
  const preservedOriginals=require('../data/locality-remediation-originals-20261128.json');
