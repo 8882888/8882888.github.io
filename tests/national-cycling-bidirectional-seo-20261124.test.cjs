@@ -253,8 +253,9 @@ test('Four original outdoor fare pages crosslink their existing fee anchors; Seo
   assert.ok(rows[i].includes(a+' → '+b)&&rows[i].includes('<strong>'+fee+'</strong>'));
   const urls=[...rows[i].matchAll(/href="(\/fare\/\?service=taksong&amp;from=[^"]+)"/g)].map(m=>new URL(m[1].replaceAll('&amp;','&'),'https://jeongukdaeri.kr').searchParams);
   assert.equal(urls.length,2);
-  assert.equal(urls[0].get('from'),a);assert.equal(urls[0].get('to'),b);
-  assert.equal(urls[1].get('from'),b);assert.equal(urls[1].get('to'),a);
+  const reference={'오색':'오색공영주차장','소공원':'설악산 소공원 주차장','한계령':'한계령휴게소','백담사':'백담사 입구','남교리':'남교리 주차장'};
+  assert.equal(urls[0].get('from'),reference[a]);assert.equal(urls[0].get('to'),reference[b]);
+  assert.equal(urls[1].get('from'),reference[b]);assert.equal(urls[1].get('to'),reference[a]);
   assert.ok(rows[i].includes('역방향 별도 견적'));
  }
 });
