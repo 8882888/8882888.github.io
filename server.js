@@ -5073,7 +5073,7 @@ if(pathname==='/api/region-card-preview'){
    ?keywordExpansion.preview(categoryTopic,{slug:national.region.slug,label:seoRegionLabel(national.region),url:servicePath(national.region,kind),phone:contact}):null;
   const image=categoryCard?.image||nationwideExplorer.imageUrl(query,kind);
   const data={status:'matched',query,locality:national.region.full_name,service:kind,
-   region:national.region.full_name,cards:[{kind,label:query,image,previewImage:image,regionName:national.region.full_name,
+   region:national.region.full_name,cards:[{kind,label:categoryCard?.label||query,image,previewImage:image,regionName:national.region.full_name,
     ...(categoryCard?{keywordImage:nationwideExplorer.imageUrl(query,kind)}:{}),
     // A regional card always opens its representative guide, not a transient
     // quote URL or fragment. Keep the prefilled quote as a separate action.
