@@ -21,7 +21,7 @@ const rows=[
     "file": "naver-regional-focus-fourteenth-taksong-100.json",
     "id": 1317,
     "landmark": "해운대수목원",
-    "path": null
+    "path": "/taksong/busan/haeundae-gu/seokdae-dong/"
   },
   {
     "file": "naver-regional-focus-tenth-100.json",
@@ -51,6 +51,12 @@ test('five reviewed locality answers have distinct factual guidance in source an
   if(e.path)assert.ok(owners[e.path],e.path);
  }
  assert.equal(pickup.size,5);assert.equal(handover.size,5);
- assert.equal(rows.filter(e=>e.path).length,4);
- assert.ok(!Object.keys(owners).some(p=>p==='/taksong/busan/haeundae-gu/seokdae-dong/'));
+ assert.equal(rows.filter(e=>e.path).length,5);
+ assert.equal(owners['/taksong/busan/haeundae-gu/seokdae-dong/'],'/sitemap-locality-evidence.xml');
+ const item=JSON.parse(read('data/naver-regional-focus-fourteenth-taksong-100.json')).priority.find(x=>x.id===1317);
+ assert.equal(item.localEvidenceReviewed,true);
+ const ref=JSON.parse(read('data/sitemap-owned-location-references.json'))['taksong|부산광역시 해운대구 석대동'];
+ assert.equal(ref.name,'해운대수목원 야외주차장');
+ assert.ok(item.pickup.includes('석대동 산 191-2')&&ref.address.includes('석대동 산 191-2'));
+ assert.match(ref.source,/^https:\/\/www\.haeundae\.go\.kr\//);
 });
