@@ -1079,3 +1079,17 @@ test('service taksong social metadata identifies canonical page and actual exist
   assert.ok(head.includes('name="twitter:image" content="https://jeongukdaeri.kr/assets/service-taksong-visual.svg"'));
  }
 });
+
+test('six existing cycling course social images preserve source dimensions and Korean alternative labels',()=>{
+ for(const [slug,label] of [['nakdonggang','낙동강'],['eastcoast','동해안'],['yeongsan','영산강'],['seomjin','섬진강'],['geumgang','금강'],['ocheon','오천']]){
+  const asset='assets/cycling-routes/'+slug+'-taksong.svg';
+  const svg=fs.readFileSync(path.join(root,asset),'utf8');
+  assert.match(svg,/<svg[^>]+width="1200"[^>]+height="630"[^>]+viewBox="0 0 1200 630"/);
+  const route='route-taksong/courses/'+slug+'/';
+  const head=fs.readFileSync(path.join(root,route,'index.html'),'utf8').split('</head>')[0];
+  for(const [key,value] of [['og:url','https://jeongukdaeri.kr/'+route],['og:image','https://jeongukdaeri.kr/'+asset],['og:image:width','1200'],['og:image:height','630'],['og:image:alt',label+' 자전거길 종주·차량회수 정보 이미지']]){
+   assert.equal((head.match(new RegExp('property="'+key+'"','g'))||[]).length,1,slug+' '+key);
+   assert.ok(head.includes('property="'+key+'" content="'+value+'"'),slug+' '+key);
+  }
+ }
+});
