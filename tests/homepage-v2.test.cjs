@@ -185,8 +185,10 @@ test('homepage native one-tap telephone action is visible before scrolling and f
  const sticky=html.match(/<a class="homepage-one-tap-call"[^>]*>[\s\S]*?<\/a>/)?.[0];
  assert.ok(sticky&&sticky.includes('href="tel:18114294"')&&sticky.includes('바로 전화상담'));
  assert.doesNotMatch(sticky,/onclick=|target=|javascript:/i);
- assert.match(html,/\.homepage-one-tap-call\{position:fixed;left:0;right:0;bottom:0;z-index:11000/);
- assert.match(html,/min-height:60px/);
+ assert.match(html,/<link rel="stylesheet" id="homepage-one-tap-call-style-20261203" href="\/assets\/homepage-one-tap-call\.css\?v=20261227">/);
+ const stickyCss=fs.readFileSync(path.join(__dirname,"../assets/homepage-one-tap-call.css"),"utf8");
+ assert.match(stickyCss,/\.homepage-one-tap-call\{position:fixed;left:0;right:0;bottom:0;z-index:11000/);
+ assert.match(stickyCss,/min-height:60px/);
 });
 
 test('original fallback and compact homepage require an explicit quote service before submission',()=>{

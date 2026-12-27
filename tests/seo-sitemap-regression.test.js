@@ -799,3 +799,40 @@ test('Gangneung route shortcuts preserve the existing form and prefill only the 
  assert.equal(enhance(html,'/daeri/gangwon/sokcho-si/'),html);
  assert.doesNotMatch(enhance('<main>no form</main>',routes[0]),/id="gangneung-fare-route-choices-20261227"/);
 });
+
+test('canonical fare metadata, visible cost search intent and social metadata are consistent',()=>{
+ const html=fs.readFileSync(path.join(root,'fare/index.html'),'utf8');
+ const title=html.match(/<title>([^<]+)<\/title>/)[1],desc=html.match(/<meta name="description" content="([^"]+)"/)[1];
+ assert.match(title,/자동차 탁송 비용 조회·대리운전 비용 조회/);
+ assert.ok(desc.includes('차량 탁송 비용 조회')&&desc.includes('예상요금 비교'));
+ assert.ok(html.includes('<meta property="og:title" content="'+title+'">')&&html.includes('<meta property="og:description" content="'+desc+'">'));
+ assert.ok(html.includes('<meta property="og:url" content="https://jeongukdaeri.kr/fare/">'));
+ const graph=JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
+ const page=graph.find(n=>n['@type']==='WebPage');
+ assert.equal(page.name,title);assert.equal(page.description,desc);
+ assert.equal((html.match(/rel="canonical"/g)||[]).length,1);
+ assert.match(html,/<h1>자동차탁송·대리운전 비용 조회<\/h1>/);
+});
+
+test('fare comparison uses the existing engine for both services without a new distance request',()=>{
+ const html=fs.readFileSync(path.join(root,'fare/index.html'),'utf8');
+ const fn=html.match(/function appendQuoteComparison\(km,from,to,selectedService\)\{[\s\S]*?\n\}/)?.[0];
+ assert.ok(fn);
+ const RoadFare=require(path.join(root,'assets/road-fare.js'));
+ function node(tag){return {tag,children:[],style:{},append(...nodes){this.children.push(...nodes)}}}
+ const result=node('div'),calls=[];
+ const engine={roadQuote(...args){calls.push(args);return RoadFare.roadQuote(...args)}};
+ const vm=require('node:vm');
+ const render=vm.runInNewContext(fn+';appendQuoteComparison',{document:{createElement:node},result,RoadFare:engine});
+ render(227,'강릉역','서울역','daeri');
+ assert.deepEqual(calls,[[227,'daeri','강릉역','서울역'],[227,'taksong','강릉역','서울역']]);
+ const panel=result.children[0];
+ assert.equal(panel.tag,'details');assert.equal(panel.id,'fare-service-comparison-20261227');
+ assert.equal(panel.children[1].children[0].textContent,'대리운전 (고객 동승) · 선택 서비스');
+ assert.equal(panel.children[1].children[1].textContent,RoadFare.roadQuote(227,'daeri','강릉역','서울역').band.map(n=>n.toLocaleString('ko-KR')+'원').join(' ~ '));
+ assert.equal(panel.children[1].children[3].textContent,RoadFare.roadQuote(227,'taksong','강릉역','서울역').band.map(n=>n.toLocaleString('ko-KR')+'원').join(' ~ '));
+ assert.match(panel.children[2].textContent,/최종 견적은 상담 후 확정/);
+ assert.doesNotMatch(fn,/fetch\(|lookupRoad\(|requestSubmit\(/);
+ const success=html.indexOf("result.dataset.quoteState='success'"),comparison=html.indexOf('appendQuoteComparison(km,from,to,service);'),error=html.indexOf('}catch(err){',success);
+ assert.ok(success<comparison&&comparison<error);
+});

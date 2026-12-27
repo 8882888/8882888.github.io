@@ -735,9 +735,12 @@ test('published source bodies cover every audited guide and pass the same editor
  // Exact pre-Dec9 records recovered from commit b6c0ab5a84f80bb4deed48ced824609ed613bd88.
  // All 27 changed guide files were compared; 126 later rows acquired a bookingBody.
  const followups=['a','b','c','d'].flatMap(part=>require('../data/locality-remediation-baseline-dec12-followup-'+part+'.json'));
- const followupByKey=new Map(followups.map(row=>[rowKey(row),row]));
+ const dec27Followups=require('../data/locality-remediation-baseline-dec27-followup.json');
  assert.equal(followups.length,126);
- assert.equal(followupByKey.size,126);
+ assert.equal(dec27Followups.length,23);
+ followups.push(...dec27Followups);
+ const followupByKey=new Map(followups.map(row=>[rowKey(row),row]));
+ assert.equal(followupByKey.size,149);
  assert.equal(revised.length,1627+followups.length);
  const currentByKey=new Map(currentRows.map(row=>[rowKey(row),row]));
  for(const previous of followups){
