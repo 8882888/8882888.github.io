@@ -836,3 +836,230 @@ test('fare comparison uses the existing engine for both services without a new d
  const success=html.indexOf("result.dataset.quoteState='success'"),comparison=html.indexOf('appendQuoteComparison(km,from,to,service);'),error=html.indexOf('}catch(err){',success);
  assert.ok(success<comparison&&comparison<error);
 });
+
+test('cycling landing pages put one H1 and useful route navigation before long guide content',()=>{
+ for(const [file,nav,href] of [
+  ['route-taksong/index.html','전국 자전거길 종주탁송 빠른 예약','/route-taksong/courses/nakdonggang/'],
+  ['special/national-cycling-tour/index.html','국토종주 정·역방향 차량회수 선택','/route-taksong/centers/?from=center-01&amp;to=center-37']
+ ]){
+  const html=fs.readFileSync(path.join(root,file),'utf8');
+  assert.equal((html.match(/<h1\b/g)||[]).length,1);
+  assert.match(html,/<main><h1>[^<]+<\/h1><nav\b/);
+  const main=html.slice(html.indexOf('<main>')),end=main.indexOf('</nav>');
+  const front=main.slice(0,end);
+  assert.ok(front.includes('aria-label="'+nav+'"')&&front.includes('href="'+href+'"')&&front.includes('href="tel:18114294"'));
+  for(const m of front.matchAll(/href="#([^"]+)"/g))assert.ok(html.includes('id="'+m[1]+'"'),m[1]);
+ }
+});
+test('Nakdong booking list has all 12 existing center IDs paired in both directions',()=>{
+ const html=fs.readFileSync(path.join(root,'route-taksong/courses/nakdonggang/index.html'),'utf8');
+ assert.match(html,/<main><h1>낙동강자전거길종주탁송/);
+ const s=html.indexOf('<section id="smart24-course-centers-20261128"'),e=html.indexOf('</section>',s);
+ const rows=[...html.slice(s,e).matchAll(/<span>인증센터 (\d+)<\/span><strong>([^<]+)<\/strong><a href="\/route-taksong\/centers\/\?from=(center-\d+)">차량 인수지<\/a> · <a href="\/route-taksong\/centers\/\?to=(center-\d+)">차량 인계지<\/a>/g)];
+ assert.equal(rows.length,12);
+ assert.deepEqual(rows.map(m=>m[3]),['center-27','center-21',...Array.from({length:10},(_,i)=>'center-'+(i+28))]);
+ assert.ok(rows.every((m,i)=>+m[1]===i+1&&m[3]===m[4]));
+ assert.equal(rows[1][2],'상주 상풍교');
+ const desc=html.match(/<meta name="description" content="([^"]+)"/)[1];
+ assert.ok(desc.includes('기존 10만원')&&desc.includes('전체 별도 견적')&&desc.includes('1811-4294'));
+ assert.ok(html.includes('property="og:description" content="'+desc+'"'));
+ assert.ok(html.includes('"description":'+JSON.stringify(desc)));
+});
+test('Seoraksan six price-table routes link to specific handover reference locations in both directions',()=>{
+ const html=fs.readFileSync(path.join(root,'설악산탁송/index.html'),'utf8');
+ const s=html.indexOf('<section id="mountain-route-fare-table-202611"'),e=html.indexOf('</section>',s);
+ const part=html.slice(s,e);
+ const pairs=[...part.matchAll(/href="(\/fare\/\?service=taksong&amp;from=[^"]+)"/g)].map(m=>{
+  const p=new URL(m[1].replaceAll('&amp;','&'),'https://jeongukdaeri.kr').searchParams;
+  assert.deepEqual([...p.keys()],['service','from','to']);return [p.get('from'),p.get('to')];
+ });
+ const expected=[['오색공영주차장','설악산 소공원 주차장'],['한계령휴게소','설악산 소공원 주차장'],['백담사 입구','설악산 소공원 주차장'],['남교리 주차장','설악산 소공원 주차장'],['한계령휴게소','백담사 입구'],['오색공영주차장','백담사 입구']];
+ assert.deepEqual(pairs,expected.flatMap(([from,to])=>[[from,to],[to,from]]));
+ assert.equal((part.match(/<strong>7만원<\/strong>/g)||[]).length,1);
+ assert.equal((part.match(/<strong>8만원<\/strong>/g)||[]).length,5);
+ assert.ok(part.includes('현재 확정 견적은 아닙니다')&&part.includes('역방향은 별도 견적'));
+});
+
+test('regional tourism and accommodation booking grammar handles both services without new keyword URLs',()=>{
+ const {createNationwideLocalityExplorer}=require(path.join(root,'lib/nationwide-locality-explorer.js'));
+ const regions=[
+  {full_name:'경기도',name:'경기도',slug:'gyeonggi',level:'시도'},
+  {full_name:'경기도 오산시',name:'오산시',slug:'osan',level:'시',parent_slug:'gyeonggi'},
+  {full_name:'강원특별자치도 고성군',name:'고성군',slug:'gangwon-goseong',level:'군'},
+  {full_name:'경상남도 고성군',name:'고성군',slug:'gyeongnam-goseong',level:'군'},
+  {full_name:'경기도 오산시 세교동',name:'세교동',slug:'segyo',level:'동',parent_slug:'osan'}
+ ];
+ const eng=createNationwideLocalityExplorer({regions,servicePath:(r,k)=>'/'+k+'/'+r.slug+'/'});
+ const categories=["숙박시설","관광호텔","호텔","모텔","리조트","콘도","풀빌라","팬션","펜션","음식점","맛집","횟집","장어집","카페","계곡","관광지","항구","골프장","캠핑장","오토캠핑장","글램핑장","글램핑","야영지","해수욕장","축제"];
+ for(const region of regions)for(const category of categories)
+  for(const [service,kind] of [['대리운전','daeri'],['대리','daeri'],['자동차탁송','taksong'],['차량탁송','taksong'],['탁송','taksong']])
+   for(const action of ['전화예약','예약','요금조회','비용조회']){
+    const query=region.full_name+' '+category+service+action;
+    const match=eng.resolve(query);
+    assert.ok(match,query);assert.equal(match.region,region,query);assert.equal(match.kind,kind);
+    const canonical='/'+kind+'/'+region.slug+'/';
+    assert.equal(match.canonical,canonical);
+    assert.equal(match.url,action.endsWith('조회')?'/fare/?service='+kind+'&from='+encodeURIComponent(region.full_name):canonical+'#local-service-booking');
+   }
+ assert.equal(eng.resolve('고성군모텔대리운전예약'),null);
+ assert.equal(eng.combinedBookingChoices('고성군모텔대리운전예약').candidates.length,2);
+ assert.equal(eng.resolvePlaceCategory('오산시글램핑장탁송').canonical,'/taksong/osan/');
+ assert.equal(eng.resolvePlaceCategory('고성군해수욕장대리운전'),null);
+ assert.equal(eng.resolve('없는지역호텔탁송예약'),null);
+ assert.equal(eng.resolve('오산시카드대리운전비용조회').kind,'daeri');
+ assert.equal(eng.resolve('오산시특장차탁송예약').kind,'taksong');
+ assert.equal(eng.suggestions('오산시캠핑장탁송예약')[0].full_name,'경기도 오산시');
+});
+
+test('broad regional pages link six existing service-specific activity guides without venue claims',()=>{
+ const {createNationwideLocalityExplorer}=require(path.join(root,'lib/nationwide-locality-explorer.js'));
+ const regions=[{name:'오산시',full_name:'경기도 오산시',slug:'osan',level:'시'},{name:'세교동',full_name:'경기도 오산시 세교동',slug:'segyo',level:'동'}];
+ const eng=createNationwideLocalityExplorer({regions,servicePath:(r,k)=>'/'+k+'/'+r.slug+'/'});
+ for(const kind of ['daeri','taksong']){
+  const html=eng.localServiceMenu(regions[0],kind);
+  const nav=html.match(/<nav id="regional-activity-guide-20261228"[\s\S]*?<\/nav>/)?.[0];
+  assert.ok(nav&&nav.includes('특정 업체나 배차를 보장하지 않습니다'));
+  const routes=[...nav.matchAll(/href="([^"]+)"/g)].map(m=>m[1]);
+  assert.deepEqual(routes,['stay','golf','food','valley','camping','leisure'].map(cat=>'/'+kind+'/activities/'+cat+'/'));
+  assert.ok(html.includes('id="local-service-booking"'));
+  assert.doesNotMatch(eng.localServiceMenu(regions[1],kind),/id="regional-activity-guide-20261228"/);
+ }
+});
+
+test('business vehicle booking grammar handles region-specific actions without new keyword URLs',()=>{
+ const {createNationwideLocalityExplorer}=require(path.join(root,'lib/nationwide-locality-explorer.js'));
+ const regions=[
+  {full_name:'경기도',name:'경기도',slug:'gyeonggi',level:'시도'},
+  {full_name:'경기도 오산시',name:'오산시',slug:'osan',level:'시',parent_slug:'gyeonggi'},
+  {full_name:'강원특별자치도 고성군',name:'고성군',slug:'gangwon-goseong',level:'군'},
+  {full_name:'경상남도 고성군',name:'고성군',slug:'gyeongnam-goseong',level:'군'},
+  {full_name:'경기도 오산시 세교동',name:'세교동',slug:'segyo',level:'동',parent_slug:'osan'}
+ ];
+ const eng=createNationwideLocalityExplorer({regions,servicePath:(r,k)=>'/'+k+'/'+r.slug+'/'});
+ const categories=["산업단지","공단","물류센터","복합물류센터","자동차경매장","중고차경매장","경매장","중고차매매단지","매매단지","매매상사","자동차매매상사","수출단지","중고차수출단지","수출업체","항만","폐차장","자동차폐차장","폐차업체","정비소","공업사","자동차서비스센터","서비스센터","정비센터","렌터카","렌트카","리스반납","장기렌터카반납"];
+ for(const region of regions)for(const category of categories)for(const service of ['자동차탁송','차량탁송','탁송']){
+  const canonical='/taksong/'+region.slug+'/';
+  const bare=eng.resolvePlaceCategory(region.full_name+' '+category+service);
+  assert.ok(bare,region.full_name+category+service);assert.equal(bare.canonical,canonical);
+  for(const action of ['전화예약','예약','요금조회','비용조회']){
+   const query=region.full_name+' '+category+service+action;
+   const match=eng.resolve(query);
+   assert.ok(match,query);assert.equal(match.region,region,query);assert.equal(match.kind,'taksong');
+   assert.equal(match.canonical,canonical);
+   assert.equal(match.url,action.endsWith('조회')?'/fare/?service=taksong&from='+encodeURIComponent(region.full_name):canonical+'#local-service-booking');
+  }
+ }
+ assert.equal(eng.resolve('고성군물류센터탁송예약'),null);
+ assert.equal(eng.combinedBookingChoices('고성군물류센터탁송예약').candidates.length,2);
+ assert.equal(eng.resolvePlaceCategory('고성군산업단지탁송'),null);
+ assert.equal(eng.resolvePlaceCategory('산업단지탁송'),null);
+ assert.equal(eng.resolvePlaceCategory('오산시산업단지대리운전'),null);
+ assert.equal(eng.resolve('없는지역폐차장탁송예약'),null);
+ assert.equal(eng.suggestions('오산시물류센터탁송예약')[0].full_name,'경기도 오산시');
+ assert.equal(eng.resolve('오산시서비스센터입고탁송예약').kind,'taksong');
+ assert.equal(eng.resolve('오산시카드대리운전비용조회').kind,'daeri');
+});
+test('broad taksong region menus expose existing business guides and quote limitations',()=>{
+ const {createNationwideLocalityExplorer}=require(path.join(root,'lib/nationwide-locality-explorer.js'));
+ const regions=[{name:'오산시',full_name:'경기도 오산시',slug:'osan',level:'시'},{name:'세교동',full_name:'경기도 오산시 세교동',slug:'segyo',level:'동'}];
+ const eng=createNationwideLocalityExplorer({regions,servicePath:(r,k)=>'/'+k+'/'+r.slug+'/'});
+ const html=eng.localServiceMenu(regions[0],'taksong');
+ const nav=html.match(/<nav id="regional-business-taksong-guide-20261228"[\s\S]*?<\/nav>/)?.[0];
+ assert.ok(nav&&nav.includes('별도 상담')&&nav.includes('주행 불가능한 차량'));
+ assert.deepEqual([...nav.matchAll(/href="([^"]+)"/g)].map(m=>m[1]),['/business/#industrial-logistics','/business/auction/','/business/used-car/','/business/export-port/','/business/scrapyard/#scrapyard-partnership','/business/rental-car/']);
+ assert.doesNotMatch(eng.localServiceMenu(regions[0],'daeri'),/id="regional-business-taksong-guide-20261228"/);
+ assert.doesNotMatch(eng.localServiceMenu(regions[1],'taksong'),/id="regional-business-taksong-guide-20261228"/);
+});
+
+test('airport and island booking actions preserve local road and shipping distinctions',()=>{
+ const code=server.slice(server.indexOf('const nationwidePlaceIntent=['),server.indexOf('function nationwidePlaceIntentLinks'));
+ const rows=new Function(code+'\nreturn nationwidePlaceIntent;')();
+ const regions=new Map(rows.filter(x=>x[0].includes('공항')).map(x=>[x[2],{full_name:x[2]}]));
+ const servicePath=(r,k)=>'/'+k+'/'+r.full_name+'/';
+ const eng=new Function('regionByFullName','servicePath','esc',code+'\nreturn {airportPlaceIndex,airportIntentTarget};')(regions,servicePath,String);
+ const actions=['전화예약','예약문의','비용조회','요금조회','견적조회','비용견적','요금견적','예약','비용','요금','견적','상담','문의'];
+ for(const [name,full] of eng.airportPlaceIndex)for(const [suffix,kind] of [['대리운전','daeri'],['대리','daeri'],['자동차탁송','taksong'],['차량탁송','taksong'],['탁송','taksong']])for(const act of actions){
+  assert.equal(eng.airportIntentTarget(name+suffix+act),servicePath(regions.get(full),kind),name+suffix+act);
+  assert.equal(eng.airportIntentTarget(name+suffix+act,kind==='daeri'?'taksong':'daeri'),null);
+ }
+ for(const name of ['제주도','육지제주','목포제주','목포항제주항'])for(const suffix of ['탁송','차량탁송','자동차탁송','차량선적','자동차선적'])for(const act of ['전화예약','요금조회','비용조회','견적조회']){
+  assert.equal(eng.airportIntentTarget(name+suffix+act),act==='전화예약'?'/taksong/jeju/':'/fare/jeju/');
+ }
+ for(const name of ['제주육지','제주도육지','제주목포','제주항목포항'])for(const act of ['전화예약','요금조회','비용조회','견적조회'])assert.equal(eng.airportIntentTarget(name+'차량탁송'+act),'/taksong/jeju/');
+ for(const name of ['인천항','부산항','평택항','광양항','목포항','울산항'])for(const act of actions)assert.equal(eng.airportIntentTarget(name+'수출차량탁송'+act),'/business/export-port/');
+ assert.equal(eng.airportIntentTarget('제주공항탁송요금조회'),servicePath(regions.get(eng.airportPlaceIndex.get('제주공항')),'taksong'));
+ assert.equal(eng.airportIntentTarget('인천항대리운전예약'),null);
+ assert.equal(eng.airportIntentTarget('서울제주공항탁송'),null);
+ assert.equal(eng.airportIntentTarget('제주도차량탁송비용조회','daeri'),null);
+});
+test('special vehicle booking query actions use specialist guides without passenger-car quote redirect',()=>{
+ const {resolve,AERIAL,LADDER,HEAVY}=require(path.join(root,'lib/special-vehicle-keywords.cjs'));
+ for(const [aliases,url] of [[['고소작업차량','고소작업차','스카이차','바가지차'],AERIAL],[['사다리차','사다리작업차','이사용사다리차'],LADDER],[['카고크레인','집게차','노면청소차','펌프카','특장차','화물차'],HEAVY]])for(const a of aliases)for(const act of ['전화예약','예약문의','비용조회','요금조회','견적조회','비용견적','요금견적','예약','비용','요금','견적','상담','문의'])assert.equal(resolve(a+'탁송'+act),url);
+ assert.equal(resolve('고소작업차기사모집'),null);
+ assert.equal(resolve('사다리차대리운전예약'),null);
+});
+test('regional transport menu separates road, island shipping and export guides',()=>{
+ const {createNationwideLocalityExplorer}=require(path.join(root,'lib/nationwide-locality-explorer.js'));
+ const regions=[{name:'오산시',full_name:'경기도 오산시',slug:'osan',level:'시'},{name:'세교동',full_name:'경기도 오산시 세교동',slug:'segyo',level:'동'}];
+ const eng=createNationwideLocalityExplorer({regions,servicePath:(r,k)=>'/'+k+'/'+r.slug+'/'});
+ const html=eng.localServiceMenu(regions[0],'taksong');
+ const nav=html.match(/<nav id="regional-transport-guide-20261228"[\s\S]*?<\/nav>/)?.[0];
+ assert.ok(nav&&nav.includes('별도 조건'));
+ assert.deepEqual([...nav.matchAll(/href="([^"]+)"/g)].map(m=>m[1]),['/blog/guides/airport-terminal-parking/','/taksong/jeju/','/fare/jeju/','/business/export-port/']);
+ assert.ok(html.includes('/service/aerial-work-truck-taksong/')&&html.includes('/service/ladder-truck-taksong/'));
+ assert.doesNotMatch(eng.localServiceMenu(regions[0],'daeri').match(/<nav id="regional-transport-guide-20261228"[\s\S]*?<\/nav>/)[0],/\/fare\/jeju\//);
+ assert.doesNotMatch(eng.localServiceMenu(regions[1],'taksong'),/id="regional-transport-guide-20261228"/);
+});
+
+test('truck locality and body queries accept missing inquiry suffixes without a passenger fare redirect',()=>{
+ const {createNationwideLocalityExplorer}=require(path.join(root,'lib/nationwide-locality-explorer.js'));
+ const {create,HEAVY}=require(path.join(root,'lib/nationwide-truck-taksong.cjs'));
+ const regions=['서울특별시','부산광역시','대구광역시','인천광역시','광주광역시','대전광역시','울산광역시','세종특별자치시','경기도','강원특별자치도','충청북도','충청남도','전북특별자치도','전라남도','경상북도','경상남도','제주특별자치도'].map((n,i)=>({full_name:n,name:n,slug:'province-'+i,level:'시도'}));
+ regions.push({full_name:'경기도 오산시',name:'오산시',slug:'osan',level:'시',parent_slug:'province-8'});
+ const servicePath=(r,k)=>'/'+k+'/'+r.slug+'/';
+ const nationwideExplorer=createNationwideLocalityExplorer({regions,servicePath});
+ const eng=create({regions,servicePath,esc:String,nationwideExplorer});
+ for(const act of ['전화예약','비용견적','요금견적']){
+  for(const q of ['오산시5톤윙바디탁송','오산시냉동탑차탁송','오산시2.5톤탁송'])assert.equal(eng.resolve(q+act),'/taksong/osan/',q+act);
+  assert.equal(eng.resolveGeneral('5톤탁송'+act),HEAVY+'#special-truck-tonnage-20261126');
+  assert.equal(eng.resolveGeneral('윙바디탁송'+act),HEAVY+'#truck-type-wingbody');
+  assert.equal(eng.resolve('없는지역5톤윙바디탁송'+act),null);
+ }
+});
+
+test('reviewed search snippets cover ten real priority owners without changing canonical or robots',()=>{
+ const {applyReviewedSearchSnippet,normalizeSeoHead}=require(path.join(root,'lib/seo-head-guard.cjs'));
+ const rules=JSON.parse(fs.readFileSync(path.join(root,'data/seo-pages.json'),'utf8')).pages;
+ const owners=JSON.parse(fs.readFileSync(path.join(root,'data/sitemap-url-owners.json'),'utf8'));
+ const paths=["/","/daeri/","/taksong/","/service/long-distance-daeri/","/service/taksong/","/route-taksong/","/service/long-distance-taksong/","/daeri/gangwon/gangreung-si/","/service/corporate/","/taksong/gangwon/gangreung-si/"];
+ const configured=server.match(/const reviewedSearchSnippetPaths=new Set\((\[[^\n]+\])\);/);
+ assert.deepEqual(JSON.parse(configured[1]),paths);
+ assert.ok(server.includes('body=applyReviewedSearchSnippet(body,seoRules.get(snippetPath))'));
+ for(const route of paths){
+  const url='https://jeongukdaeri.kr'+route,rule=rules.find(x=>x.path===route);
+  assert.equal(owners[route],'/sitemap-priority.xml');
+  assert.ok(rule.title&&rule.description.includes('1811-4294')&&[...rule.description].length<=80);
+  const body='<body><h1>기존 안내</h1><a href="/fare/">요금 조회</a></body>';
+  const schema={'@graph':[{'@type':'WebPage',url,name:'old',description:'old'},{'@type':'Service',url,name:'service',description:'original service'},{'@type':'WebPage',url:'https://example.org/',name:'offsite',description:'offsite description'}]};
+  const raw='<html><head><title>old</title><meta name="description" content="old"><meta name="description" content="duplicate"><meta property="og:title" content="outdated"><meta property="og:description" content="different"><meta name="robots" content="noindex,follow"><link rel="canonical" href="'+url+'"><script type="application/ld+json">'+JSON.stringify(schema)+'</script></head>'+body+'</html>';
+  const html=applyReviewedSearchSnippet(raw,rule);
+  assert.ok(html.includes('<title>'+rule.title+'</title>'));
+  assert.equal((html.match(/<meta name="description"/g)||[]).length,1);
+  assert.ok(html.includes('name="description" content="'+rule.description+'"')&&html.includes('property="og:description" content="'+rule.description+'"')&&html.includes('property="og:title" content="'+rule.title+'"'));
+  assert.ok(html.includes('<link rel="canonical" href="'+url+'">')&&html.includes('<meta name="robots" content="noindex,follow">')&&html.includes(body));
+  const nodes=JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
+  assert.equal(nodes[0].name,rule.title);assert.equal(nodes[0].description,rule.description);
+  assert.deepEqual(nodes.slice(1),schema['@graph'].slice(1));
+  assert.equal(applyReviewedSearchSnippet(html,rule),html);
+  const wrong=raw.replace('rel="canonical" href="'+url+'"','rel="canonical" href="https://jeongukdaeri.kr/region/"');
+  assert.equal(applyReviewedSearchSnippet(wrong,rule),wrong);
+ }
+ for(const route of ['/','/service/long-distance-daeri/','/service/taksong/','/route-taksong/','/service/long-distance-taksong/','/service/corporate/']){
+  const rule=rules.find(x=>x.path===route);
+  const raw=fs.readFileSync(path.join(root,route.slice(1),'index.html'),'utf8');
+  const result=applyReviewedSearchSnippet(normalizeSeoHead(raw),rule);
+  assert.ok(result.includes('<title>'+rule.title+'</title>'),route);
+  assert.ok(result.includes('property="og:description" content="'+rule.description+'"'),route);
+  assert.equal((result.match(/rel="canonical"/g)||[]).length,(raw.match(/rel="canonical"/g)||[]).length,route);
+ }
+});

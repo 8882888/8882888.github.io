@@ -108,7 +108,7 @@ test('corrected operator rates are explicit in both directions, no starting-pric
 });
 
 
-test('Original colorful course design preserves fare data, 55 real center cards and mobile actions',()=>{
+test('Original colorful course design preserves fare data, 56 verified center cards including shared Sangpung bridge and mobile actions',()=>{
  const directory=read('route-taksong/index.html');
  const block=directory.match(/<section id="smart24-cycle-visual-directory-20261128"[\s\S]*?<\/section>/)?.[0]||'';
  assert.equal((block.match(/class="cycle-rich-card"/g)||[]).length,6);
@@ -126,9 +126,21 @@ test('Original colorful course design preserves fare data, 55 real center cards 
   assert.ok(html.includes('id="smart24-course-handover-20261128"'));
   const section=html.match(/<section id="smart24-course-centers-20261128"[\s\S]*?<\/section>/)?.[0]||'';
   const stops=data.filter(c=>slug==='eastcoast'?c.course.startsWith(course):c.course===course);
+  // The official Nakdong route map includes Sangpung bridge, the shared
+  // Saejae junction. Keep its single registry ID (center-21) without duplicating it.
+  // https://bike.go.kr/bbs/road.do?bbsCtgrySn=8&bbsCtgrySubSn=49&key=2006176974907
+  if(slug==='nakdonggang'){
+   const shared=data.find(c=>c.id==='center-21');
+   assert.equal(shared?.course,'새재');
+   assert.equal(shared?.name,'상주상풍교');
+   assert.ok(section.includes('새재와 낙동강 자전거길이 만나는 공통 지점'));
+   stops.push(shared);
+  }
+  const ids=[...section.matchAll(/href="\/route-taksong\/centers\/\?from=([^"]+)"/g)].map(m=>m[1]);
+  assert.deepEqual(ids.slice().sort(),stops.map(c=>c.id).sort());
   assert.equal((section.match(/class="course-stop"/g)||[]).length,stops.length);
   for(const c of stops){
-   assert.ok(section.includes(c.name));
+   assert.ok(section.replace(/\s/g,'').includes(c.name.replace(/\s/g,'')));
    assert.ok(section.includes('/route-taksong/centers/?from='+c.id));
    assert.ok(section.includes('/route-taksong/centers/?to='+c.id));
   }
@@ -138,5 +150,5 @@ test('Original colorful course design preserves fare data, 55 real center cards 
   assert.ok(html.includes('class="cycle-course-mobile-call" href="tel:18114294"'));
   assert.ok(!html.includes('10만원부터'));
  }
- assert.equal(total,55);
+ assert.equal(total,56);
 });
