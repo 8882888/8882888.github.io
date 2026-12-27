@@ -460,7 +460,14 @@ test('all 2900 source guides render exact administrative region searches and cor
  const regions=[...new Set(names)].map((full_name,i)=>({full_name,slug:'registry-'+i}));
  const localityEvidenceGuide=require('../lib/locality-evidence-guide-20261127.cjs').create({rows,regions,servicePath,esc});
  const sitemapBookingPlaces=require('../data/sitemap-owned-location-references.json');
- assert.equal(Object.keys(sitemapBookingPlaces).length,912);
+ assert.equal(Object.keys(sitemapBookingPlaces).length,936);
+ const addedLocationKeys=["daeri|강원특별자치도 영월군 영월읍","daeri|강원특별자치도 인제군 남면","daeri|강원특별자치도 춘천시 교동","daeri|강원특별자치도 화천군 화천읍","daeri|경기도 과천시 막계동","daeri|경기도 광명시 소하동","daeri|대구광역시 동구 효목동","daeri|대전광역시 유성구 신성동","daeri|서울특별시 광진구 광장동","daeri|서울특별시 금천구 독산동","daeri|전북특별자치도 완주군 봉동읍","daeri|전북특별자치도 완주군 삼례읍","taksong|강원특별자치도 인제군 남면","taksong|강원특별자치도 춘천시 교동","taksong|강원특별자치도 화천군 화천읍","taksong|경기도 과천시 막계동","taksong|경상남도 양산시 덕계동","taksong|대구광역시 동구 효목동","taksong|대전광역시 유성구 신성동","taksong|부산광역시 해운대구 석대동","taksong|서울특별시 광진구 광장동","taksong|서울특별시 금천구 독산동","taksong|울산광역시 울주군 서생면","taksong|전북특별자치도 완주군 삼례읍"];
+ assert.equal(new Set(addedLocationKeys).size,24);
+ for(const key of addedLocationKeys)assert.ok(sitemapBookingPlaces[key]?.address,key+' new reference address');
+ for(const [key,place] of Object.entries(sitemapBookingPlaces)){
+  assert.ok(place.name,key+' location identity');
+  assert.match(place.source,/^https:\/\//,key+' source URL');
+ }
  for(const key of Object.keys(sitemapBookingPlaces))assert.ok(keys.has(key),'Unknown location reference: '+key);
  const render=vm.runInNewContext(server.slice(start,end)+';naverFocus50Guide',{focus50ByKey:keys,esc,servicePath,localityEvidenceGuide,sitemapBookingPlaces});
  const preservedOriginals=require('../data/locality-remediation-originals-20261128.json');

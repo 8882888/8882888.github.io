@@ -41,7 +41,8 @@ test('sitemap exclusion and village HTML use same service-specific reviewed guid
  const xml=source.slice(source.indexOf("if(type.startsWith('application/xml;'))"),
   source.indexOf("// Negotiate compression for large HTML only"));
  assert.match(xml,/!hasReviewedVillageServiceGuide\(r,service\[1\]\)/);
- assert.match(xml,/!focus50ByKey\.has\(service\[1\]\+'\|'\+r\.full_name\)/);
+ assert.match(xml,/!priorityByKey\.has\(service\[1\]\+'\|'\+r\.full_name\)/);
+ assert.doesNotMatch(xml,/!focus50ByKey\.has\(service\[1\]\+'\|'\+r\.full_name\)/);
  assert.match(xml,/const confirmed=publicRides\.some\(x=>x\.service===kind&&tripMatchesRegion\(x,r\)\)/);
  assert.match(xml,/!regionalServiceEvidence\(r,kind\)\.length/);
 });

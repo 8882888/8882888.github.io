@@ -490,3 +490,349 @@ test('national long-distance taksong and corporate pages answer the customer int
   if(route.includes('taksong')){assert.ok(html.includes('표본 13건'));assert.equal((html.match(/data-evidence-case="/g)||[]).length,13);assert.ok(html.includes('전국 전체 평균이나 현재 확정요금이 아닙니다.'));}else{assert.ok(html.includes('후불 계약·월별 정산·영수증 제공은 사전 협의'));assert.ok(html.includes('일반 완료 운행기록은 법인 계약 운행이 확인된 경우에만 법인 실적으로 구분합니다.'));}
  }
 });
+
+
+test('national lodging aliases route to existing service-specific pages',()=>{
+ const map=server.match(/const placeSearchTargets=new Map\(\[[\s\S]*?\]\);/);
+ assert.ok(map,'shared place search map exists');
+ const lines=server.split('\n').filter(line=>/^\s*const (place=normalized|placeTaksong=|placeTaksongCategory=|placeTarget=)/.test(line));
+ assert.equal(lines.length,4);
+ const resolve=new Function('normalized',map[0]+'\n'+lines.join('\n')+'\nreturn placeTarget;');
+ for(const lodging of ['호텔','관광호텔','모텔','콘도','숙박시설','숙소','펜션','팬션','리조트','풀빌라'])
+  for(const prefix of ['','전국'])
+   for(const suffix of ['대리운전','대리','탁송','자동차탁송','차량탁송'])
+    assert.equal(resolve(prefix+lodging+suffix),suffix.includes('탁송')?'/taksong/activities/stay/':'/daeri/activities/stay/',prefix+lodging+suffix);
+ assert.equal(resolve('캠핑장탁송'),'/taksong/activities/camping/');
+ assert.equal(resolve('서울호텔대리운전'),undefined,'regional search is handled separately');
+});
+
+
+test('national tourism, coastal and fishing aliases preserve service destinations',()=>{
+ const map=server.match(/const placeSearchTargets=new Map\(\[[\s\S]*?\]\);/);
+ assert.ok(map);
+ const lines=server.split('\n').filter(line=>/^\s*const (place=normalized|placeTaksong=|placeTaksongCategory=|placeTarget=)/.test(line));
+ assert.equal(lines.length,4);
+ const resolve=new Function('normalized',map[0]+'\n'+lines.join('\n')+'\nreturn placeTarget;');
+ const groups=[{"k":["유원지","관광명소","관광지","유명관광지"],"d":"/daeri/activities/leisure/","t":"/taksong/activities/leisure/"},{"k":["계곡","계곡유원지"],"d":"/daeri/activities/valley/","t":"/taksong/activities/valley/"},{"k":["캠핑장","오토캠핑장","야영장","야영지","글램핑","글램핑장"],"d":"/daeri/activities/camping/","t":"/taksong/activities/camping/"},{"k":["해수욕장","해변","바닷가"],"d":"/coast/","t":"/places/%ED%95%B4%EC%88%98%EC%9A%95%EC%9E%A5/"},{"k":["항구","항만","포구","항","포","어항","여객선터미널"],"d":"/coast/","t":"/places/%ED%95%AD%EA%B5%AC/"},{"k":["낚시터","낙시터","바다낚시터","민물낚시터","낚시출항지"],"d":"/places/낚시터/","t":"/places/%EB%82%9A%EC%8B%9C%ED%84%B0/"}];
+ for(const g of groups)for(const k of g.k)for(const prefix of ['','전국'])
+  for(const suffix of ['대리','대리운전','탁송','자동차탁송','차량탁송'])
+   assert.equal(resolve(prefix+k+suffix),suffix.endsWith('탁송')?g.t:g.d,prefix+k+suffix);
+ assert.equal(resolve('강릉해변대리운전'),undefined,'locality resolution remains separate');
+ assert.equal(resolve('호텔탁송'),'/taksong/activities/stay/','previous lodging aliases preserved');
+});
+
+
+test('exact commercial search variants reach existing pages and leave unrelated/local intent intact',()=>{
+ const start=server.indexOf('const commercialPlaceIntentGroups=');
+ const end=server.indexOf('const placeSearchTargets=new Map([',start);
+ assert.ok(start>=0&&end>start);
+ const resolve=new Function(server.slice(start,end)+'\nreturn commercialPlaceIntentTarget;')();
+ const groups=[["daeri","/service/corporate/",["회식","회사회식","기업회식","단체회식","워크숍","워크샵","기업행사","송년회","신년회","망년회"]],["daeri","/daeri/activities/food/",["한정식","한정식집","고깃집","고기집","갈비집","일식집","중식당","한식당","회식장소","상업지역","상권","먹자골목"]],["taksong","/business/#industrial-logistics",["산업단지","국가산업단지","공업단지","공장","공장단지","물류센터","복합물류센터","물류단지","자동차출고센터","차량보관소","차량보관센터","물류창고"]],["taksong","/business/auction/",["자동차경매장","중고차경매장","경매장","공매장","자동차공매장","낙찰차량","경매차량","경매장출고","경매장입고"]],["taksong","/business/used-car/",["중고차","중고차매매단지","자동차매매단지","매매단지","매매상사","중고차딜러","중고차출고"]],["taksong","/business/export-port/",["수출단지","중고차수출단지","수출차량","수출업체","중고차수출업체","수출자동차","수출차","수출단지입고","항만수출차량"]]];
+ for(const [kind,url,terms] of groups)for(const term of terms)for(const prefix of ['','전국'])
+  for(const suffix of kind==='daeri'?['대리','대리운전']:['탁송','자동차탁송','차량탁송'])
+   assert.equal(resolve(prefix+term+suffix),url,prefix+term+suffix);
+ for(const query of ['산업단지','서울회식대리운전','오산경매장탁송','물류센터대리운전','회식탁송','수출차량가격','강릉해변대리운전'])
+  assert.equal(resolve(query),null,query);
+ assert.ok(server.includes('||usedCarBuyerTarget||commercialPlaceIntentTarget(normalized)||serviceCenterTaksong.find(normalized)'));
+ const business=fs.readFileSync(path.join(root,'business/index.html'),'utf8');
+ assert.ok(business.includes('id="industrial-logistics"'));
+ assert.ok(business.includes('href="/fare/?service=taksong"'));
+});
+
+
+test('fleet and repair search variants reuse existing destinations',()=>{
+ const start=server.indexOf('const commercialPlaceIntentGroups='),end=server.indexOf('const placeSearchTargets=new Map([',start);
+ const resolve=new Function(server.slice(start,end)+'\nreturn commercialPlaceIntentTarget;')();
+ const groups=[["taksong","/service/taksong-purpose/#service-center-checklist",["서비스센터","자동차서비스센터","정비소","자동차정비소","공업사","자동차공업사","정비공장","서비스센터입고","서비스센터출고","정비소입고","정비소출고","수리완료차량","리콜차량","정기점검차량"]],["taksong","/business/rental-car/",["렌터카","렌트카","렌터카업체","렌트카업체","렌터카회송","렌트카회송","렌터카반납","렌트카반납","렌터카고객인도","사고대차","보험사사고대차","대차차량","대차차량회수","대차차량반납"]],["taksong","/business/rental-car/#capital-returns",["장기렌터카반납","장기렌트카반납","장기렌트반납","리스반납","리스차량반납","캐피탈반납","캐피탈차량반납","만기반납차량"]],["taksong","/business/scrapyard/",["폐차장","자동차폐차장","폐차업체","폐차장입고","폐차차량","폐차예정차량","폐차장매입차량","폐차장낙찰차량"]],["taksong","/business/scrapyard/#scrapyard-partnership",["폐차장정기","폐차업체정기","폐차장협력","폐차업체협력"]]];
+ for(const [,url,terms] of groups)for(const term of terms)for(const prefix of ['','전국'])
+  for(const suffix of ['탁송','자동차탁송','차량탁송'])assert.equal(resolve(prefix+term+suffix),url,prefix+term+suffix);
+ for(const q of ['렌터카','서울폐차장탁송','제주렌터카예약','서비스센터대리운전'])assert.equal(resolve(q),null,q);
+ const lines=server.split('\n').filter(x=>/^\s*const (inspectionIntent|generalInspection|heavyInspection|inspectionTarget)=/.test(x));
+ assert.equal(lines.length,4);
+ const inspect=new Function('inspectionQuery',lines.join('\n')+'\nreturn inspectionTarget;');
+ const fixture={"terms":["자동차정기검사대행","자동차종합검사대행","자동차구조변경검사대행","자동차검사소탁송","정기검사탁송","종합검사탁송","자동차검사탁송","자동차검사입고탁송","검사장탁송","구조변경검사소탁송","튜닝검사소탁송"],"general":["","승용차","수입차","전기차","캠핑카"],"heavy":["대형화물차","대형트럭","상용차","트럭","화물차","특장차","25톤윙바디","5톤냉동탑차","추레라헤드","냉동차"]};
+ for(const [types,url] of [[fixture.general,'/service/taksong-purpose/#vehicle-inspection-tuning-20261215'],[fixture.heavy,'/service/heavy-truck-taksong/#heavy-truck-inspection-tuning-20261215']])
+  for(const type of types)for(const term of fixture.terms)for(const prefix of ['','전국'])assert.equal(inspect(prefix+type+term),url,prefix+type+term);
+ for(const q of ['자동차검사비용','서울자동차검사대행','자동차검사대리운전','폐차장대리운전'])assert.equal(inspect(q),null,q);
+});
+test('registered service-center topics support booking and handover variants without new URLs',()=>{
+ const {createServiceCenterTaksong}=require('../lib/service-center-taksong.cjs');
+ const data=JSON.parse(fs.readFileSync(path.join(root,'data/service-center-keywords-20261117.json'),'utf8'));
+ const code=server.slice(server.indexOf('const importBrands='),server.indexOf('const vehicleTopics='));
+ const brands=new Function(code+'\nreturn {importBrands,domesticBrands};')();
+ const map=new Map([...brands.importBrands.map(x=>[x+'서비스센터탁송',{category:'수입차 서비스센터 탁송'}]),...brands.domesticBrands.map(x=>[x+'서비스센터탁송',{category:'국산차 서비스센터 탁송'}]),['블루핸즈탁송',{category:'현대 블루핸즈 탁송'}],['기아오토큐탁송',{category:'기아 오토큐 탁송'}]]);
+ const pathFor=name=>'/existing/'+name+'/';
+ const engine=createServiceCenterTaksong({data,vehicleTopicMap:map,vehicleTopicPath:pathFor,esc:String,compact:x=>String(x).replace(/\s+/g,'')});
+ const suffixes=['탁송','입고탁송','출고탁송','입출고탁송','수리완료탁송','정비입고탁송','정비출고탁송','정기점검탁송','리콜탁송','픽업탁송','딜리버리탁송','탁송예약','탁송비용','탁송요금조회','자동차탁송','차량탁송'];
+ for(const brand of [...brands.importBrands,...brands.domesticBrands])for(const prefix of ['','전국'])for(const suffix of suffixes)
+  assert.equal(engine.find(prefix+brand+'서비스센터'+suffix),pathFor(brand+'서비스센터탁송'),brand+suffix);
+ for(const q of ['서울벤츠서비스센터탁송','자동차수리비','벤츠서비스센터','가짜서비스센터입고탁송'])assert.equal(engine.find(q),null,q);
+ assert.ok(engine.markup().includes('재규어서비스센터탁송'));
+ assert.equal(engine.bookingKeywordCount,190,'previous booking aliases retained');
+});
+
+
+test('golf, executive, airport and island travel queries keep separate booking intents',()=>{
+ const commercial=server.slice(server.indexOf('const commercialPlaceIntentGroups='),server.indexOf('const placeSearchTargets=new Map(['));
+ const resolve=new Function(commercial+'\nreturn commercialPlaceIntentTarget;')();
+ const groups=[["daeri","/service/golf/",["골프","골프장","골프장귀가","골프장예약","골프장장거리","골프장법인","골프장단체","골프라운딩","cc","골프장편도"]],["daeri","/service/corporate/#nationwide-ceo-daeri-booking-20261124",["프리미엄","고급","고급차","정장기사","정장","비흡연","비흡연기사","vip","vip의전","임원","대표이사","ceo","기업임원","의전"]],["taksong","/service/golf/#golf-car-transfer-20261204",["골프장","골프장차량회수","골프장자동차","골프장주차차량","골프장회송"]]];
+ for(const [kind,url,terms] of groups)for(const term of terms)for(const prefix of ['','전국'])
+  for(const suffix of kind==='daeri'?['대리','대리운전']:['탁송','자동차탁송','차량탁송'])assert.equal(resolve(prefix+term+suffix),url);
+ const code=server.slice(server.indexOf('const nationwidePlaceIntent=['),server.indexOf('function nationwidePlaceIntentLinks'));
+ const rows=new Function(code+'\nreturn nationwidePlaceIntent;')();
+ const names=new Set(rows.filter(x=>x[0].includes('공항')).map(x=>x[2]));
+ const folder=path.join(root,'data/legal-regions');
+ const legal=new Set(fs.readdirSync(folder).filter(n=>/^\d{2}\.json$/.test(n)).flatMap(n=>JSON.parse(fs.readFileSync(path.join(folder,n),'utf8')).full_names));
+ const regions=new Map([...names].map(name=>{assert.ok(legal.has(name),'registered region: '+name);return [name,{full_name:name}]}));
+ const servicePath=(r,k)=>'/'+k+'/'+r.full_name+'/';
+ const eng=new Function('regionByFullName','servicePath','esc',code+'\nreturn {airportPlaceIndex,airportIntentTarget,executiveDriverBookingTarget,airportRegionalBookingLinks};')(regions,servicePath,String);
+ for(const [name,full] of eng.airportPlaceIndex)for(const prefix of ['','전국'])
+  for(const [suffix,kind] of [['대리운전','daeri'],['대리','daeri'],['자동차탁송','taksong'],['차량탁송','taksong'],['탁송','taksong']])
+   assert.equal(eng.airportIntentTarget(prefix+name+suffix),servicePath(regions.get(full),kind));
+ const driver=[{"url":"/service/golf/#golf-driver-comparison-8","q":["골프장일일기사","골프장왕복기사","골프장왕복대리운전","골프장수행기사","골프장대기기사","골프장왕복예약","골프수행기사","골프장정장기사"]},{"url":"/service/corporate/#nationwide-ceo-daeri-booking-20261124","q":["정장기사","정장대리기사","비흡연대리기사","프리미엄대리기사","고급차대리기사","vip대리기사","임원대리기사","법인정장기사"]},{"url":"/service/daily-driver/","q":["vip수행기사","ceo수행기사","대표이사수행기사","임원수행기사","의전기사","출장동행기사","프리미엄일일기사","정장일일기사"]}];
+ const islands=[{"url":"/fare/jeju/","q":["제주도탁송요금","제주도탁송비용","제주탁송비용","제주도차량선적비","제주도자동차선적비","육지제주탁송비용","목포제주탁송비용","목포항제주항탁송비용","육지제주차량탁송","목포제주차량탁송","제주도자동차탁송비용"]},{"url":"/taksong/jeju/","q":["제주육지탁송","제주도육지탁송","제주육지차량탁송","제주목포탁송","제주항목포항탁송","제주육지탁송비용","제주목포탁송비용","제주도차량선적","제주도자동차선적","제주도탁송예약","제주도차량탁송예약"]}];
+ for(const {url,q} of driver)for(const name of q)for(const prefix of ['','전국'])assert.equal(eng.executiveDriverBookingTarget(prefix+name),url);
+ for(const {url,q} of islands)for(const name of q)for(const prefix of ['','전국'])assert.equal(eng.airportIntentTarget(prefix+name),url);
+ for(const term of ['공항','공항장기주차','공항차량인수','공항픽업','공항주차장','공항새벽예약'])for(const prefix of ['','전국'])
+  for(const suffix of ['대리','대리운전','탁송','자동차탁송','차량탁송'])assert.equal(eng.airportIntentTarget(prefix+term+suffix),'/blog/guides/airport-terminal-parking/');
+ for(const [,r] of regions)for(const kind of ['daeri','taksong'])assert.ok(eng.airportRegionalBookingLinks(r,kind).includes('/fare/?service='+kind));
+ assert.equal(eng.airportRegionalBookingLinks({full_name:'경기도 오산시'},'daeri'),'');
+ assert.equal(eng.airportIntentTarget('제주도탁송비용','daeri'),null);
+ assert.equal(eng.airportIntentTarget('인천공항대리운전','taksong'),null);
+ assert.equal(eng.executiveDriverBookingTarget('정장기사','taksong'),null);
+ assert.equal(eng.airportIntentTarget('공항주차요금'),null);
+ assert.equal(eng.airportIntentTarget('서울제주공항탁송'),null);
+});
+
+// Focus keywords are discoverability candidates, not automatic evidence for indexation.
+test('final XML gate does not bypass village evidence for focus-list membership',()=>{
+ const start=server.indexOf('   // Match the service sitemap and HTML evidence gate.');
+ const end=server.indexOf('   const modified=verifiedPriorityLastmod',start);
+ assert.ok(start>=0&&end>start);
+ const gate=server.slice(start,end);
+ assert.ok(gate.includes("r.level==='리'"));
+ assert.ok(gate.includes('hasReviewedVillageServiceGuide(r,service[1])'));
+ assert.ok(gate.includes('priorityByKey.has'));
+ assert.ok(gate.includes('regionalServiceEvidence(r,kind).length'));
+ assert.ok(gate.includes('publicRides.some'));
+ assert.ok(!gate.includes('!focus50ByKey.has'),'a focused but source-empty noindex village must not pass');
+});
+
+test('priority discovery audit counts unassigned, unresolved and reviewed candidates separately',()=>{
+ const start=server.indexOf('function priorityRegionDiscoveryAudit(');
+ const end=server.indexOf('function publicSiteQuality(){',start);
+ assert.ok(start>=0&&end>start);
+ const audit=require('node:vm').runInNewContext(server.slice(start,end)+';priorityRegionDiscoveryAudit');
+ const rows=[
+  {region:'경기도 A',kind:'daeri',topic:'a',pickup:'b',handover:'c',localEvidenceReviewed:true},
+  {region:'경기도 B',kind:'taksong',topic:'a',pickup:' b ',handover:'c',localEvidenceReviewed:true},
+  {region:'경기도 C',kind:'taksong',bookingBody:{topic:'x',pickup:'y',handover:'z'}},
+  {region:'unknown',kind:'daeri'}
+ ];
+ const regions=new Map(['A','B','C'].map((name,i)=>['경기도 '+name,{full_name:'경기도 '+name,slug:name,level:i===0?'동':'리'}]));
+ const result=audit(rows,regions,(r,k)=>'/'+k+'/'+r.slug+'/',{'/daeri/A/':'/sitemap-daeri.xml'});
+ assert.equal(result.entries,4);
+ assert.equal(result.assigned,1);
+ assert.equal(result.unassigned,2);
+ assert.equal(result.unresolved,1);
+ assert.equal(result.reviewedFlag,2);
+ assert.equal(result.reviewedUnassigned,1);
+ assert.equal(result.uniqueCanonicalPaths,3);
+ assert.equal(result.byLevel['리'].unassigned,2);
+ assert.equal(result.byService.taksong.unassigned,2);
+ assert.equal(result.byProvince['경기도'].entries,3);
+ assert.equal(result.byOwner['/sitemap-daeri.xml'],1);
+ assert.equal(result.exactRepeatedBodyGroups,1);
+ assert.equal(result.exactRepeatedBodyEntries,2);
+ assert.ok(server.includes('priorityRegionDiscovery:priorityRegionDiscoveryAudit(focused,regionByFullName,servicePath,sitemapOwnerByPath)'));
+});
+
+test('fare quote results and booking contact stay immediately after form, before discovery navigation',()=>{
+ const html=fs.readFileSync(path.join(root,'fare/index.html'),'utf8');
+ const formEnd=html.indexOf('</form>',html.indexOf('id="quote-form"'));
+ const result=html.indexOf('id="result" role="status"');
+ const contact=html.indexOf('id="fare-consult-after-result-20261105"');
+ const specialists=html.indexOf('id="fare-specialist-links-20261216"');
+ assert.ok(formEnd>0&&formEnd<result&&result<contact&&contact<specialists);
+ assert.equal((html.match(/id="result"/g)||[]).length,1);
+ assert.ok(html.includes('<button id="fare-swap-direction" type="button"'));
+});
+
+test('fare direction swap and input changes invalidate old quote without an automatic provider request',()=>{
+ const html=fs.readFileSync(path.join(root,'fare/index.html'),'utf8');
+ const reset=html.match(/function resetQuoteForInput\(\)\{[\s\S]*?\n\}/)?.[0];
+ const swap=html.match(/document\.getElementById\('fare-swap-direction'\)\.addEventListener\('click',\(\)=>\{[\s\S]*?\n\}\);/)?.[0];
+ assert.ok(reset&&swap);
+ const fields={from:{value:'서울',focus(){}},to:{value:'부산'}};
+ let click,sync=0,aborts=0;
+ const result={hidden:false,dataset:{quoteState:'success'},replaceChildren(){this.cleared=true}};
+ const submit={disabled:true};
+ const context={document:{getElementById(id){return id==='fare-swap-direction'?{addEventListener(type,cb){click=cb}}:fields[id]}},result,submit,syncFareHistoryLinks(){sync++},controller:{abort(){aborts++}}};
+ const vm=require('node:vm');
+ vm.runInNewContext('let quoteRevision=0,activeQuoteController=controller;'+reset+'\n'+swap,context);
+ click();
+ assert.equal(fields.from.value,'부산');assert.equal(fields.to.value,'서울');
+ assert.equal(result.hidden,true);assert.equal(result.cleared,true);
+ assert.equal(result.dataset.quoteState,undefined);assert.equal(submit.disabled,false);
+ assert.equal(aborts,1);assert.equal(sync,1);
+ assert.doesNotMatch(swap,/fetch\(|requestSubmit\(/);
+ assert.ok(html.includes("resetQuoteForInput();syncFareHistoryLinks();"));
+ assert.ok((html.match(/if\(revision!==quoteRevision\)return/g)||[]).length>=3);
+ assert.ok(html.includes('if(revision===quoteRevision){activeQuoteController=null;submit.disabled=false}'));
+});
+
+test('golf, corporate and daily-driver pages expose service-specific one-way fare forms with distinct booking caveats',()=>{
+ const routes={
+  'service/golf/index.html':['golf-route-quote-20261227','왕복 일일기사·대기시간·식대·통행료'],
+  'service/corporate/index.html':['corporate-route-quote-20261227','법인카드·후불·단체·월별 계약'],
+  'service/daily-driver/index.html':['daily-driver-route-quote-20261227','일일기사·왕복·반복 출퇴근·대기 일정']
+ };
+ for(const [file,[id,caveat]] of Object.entries(routes)){
+  const html=fs.readFileSync(path.join(root,file),'utf8');
+  const start=html.indexOf('id="'+id+'"'),end=html.indexOf('</section>',start);
+  assert.ok(start>=0&&end>start,file);
+  const section=html.slice(start,end);
+  assert.ok(section.includes('action="/fare/" method="get"'));
+  assert.ok(section.includes('name="service" value="daeri"'));
+  for(const field of ['from','to'])assert.ok(section.includes('name="'+field+'" required minlength="2" maxlength="150"'));
+  assert.ok(section.includes('position:static'),'avoid floating submit control inherited from legacy CSS');
+  assert.ok(section.includes(caveat)&&section.includes('href="tel:18114294"'));
+  assert.doesNotMatch(section,/name="auto"|<script\b/i,'form navigation must not silently calculate a quote');
+  const url='https://jeongukdaeri.kr/'+file.replace('index.html','');
+  assert.equal((html.match(/rel="canonical"/g)||[]).length,1);
+  assert.ok(html.includes('rel="canonical" href="'+url+'"'));
+  assert.ok(html.includes('property="og:url" content="'+url+'"'));
+ }
+});
+
+test('golf and daily-driver primary menus use service canonical hubs; golf schema matches visible intent',()=>{
+ for(const file of ['service/golf/index.html','service/daily-driver/index.html']){
+  const html=fs.readFileSync(path.join(root,file),'utf8');
+  assert.doesNotMatch(html,/href="\/special\/nationwide-daeri\/"[^>]*>전국대리운전<\/a>/);
+  assert.doesNotMatch(html,/href="\/service\/taksong\/"[^>]*>전국자동차탁송<\/a>/);
+  assert.match(html,/href="\/daeri\/"[^>]*>전국대리운전<\/a>/);
+  assert.match(html,/href="\/taksong\/"[^>]*>전국자동차탁송<\/a>/);
+ }
+ const golf=fs.readFileSync(path.join(root,'service/golf/index.html'),'utf8');
+ const scripts=[...golf.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
+ assert.equal(scripts.length,1);
+ const graph=JSON.parse(scripts[0][1])['@graph'];
+ const page=graph.find(node=>node['@type']==='WebPage');
+ assert.equal(page.url,'https://jeongukdaeri.kr/service/golf/');
+ assert.equal(page.name,golf.match(/<title>([^<]+)<\/title>/)[1]);
+ assert.equal(page.description,golf.match(/<meta name="description" content="([^"]+)"/)[1]);
+ assert.equal(graph.filter(node=>node['@type']==='Service').length,1);
+ assert.equal(graph.filter(node=>node['@type']==='BreadcrumbList').length,1);
+ assert.ok(golf.includes('<h1>전국 골프장대리운전 · 편도 귀가·왕복 일일기사</h1>'));
+});
+
+test('home links distinguish national vehicle transport from overnight and service-center intent',()=>{
+ const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+ const anchors=[...html.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([^<]*)<\/a>/g)];
+ const expected={
+  '24시·야간·심야탁송':'/special/24-hour-service/',
+  '24시탁송 서비스 안내':'/special/24-hour-service/',
+  '전국 24시탁송 안내':'/special/24-hour-service/',
+  '전국 차량탁송 신청 방법':'/taksong/',
+  '전국자동차탁송 자세히 보기':'/taksong/',
+  '자동차탁송 서비스 자세히 보기':'/taksong/'
+ };
+ for(const [label,target] of Object.entries(expected)){
+  assert.deepEqual(anchors.filter(m=>m[2]===label).map(m=>m[1]),[target],label);
+ }
+});
+
+test('overnight quote is inline and only back-to-top button is fixed',()=>{
+ const html=fs.readFileSync(path.join(root,'special/24-hour-service/index.html'),'utf8');
+ const quote=html.match(/<section id="overnight-route-quote-20261216"[\s\S]*?<\/section>/)?.[0];
+ assert.ok(quote);
+ assert.match(html,/button\.page-top-button\{position:fixed;/);
+ assert.doesNotMatch(html,/[}\n]button\{position:fixed;/);
+ assert.match(html,/<button class="page-top-button" type="button"[^>]*aria-label="맨 위로 이동"/);
+ assert.match(quote,/<button type="submit" style="position:static;/);
+ assert.match(quote,/<form action="\/fare\/" method="get"/);
+ assert.ok(quote.includes('name="auto" value="1" data-explicit-quote'));
+ for(const field of ['from','to'])assert.ok(quote.includes('name="'+field+'" required minlength="2" maxlength="150"'));
+ assert.ok(quote.includes('<option value="taksong">24시탁송')&&quote.includes('<option value="daeri">24시대리운전'));
+ assert.doesNotMatch(html,/href="\/service\/taksong\/"[^>]*>전국자동차탁송<\/a>/);
+ assert.equal((html.match(/href="\/taksong\/"[^>]*>전국자동차탁송<\/a>/g)||[]).length,2);
+ assert.ok(html.includes('href="#overnight-direct-booking-20261212">24시간대리운전·24시대리 예약'));
+ assert.ok(html.includes('/assets/explicit-quote-submit.js'));
+});
+
+test('Gangneung CTR metadata is service-specific and does not present old quoted amounts as current fares',()=>{
+ const rules=JSON.parse(fs.readFileSync(path.join(root,'data/seo-pages.json'),'utf8')).pages;
+ for(const [kind,label] of [['daeri','강릉대리운전 요금조회'],['taksong','강릉탁송 비용조회']]){
+  const rule=rules.find(p=>p.path==='/'+kind+'/gangwon/gangreung-si/');
+  assert.ok(rule.title.startsWith(label));
+  assert.ok(rule.title.endsWith(' | 전국대리운전'));
+  assert.ok(rule.description.includes('예상요금')&&rule.description.includes('1811-4294'));
+  assert.ok([...rule.description].length<=80);
+  assert.doesNotMatch(rule.description,/\d[\d,]+원|2026-\d{2}-\d{2}/);
+ }
+});
+
+test('Gangneung route shortcuts preserve the existing form and prefill only the correct service',()=>{
+ const {enhance,routes,marker}=require(path.join(root,'lib/gangneung-booking-intents-20261210.cjs'));
+ const form='<form id="regional-direct-route-quote-20261107" action="/fare/"><input name="from"></form>';
+ const html='<html><body><main><h1>강릉</h1>'+form+'<div id="regional-inline-quote-result-20261130" hidden></div></main></body></html>';
+ for(const [i,kind] of ['daeri','taksong'].entries()){
+  const page=enhance(html,routes[i]);
+  const block=page.match(/<aside id="gangneung-fare-route-choices-20261227"[\s\S]*?<\/aside>/)?.[0];
+  assert.ok(block);
+  assert.ok(page.indexOf(block)<page.indexOf(form));
+  assert.ok(page.includes(form+'<div id="regional-inline-quote-result-20261130" hidden>'));
+  const links=[...block.matchAll(/href="(\/fare\/\?[^"]+)"/g)];
+  assert.equal(links.length,3);
+  const pairs=links.map(m=>{
+   const u=new URL(m[1].replaceAll('&amp;','&'),'https://jeongukdaeri.kr');
+   assert.equal(u.searchParams.get('service'),kind);
+   assert.deepEqual([...u.searchParams.keys()].sort(),['from','service','to']);
+   return [u.searchParams.get('from'),u.searchParams.get('to')];
+  });
+  assert.ok(pairs.every(([from,to])=>from&&to&&from!==to));
+  assert.ok(block.includes('완료 운행기록이나 확정 요금이 아닙니다')&&block.includes('tel:18114294'));
+  assert.ok(page.includes('id="'+marker+'"'));
+  assert.equal(enhance(page,routes[i]),page);
+  if(kind==='taksong')assert.deepEqual(pairs.slice(0,2),[['강릉역','서울역'],['서울역','강릉역']]);
+ }
+ assert.equal(enhance(html,'/daeri/gangwon/sokcho-si/'),html);
+ assert.doesNotMatch(enhance('<main>no form</main>',routes[0]),/id="gangneung-fare-route-choices-20261227"/);
+});
+
+test('canonical fare metadata, visible cost search intent and social metadata are consistent',()=>{
+ const html=fs.readFileSync(path.join(root,'fare/index.html'),'utf8');
+ const title=html.match(/<title>([^<]+)<\/title>/)[1],desc=html.match(/<meta name="description" content="([^"]+)"/)[1];
+ assert.match(title,/자동차 탁송 비용 조회·대리운전 비용 조회/);
+ assert.ok(desc.includes('차량 탁송 비용 조회')&&desc.includes('예상요금 비교'));
+ assert.ok(html.includes('<meta property="og:title" content="'+title+'">')&&html.includes('<meta property="og:description" content="'+desc+'">'));
+ assert.ok(html.includes('<meta property="og:url" content="https://jeongukdaeri.kr/fare/">'));
+ const graph=JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
+ const page=graph.find(n=>n['@type']==='WebPage');
+ assert.equal(page.name,title);assert.equal(page.description,desc);
+ assert.equal((html.match(/rel="canonical"/g)||[]).length,1);
+ assert.match(html,/<h1>자동차탁송·대리운전 비용 조회<\/h1>/);
+});
+
+test('fare comparison uses the existing engine for both services without a new distance request',()=>{
+ const html=fs.readFileSync(path.join(root,'fare/index.html'),'utf8');
+ const fn=html.match(/function appendQuoteComparison\(km,from,to,selectedService\)\{[\s\S]*?\n\}/)?.[0];
+ assert.ok(fn);
+ const RoadFare=require(path.join(root,'assets/road-fare.js'));
+ function node(tag){return {tag,children:[],style:{},append(...nodes){this.children.push(...nodes)}}}
+ const result=node('div'),calls=[];
+ const engine={roadQuote(...args){calls.push(args);return RoadFare.roadQuote(...args)}};
+ const vm=require('node:vm');
+ const render=vm.runInNewContext(fn+';appendQuoteComparison',{document:{createElement:node},result,RoadFare:engine});
+ render(227,'강릉역','서울역','daeri');
+ assert.deepEqual(calls,[[227,'daeri','강릉역','서울역'],[227,'taksong','강릉역','서울역']]);
+ const panel=result.children[0];
+ assert.equal(panel.tag,'details');assert.equal(panel.id,'fare-service-comparison-20261227');
+ assert.equal(panel.children[1].children[0].textContent,'대리운전 (고객 동승) · 선택 서비스');
+ assert.equal(panel.children[1].children[1].textContent,RoadFare.roadQuote(227,'daeri','강릉역','서울역').band.map(n=>n.toLocaleString('ko-KR')+'원').join(' ~ '));
+ assert.equal(panel.children[1].children[3].textContent,RoadFare.roadQuote(227,'taksong','강릉역','서울역').band.map(n=>n.toLocaleString('ko-KR')+'원').join(' ~ '));
+ assert.match(panel.children[2].textContent,/최종 견적은 상담 후 확정/);
+ assert.doesNotMatch(fn,/fetch\(|lookupRoad\(|requestSubmit\(/);
+ const success=html.indexOf("result.dataset.quoteState='success'"),comparison=html.indexOf('appendQuoteComparison(km,from,to,service);'),error=html.indexOf('}catch(err){',success);
+ assert.ok(success<comparison&&comparison<error);
+});

@@ -42,7 +42,39 @@ test('live sitemap output preserves all registered canonical URLs exactly once u
   try{await get(base+'/health');ready=true;break}catch(error){lastError=error;await new Promise(resolve=>setTimeout(resolve,250))}
  }
  assert.ok(ready,'server did not become ready: '+lastError);
+ const reviewedDiscoveryMarkers={
+  "/taksong/seoul/yeongdeungpo-gu/dorim-dong/": "도림동자치회관",
+  "/taksong/gyeonggi/namyangju-si/onam-eup/": "오남 제1공영",
+  "/taksong/seoul/songpa-gu/pungnap-dong/": "풍납유수지",
+  "/taksong/chungnam/asan-si/songak-myeon/": "거산1리회관",
+  "/taksong/gyeonggi/yeoju-si/gangcheon-myeon/": "긴골마을회관",
+  "/taksong/busan/haeundae-gu/seokdae-dong/": "해운대수목원 야외주차장",
+  "/taksong/seoul/geumcheon-gu/doksan-dong/": "독산1동 공영주차장",
+  "/taksong/gangwon/chuncheon-si/gyo-dong/": "시청별관 공영주차장",
+  "/taksong/gyeongnam/yangsan-si/deokgye-dong/": "덕계종합상설시장 주차장",
+  "/daeri/seoul/geumcheon-gu/doksan-dong/": "독산1동 공영주차장",
+  "/daeri/gangwon/chuncheon-si/gyo-dong/": "시청별관 공영주차장",
+  "/daeri/jeonbuk/wanju-gun/bongdong-eup/": "봉동시장 공영주차장",
+  "/taksong/daegu/dong-gu/hyomok-dong/": "효목시장",
+  "/daeri/daegu/dong-gu/hyomok-dong/": "효목시장",
+  "/taksong/daejeon/yuseong-gu/sinseong-dong/": "연구단지종합운동장",
+  "/daeri/daejeon/yuseong-gu/sinseong-dong/": "연구단지종합운동장",
+  "/taksong/ulsan/ulju-gun/seosaeng-myeon/": "진하해수욕장",
+  "/taksong/seoul/gwangjin-gu/gwangjang-dong/": "비스타 워커힐 서울",
+  "/taksong/gyeonggi/gwacheon-si/makgye-dong/": "서울대공원",
+  "/daeri/seoul/gwangjin-gu/gwangjang-dong/": "비스타 워커힐 서울",
+  "/daeri/gyeonggi/gwacheon-si/makgye-dong/": "서울대공원",
+  "/daeri/gangwon/yeongwol-gun/yeongwol-eup/": "영월공설시장",
+  "/taksong/gangwon/hwacheon-gun/hwacheon-eup/": "화천 산천어축제",
+  "/taksong/gangwon/inje-gun/nam-myeon/": "소양호 인제 구간",
+  "/taksong/jeonbuk/wanju-gun/samrye-eup/": "삼례문화예술촌",
+  "/daeri/gangwon/hwacheon-gun/hwacheon-eup/": "화천 산천어축제",
+  "/daeri/gangwon/inje-gun/nam-myeon/": "소양호 인제 구간",
+  "/daeri/jeonbuk/wanju-gun/samrye-eup/": "삼례문화예술촌",
+  "/daeri/gyeonggi/gwangmyeong-si/soha-dong/": "기아로 음식문화거리"
+};
  const restored=[
+  ...Object.keys(reviewedDiscoveryMarkers),
   "/taksong/gangwon/yangyang-gun/seo-myeon/osaek-ri/",
   "/daeri/gangwon/yangyang-gun/seo-myeon/osaek-ri/",
   "/daeri/gyeonggi/gapyeong-gun/jojong-myeon/hyeon-ri/",
@@ -64,6 +96,7 @@ test('live sitemap output preserves all registered canonical URLs exactly once u
    const html=await response.text();
    assert.equal(response.status,200);
    if(route==='/taksong/gangwon/yangyang-gun/seo-myeon/osaek-ri/')assert.ok(html.includes('id="osaek-hiking-pickup"')&&html.includes('백담사 입구까지 8만원'));
+   if(reviewedDiscoveryMarkers[route])assert.ok(html.includes(reviewedDiscoveryMarkers[route]),route+' source-backed location must be visible');
    const head=html.split(/<\/head>/i)[0];
    const tags=head.match(/<meta\b[^>]*>/gi)||[];
    const directives=tags.filter(tag=>/\bname=["'](?:robots|yeti|naverbot|googlebot|bingbot)["']/i.test(tag));
@@ -74,6 +107,12 @@ test('live sitemap output preserves all registered canonical URLs exactly once u
   }catch(error){failures.push([route,error.message.slice(0,180)])}
  }
  assert.deepEqual(failures,[]);
+ for(const route of Object.keys(reviewedDiscoveryMarkers)){
+  const parent=route.replace(/[^/]+\/$/,'');
+  assert.ok(owners[parent],'parent should be discoverable: '+parent);
+  const parentHtml=await get(base+parent);
+  assert.ok(parentHtml.includes('href="'+route+'"'),parent+' must link to '+route);
+ }
  // Independently reviewed booking pages must remain indexable with either
  // a regular browser or a simulated Yeti UA; this is not proof of Naver indexing.
  const reviewedVillageMarkers={
