@@ -879,3 +879,49 @@ test('Seoraksan six price-table routes link to specific handover reference locat
  assert.equal((part.match(/<strong>8만원<\/strong>/g)||[]).length,5);
  assert.ok(part.includes('현재 확정 견적은 아닙니다')&&part.includes('역방향은 별도 견적'));
 });
+
+test('regional tourism and accommodation booking grammar handles both services without new keyword URLs',()=>{
+ const {createNationwideLocalityExplorer}=require(path.join(root,'lib/nationwide-locality-explorer.js'));
+ const regions=[
+  {full_name:'경기도',name:'경기도',slug:'gyeonggi',level:'시도'},
+  {full_name:'경기도 오산시',name:'오산시',slug:'osan',level:'시',parent_slug:'gyeonggi'},
+  {full_name:'강원특별자치도 고성군',name:'고성군',slug:'gangwon-goseong',level:'군'},
+  {full_name:'경상남도 고성군',name:'고성군',slug:'gyeongnam-goseong',level:'군'},
+  {full_name:'경기도 오산시 세교동',name:'세교동',slug:'segyo',level:'동',parent_slug:'osan'}
+ ];
+ const eng=createNationwideLocalityExplorer({regions,servicePath:(r,k)=>'/'+k+'/'+r.slug+'/'});
+ const categories=["숙박시설","관광호텔","호텔","모텔","리조트","콘도","풀빌라","팬션","펜션","음식점","맛집","횟집","장어집","카페","계곡","관광지","항구","골프장","캠핑장","오토캠핑장","글램핑장","글램핑","야영지","해수욕장","축제"];
+ for(const region of regions)for(const category of categories)
+  for(const [service,kind] of [['대리운전','daeri'],['대리','daeri'],['자동차탁송','taksong'],['차량탁송','taksong'],['탁송','taksong']])
+   for(const action of ['전화예약','예약','요금조회','비용조회']){
+    const query=region.full_name+' '+category+service+action;
+    const match=eng.resolve(query);
+    assert.ok(match,query);assert.equal(match.region,region,query);assert.equal(match.kind,kind);
+    const canonical='/'+kind+'/'+region.slug+'/';
+    assert.equal(match.canonical,canonical);
+    assert.equal(match.url,action.endsWith('조회')?'/fare/?service='+kind+'&from='+encodeURIComponent(region.full_name):canonical+'#local-service-booking');
+   }
+ assert.equal(eng.resolve('고성군모텔대리운전예약'),null);
+ assert.equal(eng.combinedBookingChoices('고성군모텔대리운전예약').candidates.length,2);
+ assert.equal(eng.resolvePlaceCategory('오산시글램핑장탁송').canonical,'/taksong/osan/');
+ assert.equal(eng.resolvePlaceCategory('고성군해수욕장대리운전'),null);
+ assert.equal(eng.resolve('없는지역호텔탁송예약'),null);
+ assert.equal(eng.resolve('오산시카드대리운전비용조회').kind,'daeri');
+ assert.equal(eng.resolve('오산시특장차탁송예약').kind,'taksong');
+ assert.equal(eng.suggestions('오산시캠핑장탁송예약')[0].full_name,'경기도 오산시');
+});
+
+test('broad regional pages link six existing service-specific activity guides without venue claims',()=>{
+ const {createNationwideLocalityExplorer}=require(path.join(root,'lib/nationwide-locality-explorer.js'));
+ const regions=[{name:'오산시',full_name:'경기도 오산시',slug:'osan',level:'시'},{name:'세교동',full_name:'경기도 오산시 세교동',slug:'segyo',level:'동'}];
+ const eng=createNationwideLocalityExplorer({regions,servicePath:(r,k)=>'/'+k+'/'+r.slug+'/'});
+ for(const kind of ['daeri','taksong']){
+  const html=eng.localServiceMenu(regions[0],kind);
+  const nav=html.match(/<nav id="regional-activity-guide-20261228"[\s\S]*?<\/nav>/)?.[0];
+  assert.ok(nav&&nav.includes('특정 업체나 배차를 보장하지 않습니다'));
+  const routes=[...nav.matchAll(/href="([^"]+)"/g)].map(m=>m[1]);
+  assert.deepEqual(routes,['stay','golf','food','valley','camping','leisure'].map(cat=>'/'+kind+'/activities/'+cat+'/'));
+  assert.ok(html.includes('id="local-service-booking"'));
+  assert.doesNotMatch(eng.localServiceMenu(regions[1],kind),/id="regional-activity-guide-20261228"/);
+ }
+});
