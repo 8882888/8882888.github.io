@@ -90,7 +90,29 @@ async function nationalHubImageMetadata(kind,label){
 }
 check('21 Daeri hub HTTP 200, service heading and exact PNG preview metadata',async()=>nationalHubImageMetadata('daeri','대리운전'));
 check('22 Taksong hub HTTP 200, service heading and exact PNG preview metadata',async()=>nationalHubImageMetadata('taksong','자동차탁송'));
-check('23 Corporate service hub HTTP 200',async()=>{assert.equal((await page('/service/corporate/')).res.status,200)});
+check('23 Corporate service hub and specialized service image metadata',async()=>{
+ for(const [route,img,w,h] of [
+ ['/service/corporate/','/assets/service-daeri-visual.svg',1200,630],
+ ['/service/long-distance-daeri/','/keyword-card/long-daeri.svg',1200,800],
+ ['/service/card-daeri/','/keyword-card/personal-card-daeri.svg',1200,800],
+ ['/service/heavy-truck-taksong/','/assets/service-taksong-visual.svg',1200,630]
+ ]){
+  const r=await page(route);assert.equal(r.res.status,200,route);
+  const head=r.body.split('</head>')[0],host='https://jeongukdaeri.kr';
+  for(const [key,value] of [['og:url',host+route],['og:image',host+img],['og:image:width',String(w)],['og:image:height',String(h)]]){
+   assert.equal((head.match(new RegExp('property="'+key+'"','g'))||[]).length,1,route+' '+key);
+   has(head,'property="'+key+'" content="'+value+'"');
+  }
+  assert.match(head,/property="og:image:alt" content="[^"]+"/);
+  has(head,'name="twitter:image" content="'+host+img+'"');
+  const svg=(await asset(img,'image/svg+xml')).body.toString('utf8');
+  const root=svg.match(/<svg\b[^>]*>/)?.[0]||'';
+  has(root,'width="'+w+'"');has(root,'height="'+h+'"');
+ }
+ const purpose=await page('/service/taksong-purpose/');assert.equal(purpose.res.status,200);
+ const h=purpose.body.split('</head>')[0];has(h,'property="og:url" content="https://jeongukdaeri.kr/service/taksong-purpose/"');
+ assert.match(h,/property="og:title" content="[^"]+"/);assert.match(h,/property="og:description" content="[^"]+"/);
+});
 check('24 Golf driving service hub HTTP 200',async()=>{assert.equal((await page('/service/golf/')).res.status,200)});
 check('25 Region directory accessible',async()=>{const r=await page('/region/');assert.equal(r.res.status,200);has(r.body,'지역')});
 check('26 Exact Busan daeri search opens its canonical local driver card',async()=>{const r=await page('/region/?q='+encodeURIComponent('부산대리운전'));assert.equal(r.res.status,200);assert.equal(new URL(r.res.url).pathname,'/daeri/busan/');has(r.body,'부산대리운전');has(r.body,'/card/area-')});
