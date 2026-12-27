@@ -3529,10 +3529,12 @@ function executiveDriverBookingTarget(normalized,requestedKind){
 }
 function airportIntentTarget(normalized,requestedKind){
  const text=String(normalized||'').normalize('NFKC').toLowerCase().replace(/\s+/g,'').replace(/^전국/,'');
+ const action=text.match(/(전화예약|예약문의|비용조회|요금조회|견적조회|비용견적|요금견적|예약|비용|요금|견적|상담|문의)$/)?.[1]||'';
+ const stem=action?text.slice(0,-action.length):text;
  const suffixes=[['대리운전','daeri'],['대리','daeri'],['자동차탁송','taksong'],['차량탁송','taksong'],['탁송','taksong']];
  for(const [suffix,kind] of suffixes){
-  if(!text.endsWith(suffix)||requestedKind&&requestedKind!==kind)continue;
-  const name=text.slice(0,-suffix.length),full=airportPlaceIndex.get(name);
+  if(!stem.endsWith(suffix)||requestedKind&&requestedKind!==kind)continue;
+  const name=stem.slice(0,-suffix.length),full=airportPlaceIndex.get(name);
   if(full){const r=regionByFullName.get(full);if(r)return servicePath(r,kind);}
   if(['공항','공항장기주차','공항차량인수','공항픽업','공항주차장','공항새벽예약'].includes(name))return '/blog/guides/airport-terminal-parking/';
  }
@@ -3540,6 +3542,13 @@ function airportIntentTarget(normalized,requestedKind){
  if(requestedKind!=='daeri'){
   if(['제주도탁송요금','제주도탁송비용','제주탁송비용','제주도차량선적비','제주도자동차선적비','육지제주탁송비용','목포제주탁송비용','목포항제주항탁송비용','육지제주차량탁송','목포제주차량탁송','제주도자동차탁송비용'].includes(text))return '/fare/jeju/';
   if(['제주육지탁송','제주도육지탁송','제주육지차량탁송','제주목포탁송','제주항목포항탁송','제주육지탁송비용','제주목포탁송비용','제주도차량선적','제주도자동차선적','제주도탁송예약','제주도차량탁송예약'].includes(text))return '/taksong/jeju/';
+  // Only exact shipping expressions: 제주공항 road delivery above remains local.
+  const forward=/^(?:제주도|육지제주도?|목포제주도?|목포항제주항)(?:(?:자동차|차량)?탁송|(?:자동차|차량)선적)$/;
+  const reverse=/^(?:제주도?육지|제주도?목포|제주항목포항)(?:(?:자동차|차량)?탁송|(?:자동차|차량)선적)$/;
+  if(reverse.test(stem))return '/taksong/jeju/';
+  if(forward.test(stem))return /비용|요금|견적/.test(action)?'/fare/jeju/':'/taksong/jeju/';
+  // Explicit export vehicle language only; do not redirect fishing/visitor port queries.
+  if(/^(?:인천항|부산항|평택항|광양항|목포항|울산항|항만)?(?:수출차량|수출자동차|중고차수출|수출단지)(?:자동차|차량)?탁송$/.test(stem)&&action)return '/business/export-port/';
  }
  return null;
 }
