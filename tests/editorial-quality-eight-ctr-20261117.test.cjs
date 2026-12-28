@@ -102,6 +102,14 @@ test('eight reviewed service pages expose exact source information to crawlers, 
   assert(hubHtml.includes('전국대리운전 요금조회·예약.'));
   assert(hubHtml.includes('실제 운행기록과 당시 요금.'));
   assert(hubHtml.includes('href="tel:18114294"'));
+  const call=hubHtml.indexOf('id="national-daeri-call-first"');
+  const cost=hubHtml.indexOf('id="national-daeri-cost-entry-20261229"');
+  const form=hubHtml.indexOf('id="national-daeri-quote-entry-20261202"');
+  const nav=hubHtml.indexOf('id="national-daeri-quick-reservation-20261212"');
+  assert(call>=0&&call<cost&&cost<form&&form<nav,'phone first, then cost input before specialist navigation');
+  assert.equal(hubHtml.split('id="national-daeri-quote-entry-20261202"').length-1,1,'exactly one quote form');
+  const quoteForm=hubHtml.slice(form,hubHtml.indexOf('</form>',form));
+  assert(quoteForm.includes('action="/fare/" method="get"')&&quoteForm.includes('name="service" value="daeri"')&&quoteForm.includes('name="from"')&&quoteForm.includes('name="to"'),'existing daeri fare prefill contract');
   assert(hubHtml.includes('전국대리운전 예약은 출발 지역과 도착 지역이 달라도 하나의 상담으로 요청할 수 있습니다.'));
   for(const route of ['/service/long-distance-daeri/','/service/corporate/']){
    const linked=await fetch(LOCAL+route,{signal:AbortSignal.timeout(30000)});
