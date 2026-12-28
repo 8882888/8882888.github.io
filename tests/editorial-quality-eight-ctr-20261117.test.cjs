@@ -78,7 +78,7 @@ test('eight reviewed service pages expose exact source information to crawlers, 
    assert(html.includes('tel:18114294'),row.keyword+' contact');
    if(row.id===320||row.id===370){
     const isDaeri=row.id===370;
-    const headline=isDaeri?'강릉대리운전 요금조회·전화예약 | 경포·안목·주문진·장거리':'강릉탁송 비용조회 | 자동차탁송·강릉역·장거리 차량회수';
+    const headline=isDaeri?'강릉대리운전 요금조회·전화예약 | 경포·안목·주문진·심야·장거리':'강릉탁송 비용조회 | 자동차탁송·강릉역·장거리 차량회수';
     assert(html.includes('<title>'+headline+' | 전국대리운전</title>'),row.keyword+' accurate search title');
     assert(html.includes('<h1>'+headline+'</h1>'),row.keyword+' visible H1/title parity');
     const desc=html.match(/<meta name="description" content="([^"]*)">/);
