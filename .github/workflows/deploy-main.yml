@@ -148,7 +148,7 @@ jobs:
           DEPLOYED_COMMIT: ${{ github.sha }}
         run: |
           python3 - <<'PYVERIFY'
-          import os,time,json,urllib.request,urllib.parse
+          import os,time,json,re,urllib.request,urllib.parse
           url='https://jeongukdaeri.kr/taksong/busan/?release-check='+os.environ['DEPLOYED_COMMIT']
           last_failed=[]
           last_error=''
@@ -256,7 +256,8 @@ jobs:
                   mobile_quote_ok=(
                     'id="homepage-mobile-first-20261107"' in home
                     and 'id="homepage-fare-form"' in home
-                    and home.index('id="homepage-fare-top"') < home.index('id="homepage-primary-services-20261106"')
+                    and 'id="nationwide-live-locality-20261107"' in home
+                    and home.index('id="homepage-fare-top"') < home.index('id="nationwide-live-locality-20261107"')
                     and 'smart24_explicit_quote_submit' in home
                     and 'smart24_explicit_quote_submit' in fare_page
                     and "preset.get('auto')==='1'" in fare_page
@@ -319,8 +320,23 @@ jobs:
                           headers={'Cache-Control':'no-cache','Accept-Encoding':'identity'}),timeout=10) as response:
                           live_bytes=response.read()
                           ui_assets_ok=ui_assets_ok and response.status==200 and response.headers.get('Content-Type','').startswith(content_type) and hashlib.sha256(live_bytes).digest()==hashlib.sha256(Path(asset).read_bytes()).digest()
+                  # Require the actual renderer's versioned stylesheet and one accessible
+                  # top navigation; reject the retired sticky row and duplicate IDs.
+                  top_nav_match=re.search(r'<nav class="top-nav"[^>]*>.*?</nav>',home,re.S)
+                  top_nav=top_nav_match.group(0) if top_nav_match else ''
+                  homepage_layout_ok=homepage_layout_ok and bool(top_nav) and all(
+                      'href="'+path+'"' in top_nav for path in ['/daeri/','/taksong/','/service/corporate/','/service/golf/'])
+                  homepage_layout_ok=homepage_layout_ok and not re.search(
+                      r'<nav\b[^>]*\bid="homepage-primary-services-20261106"',home,re.I)
                   if 'id="core-services-v2"' in home:
-                      homepage_layout_ok=homepage_layout_ok and 'href="/assets/homepage-service-layout.css?v=20261203"' in home and 'class="home-service-group"' in home
+                      expected_css=re.search(r'href="(/assets/homepage-service-layout\.css\?v=[^"]+)"',
+                          Path('lib/homepage-v2.cjs').read_text(encoding='utf-8'))
+                      homepage_layout_ok=homepage_layout_ok and bool(expected_css) and (
+                          'href="'+expected_css.group(1)+'"' in home
+                          and 'class="home-service-group"' in home
+                          and 'href="/service/long-distance-daeri/"' in top_nav
+                          and home.count('id="homepage-primary-services-20261106"')==1
+                          and home.index('id="homepage-fare-top"') < home.index('id="homepage-primary-services-20261106"'))
                   checks={
                     'homepage_consultation_layout':homepage_layout_ok,
                     'homepage_ui_asset_hashes':ui_assets_ok,
