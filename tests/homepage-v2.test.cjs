@@ -206,3 +206,20 @@ test('original fallback and compact homepage require an explicit quote service b
 });
 
 test('home directly discovers each existing priority cycling course',()=>{const section=html.match(/<p id="home-cycling-course-links">[\s\S]*?<\/p>/)?.[0];assert.ok(section);for(const route of ['/route-taksong/courses/nakdonggang/','/route-taksong/courses/seomjin/','/route-taksong/courses/eastcoast/','/special/national-cycling-tour/']){assert.ok(owners[route],route);assert.ok(section.includes('href="'+route+'"'),route);}});
+
+
+test('root shows daeri call first and Kakao before the fare shortcuts; daeri landing has direct Kakao',()=>{
+ const header=html.match(/<header>[\s\S]*?<\/header>/)[0];
+ assert.match(header,/비용 조회·전화예약 \| 심야·장거리·24시/);
+ const phone=header.indexOf('href="tel:18114294"'), kakao=header.indexOf('href="https://open.kakao.com/o/sGV88r7h"'), shortcuts=header.indexOf('class="home-task-links"');
+ assert.ok(phone>=0&&phone<kakao&&kakao<shortcuts);
+ assert.match(header,/지금 대리운전 전화 호출/);
+ const nav=html.match(/<nav class="top-nav"[\s\S]*?<\/nav>/)[0];
+ for(const route of ['/daeri/','/taksong/','/service/corporate/','/service/golf/','/service/long-distance-daeri/'])assert.ok(nav.includes('href="'+route+'"'),route);
+ const {intro}=require('../lib/service-keyword-entry');
+ const daeri=intro('daeri');
+ assert.match(daeri,/<a id="national-daeri-kakao-consult" href="https:\/\/open\.kakao\.com\/o\/sGV88r7h"/);
+ assert.ok(daeri.indexOf('national-service-primary-call-20261209')<daeri.indexOf('national-daeri-kakao-consult'));
+ assert.ok(daeri.includes('카카오톡 상담 바로가기 (08:00~20:00)'));
+ assert.ok(!intro('taksong').includes('national-daeri-kakao-consult'));
+});
