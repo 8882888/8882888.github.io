@@ -157,7 +157,7 @@ test('homepage uses requested phone click wording and a visual Kakao button with
  assert.ok(kakao.includes('src="/assets/kakao-consult-icon.svg"'));
  assert.ok(kakao.includes('카카오톡 상담 바로가기'));
  assert.ok(html.includes('08:00~20:00')&&html.includes('010-3471-7001'));
- assert.ok(html.includes('href="/assets/homepage-service-layout.css?v=20261203"'));
+ assert.ok(html.includes('href="/assets/homepage-service-layout.css?v=20261229-first-impression"'));
  assert.ok(html.includes('class="home-service-group"'));
 });
 
@@ -222,4 +222,12 @@ test('root shows daeri call first and Kakao before the fare shortcuts; daeri lan
  assert.ok(daeri.indexOf('national-service-primary-call-20261209')<daeri.indexOf('national-daeri-kakao-consult'));
  assert.ok(daeri.includes('카카오톡 상담 바로가기 (08:00~20:00)'));
  assert.ok(!intro('taksong').includes('national-daeri-kakao-consult'));
+});
+
+test('customer-first header styling is root scoped and preserves native actions',()=>{
+ const css=fs.readFileSync(path.join(__dirname,'../assets/homepage-service-layout.css'),'utf8');
+ assert.match(css,/body#page-start \.header-call\{[^}]*background:#174b80!important;color:#fff!important/);
+ assert.match(css,/body#page-start \.home-task-links\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+ assert.match(css,/body#page-start \.header-kakao-button\{min-height:48px/);
+ assert.ok(html.indexOf('class="header-call"')<html.indexOf('id="header-kakao-consult"'));
 });
