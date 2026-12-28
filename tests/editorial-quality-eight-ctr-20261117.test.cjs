@@ -111,6 +111,27 @@ test('eight reviewed service pages expose exact source information to crawlers, 
   const quoteForm=hubHtml.slice(form,hubHtml.indexOf('</form>',form));
   assert(quoteForm.includes('action="/fare/" method="get"')&&quoteForm.includes('name="service" value="daeri"')&&quoteForm.includes('name="from"')&&quoteForm.includes('name="to"'),'existing daeri fare prefill contract');
   assert(hubHtml.includes('전국대리운전 예약은 출발 지역과 도착 지역이 달라도 하나의 상담으로 요청할 수 있습니다.'));
+  // The national vehicle transport entry exposes overnight and long-distance choices in its first screen.
+  const transport=await fetch(LOCAL+'/taksong/',{signal:AbortSignal.timeout(30000)});
+  assert.equal(transport.status,200);
+  assert(!/noindex/i.test(transport.headers.get('x-robots-tag')||''));
+  const transportHtml=await transport.text();
+  assert(transportHtml.includes('<link rel="canonical" href="'+PREFIX+'/taksong/">'));
+  const first=transportHtml.indexOf('id="smart24-intent-first-20261106"');
+  const end=transportHtml.indexOf('</section>',first);
+  const firstScreen=transportHtml.slice(first,end);
+  assert(first>=0&&end>first,'existing national first screen');
+  assert(firstScreen.includes('자동차 탁송 비용 조회는 실제 차량 인수지와 인계지 주소'));
+  assert(firstScreen.includes('자정 이후 새벽 예약은 날짜와 희망 시각'));
+  const primary=firstScreen.indexOf('href="tel:18114294"');
+  const fare=firstScreen.indexOf('href="/fare/?service=taksong"');
+  const evidence=firstScreen.indexOf('href="/reviews/history/?kind=taksong"');
+  const night=firstScreen.indexOf('href="/special/24-hour-service/"');
+  const long=firstScreen.indexOf('href="/service/long-distance-taksong/"');
+  assert(primary>=0&&primary<fare&&fare<evidence&&evidence<night&&night<long,'preserve phone/fare/evidence before specialist links');
+  assert(firstScreen.includes('24시탁송·야간 차량 인계')&&firstScreen.includes('전국 장거리탁송 예약'));
+  assert(!hubHtml.includes('24시탁송·야간 차량 인계</a><a class="alt"'),'transport-only first-screen links');
+  assert.equal(transportHtml.split('id="national-taksong-quote-entry-20261202"').length-1,1,'preserve existing transport quote form');
   for(const route of ['/service/long-distance-daeri/','/service/corporate/']){
    const linked=await fetch(LOCAL+route,{signal:AbortSignal.timeout(30000)});
    assert.equal(linked.status,200);
