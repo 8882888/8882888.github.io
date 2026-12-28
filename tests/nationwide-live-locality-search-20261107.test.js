@@ -80,7 +80,7 @@ assert.equal(label('세종특별자치시 (직할) 나성동'),'세종특별자�
 assert.equal(label('세종특별자치시 직할 나성동'),'세종특별자치시 나성동');
 assert.equal(label('부산광역시 중구'),'부산광역시 중구');
 assert.equal(label('경기도 직할리'),'경기도 직할리');
-const first=home.indexOf('id="homepage-fare-form"'),search=home.indexOf('id="nationwide-live-locality-20261107"'),services=home.indexOf('id="homepage-primary-services-20261106"');
+const first=home.indexOf('id="homepage-fare-form"'),search=home.indexOf('id="nationwide-live-locality-20261107"'),services=home.indexOf('id="keyword-service-navigation-20261106"');
 const quick=home.indexOf('class="home-task-links"'),fareSection=home.indexOf('id="homepage-fare-top"');
 assert(quick>0&&quick<fareSection&&fareSection<first&&first<search&&search<services,'Keep the first-screen shortcuts, quote form, locality search, and primary services in customer-first order');
 const shortcutGroup=home.match(/<div class="home-task-links"[^>]*>([\s\S]*?)<\/div>/);
