@@ -432,7 +432,7 @@ test('149 competitive distance and fare comparison uses only published source ri
  const home=read('index.html');const nav=home.match(/<nav id="homepage-long-distance-compare-149"[^>]*>[\s\S]*?<\/nav>/)?.[0]||'';
  assert.ok(home.indexOf(nav)>home.indexOf('id="homepage-fare-form"'));
  for(const kind of ['taksong','daeri'])assert.ok(nav.includes('href="/service/long-distance-'+kind+'/#long-distance-evidence-149"'));
- assert.ok(home.includes('id="homepage-primary-services-20261106"'));
+ assert.ok(home.includes('id="keyword-service-navigation-20261106"'));
 });
 
 
