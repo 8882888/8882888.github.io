@@ -59,3 +59,30 @@ footer a{color:#dcecff}
  .home-service-group{grid-template-columns:minmax(0,1fr);gap:12px}
  .header-kakao-button{font-size:14px}
 }
+
+/* Compact root: calm, customer-first entry, with native call/chat and all links intact. */
+body#page-start>header{background:#fff;color:#102d4c;border-bottom:1px solid #d9e5ef;padding-block:24px;gap:20px}
+body#page-start>header>strong{font-size:clamp(26px,4vw,38px);line-height:1.3;letter-spacing:-.045em;word-break:keep-all}
+body#page-start>header>strong span{margin-top:5px;color:#50677d;line-height:1.55}
+body#page-start>header .header-phone-actions{gap:10px 14px}
+body#page-start .header-call{background:#174b80!important;color:#fff!important;border:1px solid #174b80;box-shadow:0 4px 10px #174b8022}
+body#page-start .header-kakao-consult{color:#42576b;gap:4px}
+body#page-start .header-kakao-button{min-height:48px;border:1px solid #e5ce00}
+body#page-start .home-task-links{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+body#page-start .home-task-links a{display:flex;align-items:center;justify-content:center;min-height:44px;background:#f2f6fa;color:#174b80;border:1px solid #d5e0eb;border-radius:9px;font-weight:750;text-decoration:none;text-align:center}
+body#page-start .top-nav{margin-block:12px 0;border-radius:12px;box-shadow:none}
+body#page-start .top-nav .top-nav-inner>a{background:#fff;border-color:#d5e0eb}
+body#page-start .top-nav .top-nav-inner>a:last-child{background:#fff9d8;border-color:#e4d278}
+body#page-start #homepage-fare-top{background:#fff!important;border-color:#b6cce2!important;box-shadow:0 4px 16px #17344f0d}
+body#page-start #homepage-fare-top p{color:#42576b;word-break:keep-all}
+body#page-start #homepage-fare-top h2{letter-spacing:-.035em;line-height:1.35;word-break:keep-all}
+body#page-start #homepage-fare-form input,body#page-start #homepage-fare-form select{background:#f8fafc}
+@media(max-width:767px){
+ body#page-start>header{padding:16px 4%}
+ body#page-start>header>strong{margin-bottom:12px}
+ body#page-start>header .header-phone-actions{gap:8px}
+ body#page-start .header-kakao-consult{gap:3px}
+ body#page-start .top-nav{margin:10px 4% 0}
+ body#page-start .top-nav .top-nav-inner>a{font-size:13px;min-height:44px}
+ body#page-start #homepage-fare-top h2{font-size:22px}
+}
