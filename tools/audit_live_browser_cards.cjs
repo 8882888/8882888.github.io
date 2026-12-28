@@ -51,7 +51,23 @@ try{
      return {width:el.naturalWidth,height:el.naturalHeight,src:el.currentSrc};
    });
    assert.ok(imageStatus.width>=500&&imageStatus.height>=300,'rendered card image dimensions');
-   assert.ok(imageStatus.src.includes('/card/')||imageStatus.src.includes('/assets/')||imageStatus.src.includes('/keyword-card/'),'card image from expected source');
+   const imageUrl=new URL(imageStatus.src);
+   assert.equal(imageUrl.origin,new URL(BASE).origin,'card image belongs to the audited site');
+   const localityApi=imageUrl.pathname==='/api/nationwide-locality-card.svg';
+   if(localityApi){
+    assert.equal(imageUrl.searchParams.get('q'),caseData.q,'locality SVG matches the exact entered keyword');
+    assert.equal(imageUrl.searchParams.get('service'),caseData.kind,'locality SVG matches the resolved service');
+    assert.equal(imageStatus.width,1200,'locality SVG intrinsic width');
+    assert.equal(imageStatus.height,800,'locality SVG intrinsic height');
+    const response=await page.request.get(imageUrl.href);
+    assert.equal(response.status(),200,'locality card API HTTP');
+    assert.match(response.headers()['content-type']||'',/^image\/svg\+xml(?:;|$)/i,'locality card API returns SVG');
+    const svg=await response.text();
+    assert.ok(svg.includes('>'+caseData.q+'</text>'),'locality SVG paints the exact entered keyword');
+    assert.ok(svg.includes(caseData.region)||caseData.regionAliases?.some(region=>svg.includes(region)),'locality SVG identifies the resolved region');
+   }else{
+    assert.ok(['/card/','/assets/','/keyword-card/'].some(prefix=>imageUrl.pathname.startsWith(prefix)),'card image from expected source');
+   }
    if(caseData.image==='svg')assert.ok(imageStatus.src.includes('.svg'),'keyword/mountain card expected SVG');
    if(caseData.image==='png')assert.ok(imageStatus.src.includes('.webp')||imageStatus.src.includes('.png'),'region card expected WebP or PNG');
    const panelRight=await panel.evaluate(el=>el.getBoundingClientRect().right);
