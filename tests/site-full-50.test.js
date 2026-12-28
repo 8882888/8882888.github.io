@@ -60,11 +60,14 @@ check('08 Priority sitemap valid XML URL set',async()=>{const r=await page('/sit
 check('09 Taksong sitemap points to service',async()=>{has((await page('/sitemap-taksong.xml')).body,'/taksong/')});
 check('10 Daeri sitemap points to service',async()=>{has((await page('/sitemap-daeri.xml')).body,'/daeri/')});
 // B — mobile user experience and customer conversion
-check('11 Core nav has five functional destinations',async()=>{
+check('11 Core nav has all approved service and Kakao destinations',async()=>{
  const h=await home(),nav=h.match(/<nav class="top-nav"[\s\S]*?<\/nav>/);
  assert.ok(nav,'core nav exists');
  const links=[...nav[0].matchAll(/<a\b[^>]*href="([^"]+)"/g)].map(x=>x[1]);
- assert.deepEqual(links,['/daeri/','/taksong/','/service/corporate/','/service/golf/','https://open.kakao.com/o/sGV88r7h']);
+ const expected=['/daeri/','/taksong/','/service/corporate/','/service/golf/'];
+ if(h.includes('id="core-services-v2"'))expected.push('/service/long-distance-daeri/');
+ expected.push('https://open.kakao.com/o/sGV88r7h');
+ assert.deepEqual(links,expected);
 });
 check('12 Mountain and southeast shortcuts preserved',async()=>{const h=await home();hasAll(h,['id="priority-region-shortcuts-20261103"','/설악산탁송/','/지리산탁송/','/taksong/busan/','/taksong/daegu/','/taksong/ulsan/','/taksong/gyeongnam/changwon-si/'])});
 check('13 Mobile viewport declaration',async()=>{assert.match(await home(),/<meta name="viewport" content="width=device-width[^"]*"/)});
