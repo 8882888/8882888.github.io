@@ -811,7 +811,8 @@ test('canonical fare metadata, visible cost search intent and social metadata ar
  const page=graph.find(n=>n['@type']==='WebPage');
  assert.equal(page.name,title);assert.equal(page.description,desc);
  assert.equal((html.match(/rel="canonical"/g)||[]).length,1);
- assert.match(html,/<h1>자동차탁송·대리운전 비용 조회<\/h1>/);
+ assert.match(html,/<h1>자동차 탁송 비용 조회·대리운전 비용 조회<\/h1>/);
+ assert.match(html,/차량 탁송 비용 조회는 자동차탁송을 선택한 뒤 실제 차량 인수지와 인계지 주소를 입력하세요/);
 });
 
 test('fare comparison uses the existing engine for both services without a new distance request',()=>{
