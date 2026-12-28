@@ -189,13 +189,13 @@ const rules=[
     "group": "top-menu",
     "path": "index.html",
     "name": "primary menu landmark",
-    "needle": "id=\"homepage-primary-services-20261106\""
+    "needle": "class=\"top-nav\""
   },
   {
     "group": "top-menu",
     "path": "index.html",
     "name": "accessible landmark",
-    "needle": "aria-label=\"주요 운전 서비스 바로가기\""
+    "needle": "aria-label=\"대리운전·자동차탁송·법인·골프 핵심 서비스\""
   },
   {
     "group": "top-menu",
@@ -224,8 +224,8 @@ const rules=[
   {
     "group": "top-menu",
     "path": "index.html",
-    "name": "sticky rule",
-    "needle": "position:sticky;top:0;z-index:1100"
+    "name": "no duplicate sticky service menu",
+    "needle": "!id=\"homepage-primary-services-20261106\""
   },
   {
     "group": "top-menu",
