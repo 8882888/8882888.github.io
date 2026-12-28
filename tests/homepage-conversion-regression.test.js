@@ -19,12 +19,11 @@ const quickFare=home.indexOf('id="homepage-fare-top"');
 const regionalDirectory=home.indexOf('id="regional-quick-entry-20261106"');
 const mobileNav=home.indexOf('<nav id="homepage-primary-services-20261106"');
 const fareFormEnd=home.indexOf('</section>',quickFare);
-assert(mobileNav>fareFormEnd&&mobileNav<regionalDirectory,
- 'On a small screen the quote form must precede the five service menu links');
+assert(mobileNav===-1&&fareFormEnd>quickFare&&regionalDirectory>fareFormEnd,
+ 'Keep quote form before regional directory without duplicate service menu');
 assert(home.includes('id="homepage-mobile-first-20261107"')&&
- home.includes('body>header .header-phone-actions .traffic-stats{display:none!important}')&&
- home.includes('#homepage-primary-services-20261106 .homepage-primary-service-grid{display:flex!important;overflow-x:auto'),
- 'Keep the first mobile viewport for quote actions instead of counters or five stacked navigation tiles');
+ home.includes('body>header .header-phone-actions .traffic-stats{display:none!important}')&&home.includes('class="top-nav"'),
+ 'Keep mobile quote actions and the existing top navigation');
 assert(home.includes('id="homepage-fare-form"')&&
  home.includes('<input type="hidden" name="auto" value="1">')&&
  home.includes("sessionStorage.setItem('smart24_explicit_quote_submit',String(Date.now()))"),
