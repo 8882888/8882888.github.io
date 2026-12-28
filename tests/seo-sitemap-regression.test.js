@@ -783,7 +783,7 @@ test('Gangneung route shortcuts preserve the existing form and prefill only the 
   assert.ok(page.indexOf(block)<page.indexOf(form));
   assert.ok(page.includes(form+'<div id="regional-inline-quote-result-20261130" hidden>'));
   const links=[...block.matchAll(/href="(\/fare\/\?[^"]+)"/g)];
-  assert.equal(links.length,3);
+  assert.equal(links.length,kind==='taksong'?4:3);
   const pairs=links.map(m=>{
    const u=new URL(m[1].replaceAll('&amp;','&'),'https://jeongukdaeri.kr');
    assert.equal(u.searchParams.get('service'),kind);
@@ -794,7 +794,15 @@ test('Gangneung route shortcuts preserve the existing form and prefill only the 
   assert.ok(block.includes('완료 운행기록이나 확정 요금이 아닙니다')&&block.includes('tel:18114294'));
   assert.ok(page.includes('id="'+marker+'"'));
   assert.equal(enhance(page,routes[i]),page);
-  if(kind==='taksong')assert.deepEqual(pairs.slice(0,2),[['강릉역','서울역'],['서울역','강릉역']]);
+  if(kind==='taksong'){
+   assert.deepEqual(pairs,[['강릉역','서울역'],['서울역','강릉역'],['강릉 경포해변','원주역'],['강릉 주문진항','서울역']]);
+   assert.match(page,/주문진항·경포해변·안목해변 출발 장거리탁송/);
+   const owners=JSON.parse(fs.readFileSync(path.join(root,'data/sitemap-url-owners.json'),'utf8'));
+   for(const slug of ['jumunjin-eup','gangmun-dong','gyeonso-dong']){
+    const local='/taksong/gangwon/gangreung-si/'+slug+'/';
+    assert.ok(owners[local]&&page.includes('href="'+local+'"'));
+   }
+  }else assert.doesNotMatch(page,/주문진항·경포해변·안목해변 출발 장거리탁송/);
  }
  assert.equal(enhance(html,'/daeri/gangwon/sokcho-si/'),html);
  assert.doesNotMatch(enhance('<main>no form</main>',routes[0]),/id="gangneung-fare-route-choices-20261227"/);
