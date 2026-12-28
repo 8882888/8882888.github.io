@@ -10,7 +10,8 @@ const rows=[
  ['탁송비','taksong'],['탁송견적','taksong'],['탁송비견적','taksong']
 ];
 const quote=home.indexOf('id="homepage-fare-form"');
-const services=home.indexOf('id="homepage-primary-services-20261106"');
+const services=home.indexOf('id="keyword-service-navigation-20261106"');
+assert(!home.includes('id="homepage-primary-services-20261106"'),'Duplicate sticky service navigation must remain removed');
 assert(quote>0&&services>quote,'Existing mobile fare form must precede category browsing without changing the approved homepage top');
 assert(home.includes('action="/fare/" method="get" id="homepage-fare-form"'),'Homepage fare form must open the canonical calculator');
 const form=home.match(/<form\b[^>]*id="homepage-fare-form"[^>]*>[\s\S]*?<\/form>/)?.[0];
