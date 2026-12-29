@@ -7,6 +7,11 @@ on:
     branches: [main]
     paths:
       - scripts/naver-all-keyword-monitor.js
+      - lib/niche-commercial-intents-20261229.cjs
+      - lib/special-vehicle-keywords.cjs
+      - service/heavy-truck-taksong/index.html
+      - data/nationwide-truck-types-20261122.json
+      - data/special-truck-types-20261126.json
       - tests/naver-all-keyword-monitor.test.js
       - scripts/report-naver-official-scorecard.mjs
       - tests/naver-official-scorecard.test.mjs

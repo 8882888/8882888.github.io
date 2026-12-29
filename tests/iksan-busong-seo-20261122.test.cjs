@@ -101,7 +101,7 @@ test('Server appends Busong source to legal regional HTML and preserves verified
  assert.ok(s.includes('iksanBusongSeo.resolve(searchIntent)'));
  assert.ok(s.includes('iksan-busong-national-locality-20261122'));
  assert.ok(s.includes('!priorityMeta&&!focus50Info&&!historicalTitleTrip&&!verifiedTitleTrip&&!verifiedDaeriTitleTrip'));
- assert.ok(s.includes('const body=answerFirst+nicheLinks+nationwidePlaceIntentLinks(kind)+nationwideEvidenceSection(kind)'));
+ assert.ok(s.includes('const body=answerFirst+nationwidePlaceIntentLinks(kind)+nationwideEvidenceSection(kind)+nicheLinks'));
  assert.equal((fs.readFileSync(path.join(root,'robots.txt'),'utf8').match(/^Sitemap:/gm)||[]).length,8);
  assert.ok(!s.includes('sitemap-iksan')&&!s.includes('noindex,follow"; // Iksan'));
 });
@@ -143,7 +143,7 @@ test('Real HTTP server renders existing Iksan/Busong canonicals with unique sour
   assert.ok(hh.includes('병원대리운전')&&hh.includes('hospital-daeri-booking-20261229')&&hh.includes('https://blog.naver.com/wjdtnr4757/224445451429'));
   assert.ok(hh.includes('https://jeongukdaeri.kr'+hospitalPath));
   assert.ok(!/<meta[^>]+name="robots"[^>]+content="noindex/i.test(hh));
-  for(const [q,dest] of [['병원대리운전',hospitalPath],['퇴원후대리운전',hospitalPath],['주안이왕병원대리운전',hospitalPath],['병원주차차량탁송',hospitalPath],['송도수출단지탁송세금계산서','/business/export-port/'],['중고화물차매매단지탁송','/business/used-car/'],['경매장탁송세금계산서','/business/auction/'],['산업단지화물차탁송','/business/#industrial-logistics']]){
+  for(const [q,dest] of [['병원대리운전',hospitalPath],['퇴원후대리운전',hospitalPath],['주안이왕병원대리운전',hospitalPath],['병원주차차량탁송',hospitalPath],['송도수출단지탁송세금계산서','/business/export-port/'],['중고화물차매매단지탁송','/business/used-car/'],['경매장탁송세금계산서','/business/auction/'],['산업단지화물차탁송','/business/#industrial-logistics'],['특장차제작공장탁송비용','/business/#industrial-logistics'],['수출차량보관장탁송세금계산서','/business/export-port/'],['중고화물차매매상사탁송','/business/used-car/']]){
    const res=await fetch(base+'/keyword-search/?q='+encodeURIComponent(q),{redirect:'manual',signal:AbortSignal.timeout(25000)});
    assert.equal(res.status,302,q);
    assert.equal(res.headers.get('location'),dest,q);
