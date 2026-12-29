@@ -101,7 +101,7 @@ test('Server appends Busong source to legal regional HTML and preserves verified
  assert.ok(s.includes('iksanBusongSeo.resolve(searchIntent)'));
  assert.ok(s.includes('iksan-busong-national-locality-20261122'));
  assert.ok(s.includes('!priorityMeta&&!focus50Info&&!historicalTitleTrip&&!verifiedTitleTrip&&!verifiedDaeriTitleTrip'));
- assert.ok(s.includes('const body=answerFirst+nationwidePlaceIntentLinks(kind)+nationwideEvidenceSection(kind)'));
+ assert.ok(s.includes('const body=answerFirst+nicheLinks+nationwidePlaceIntentLinks(kind)+nationwideEvidenceSection(kind)'));
  assert.equal((fs.readFileSync(path.join(root,'robots.txt'),'utf8').match(/^Sitemap:/gm)||[]).length,8);
  assert.ok(!s.includes('sitemap-iksan')&&!s.includes('noindex,follow"; // Iksan'));
 });
@@ -130,6 +130,32 @@ test('Real HTTP server renders existing Iksan/Busong canonicals with unique sour
    const res=await fetch(base+'/keyword-search/?q='+encodeURIComponent(q),{redirect:'manual',signal:AbortSignal.timeout(25000)});
    assert.equal(res.status,302,q);
    assert.equal(res.headers.get('location'),target,q);
+  }
+  // Verify the newly inserted general hub discovery links and real destination HTTP behavior.
+  for(const [url,links] of [['/daeri/',['/places/%EB%B3%91%EC%9B%90/']],['/taksong/',['/business/export-port/','/business/used-car/','/business/auction/','/business/#business-invoice-20261229']]]){
+   const r=await fetch(base+url,{signal:AbortSignal.timeout(25000)}),html=await r.text();
+   assert.equal(r.status,200,url);
+   for(const link of links)assert.ok(html.includes(link),url+' '+link);
+  }
+  const hospitalPath='/places/'+encodeURIComponent('병원')+'/';
+  const hr=await fetch(base+hospitalPath,{signal:AbortSignal.timeout(25000)}),hh=await hr.text();
+  assert.equal(hr.status,200);
+  assert.ok(hh.includes('병원대리운전')&&hh.includes('hospital-daeri-booking-20261229')&&hh.includes('https://blog.naver.com/wjdtnr4757/224445451429'));
+  assert.ok(hh.includes('https://jeongukdaeri.kr'+hospitalPath));
+  assert.ok(!/<meta[^>]+name="robots"[^>]+content="noindex/i.test(hh));
+  for(const [q,dest] of [['병원대리운전',hospitalPath],['퇴원후대리운전',hospitalPath],['주안이왕병원대리운전',hospitalPath],['병원주차차량탁송',hospitalPath],['송도수출단지탁송세금계산서','/business/export-port/'],['중고화물차매매단지탁송','/business/used-car/'],['경매장탁송세금계산서','/business/auction/'],['산업단지화물차탁송','/business/#industrial-logistics']]){
+   const res=await fetch(base+'/keyword-search/?q='+encodeURIComponent(q),{redirect:'manual',signal:AbortSignal.timeout(25000)});
+   assert.equal(res.status,302,q);
+   assert.equal(res.headers.get('location'),dest,q);
+  }
+  const sitemap=await fetch(base+'/sitemap-regional-guides.xml',{signal:AbortSignal.timeout(25000)});
+  assert.equal(sitemap.status,200);
+  assert.ok((await sitemap.text()).includes('https://jeongukdaeri.kr'+hospitalPath));
+  for(const url of ['/business/','/business/export-port/','/business/used-car/','/business/auction/','/business/rental-car/','/business/scrapyard/','/service/heavy-truck-taksong/','/service/taksong/','/service/corporate/']){
+   const r=await fetch(base+url,{signal:AbortSignal.timeout(25000)}),html=await r.text();
+   assert.equal(r.status,200,url);
+   assert.match(html,/전자세금계산서를 (?:반드시 )?발행합니다/,url);
+   assert.ok(!html.includes('전자세금계산서 발행 가능 여부'),url);
   }
  }finally{cp.kill('SIGTERM')}
 });
