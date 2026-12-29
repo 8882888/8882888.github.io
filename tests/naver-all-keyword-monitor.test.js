@@ -21,7 +21,13 @@ assert.deepEqual(rotation(['a','b','c'],1,2),['c','a']);
 assert.equal(new Set(Array.from({length:Math.ceil(inv.regional.length/60)},(_,i)=>rotation(inv.regional,i,60)).flat()).size,inv.regional.length);
 console.log(JSON.stringify(a.coverage));
 
-const {diagnose}=require('../scripts/naver-all-keyword-monitor');
+const {diagnose,targetOwnership}=require('../scripts/naver-all-keyword-monitor');
+const ownerFixtureForFragments={'/business/':'/sitemap-priority.xml','/places/병원/':'/sitemap-regional-guides.xml'};
+assert.equal(targetOwnership(ownerFixtureForFragments,'/business/#industrial-logistics'),'/sitemap-priority.xml');
+assert.equal(targetOwnership(ownerFixtureForFragments,'/places/%EB%B3%91%EC%9B%90/'),'/sitemap-regional-guides.xml');
+assert.equal(targetOwnership(ownerFixtureForFragments,'/not-published/'),null);
+assert.equal(targetOwnership(ownerFixtureForFragments,'//other.example/business/'),null);
+assert.equal(diagnose({query:'산업단지화물차탁송',targetPath:'/business/#industrial-logistics',matches:[{url:'https://jeongukdaeri.kr/business/',position:3}]}).targetBestPosition,3);
 assert.ok(inv.truckCostQueries.length>1500);
 assert.ok(inv.truckCombinationQueries.length>=500);
 for(const q of ['1톤카고탁송','5톤윙바디탁송','25톤암롤탁송','5톤준설차탁송','25톤탱크로리탁송']){

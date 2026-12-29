@@ -487,7 +487,7 @@ test('national long-distance taksong and corporate pages answer the customer int
   const pages=schemas.filter(x=>x['@type']==='WebPage'),services=schemas.filter(x=>x['@type']==='Service');
   assert.equal(pages.length,1);assert.equal(pages[0].url,url);assert.equal(pages[0].name,title);assert.equal(pages[0].description,desc);assert.equal(services.length,1);assert.equal(services[0].url,url);assert.equal(services[0].provider.telephone,'1811-4294');assert.ok(!services[0].offers&&!services[0].aggregateRating);
   assert.ok(html.includes('href="/fare/?service='+(route.includes('taksong')?'taksong':'daeri')+'"'));
-  if(route.includes('taksong')){assert.ok(html.includes('표본 13건'));assert.equal((html.match(/data-evidence-case="/g)||[]).length,13);assert.ok(html.includes('전국 전체 평균이나 현재 확정요금이 아닙니다.'));}else{assert.ok(html.includes('후불 계약·월별 정산·영수증 제공은 사전 협의'));assert.ok(html.includes('일반 완료 운행기록은 법인 계약 운행이 확인된 경우에만 법인 실적으로 구분합니다.'));}
+  if(route.includes('taksong')){assert.ok(html.includes('표본 13건'));assert.equal((html.match(/data-evidence-case="/g)||[]).length,13);assert.ok(html.includes('전국 전체 평균이나 현재 확정요금이 아닙니다.'));}else{assert.ok(html.includes('법인 거래에는 전자세금계산서를 발행합니다.'));assert.ok(html.includes('후불 계약·월별 정산·영수증 제공은 사전 협의'));assert.ok(html.includes('일반 완료 운행기록은 법인 계약 운행이 확인된 경우에만 법인 실적으로 구분합니다.'));}
  }
 });
 
@@ -533,7 +533,10 @@ test('exact commercial search variants reach existing pages and leave unrelated/
    assert.equal(resolve(prefix+term+suffix),url,prefix+term+suffix);
  for(const query of ['산업단지','서울회식대리운전','오산경매장탁송','물류센터대리운전','회식탁송','수출차량가격','강릉해변대리운전'])
   assert.equal(resolve(query),null,query);
- assert.ok(server.includes('||usedCarBuyerTarget||commercialPlaceIntentTarget(normalized)||serviceCenterTaksong.find(normalized)'));
+ assert.ok(server.includes('||usedCarBuyerTarget||commercialPlaceIntentTarget(normalized)||serviceCenterTaksong.find(normalized)||nicheCommercialIntents.resolve(searchIntent)'));
+ const niche=require('../lib/niche-commercial-intents-20261229.cjs');
+ assert.equal(niche.resolve('수출차량보관장탁송세금계산서'),'/business/export-port/');
+ assert.equal(niche.resolve('공장'),null);
  const business=fs.readFileSync(path.join(root,'business/index.html'),'utf8');
  assert.ok(business.includes('id="industrial-logistics"'));
  assert.ok(business.includes('href="/fare/?service=taksong"'));
