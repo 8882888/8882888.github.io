@@ -11,7 +11,10 @@ const SUFFIXES = ['대리운전','탁송','자동차탁송','24시대리운전',
 const PRIORITY = ['강원랜드대리운전','전국대리운전','전국자동차탁송','전국화물차탁송','카드대리운전','24시대리운전','자동차탁송 비용 조회','화물차탁송비용'];
 const EXTRA = ['자동차 탁송 비용 조회','대리운전 비용 조회','지방대리운전요금','장거리 대리','낙동강 자전거길종주탁송','백두대간 자전거 종주방법','법인카드대리운전','법인대리운전','야간대리운전','새벽대리운전','장거리대리운전','대리운전요금','대리비조회','차량 탁송 비용 조회','자동차탁송비용','장거리탁송','화물차탁송요금','화물차대리운전','장거리화물차탁송','법인화물차탁송','화물차탁송 세금계산서','특수차탁송','대형차탁송','탱크로리탁송','암롯탁송','25톤암롤탁송','25톤카고탁송','25톤탱크로리탁송','5톤탁송','5톤무진동탁송','무진동화물차탁송','군포복합물류센터탁송','군포복합물류센터 5톤탁송','캠핑카탁송','트레일러탁송','자동차검사대행','구조변경검사대행','강원랜드새벽대리운전','정선카지노대리운전','사북대리운전','고한대리운전','하이원대리운전','설악산탁송','지리산탁송','덕유산탁송','낙동강자전거길종주','섬진강자전거길종주','섬진강자전거길 완벽정리','국토종주자전거길 완벽정리','동해안자전거길종주탁송완벽정리','인천공항탁송','수출차량탁송','경매장탁송','폐차장탁송','서비스센터탁송','골프장대리운전','일일기사','프리미엄대리운전','렌터카탁송','사고대차탁송'];
 const COMPETITORS = [...new Set([...COMPARISONS,'kdaeri.co.kr','66mobility.kr','carbd.co.kr','gooddelivery.co.kr'])];
+const CONTACT_FARE_TARGETS=Object.freeze({"부산탁송비용":"/taksong/busan/","부산탁송전화번호":"/taksong/busan/","부산탁송금액":"/taksong/busan/","대구탁송비용":"/taksong/daegu/","대구탁송전화번호":"/taksong/daegu/","대구탁송금액":"/taksong/daegu/","인천탁송비용":"/taksong/incheon/","인천탁송전화번호":"/taksong/incheon/","인천탁송금액":"/taksong/incheon/","서울탁송비용":"/taksong/seoul/","서울탁송전화번호":"/taksong/seoul/","서울탁송금액":"/taksong/seoul/","창원탁송비용":"/taksong/gyeongnam/changwon-si/","창원탁송전화번호":"/taksong/gyeongnam/changwon-si/","창원탁송금액":"/taksong/gyeongnam/changwon-si/","수원탁송비용":"/taksong/gyeonggi/suwon-si/","수원탁송전화번호":"/taksong/gyeonggi/suwon-si/","수원탁송금액":"/taksong/gyeonggi/suwon-si/"});
+const CONTACT_FARE_FOCUS=Object.freeze([...Object.keys(CONTACT_FARE_TARGETS),...["장흥유원지대리운전전화번호","장흥유원지대리비","산정호수대리운전전화번호","백운계곡대리비","송도수출단지탁송전화번호","송도수출단지탁송금액"]]);
 const SPECIAL_TARGETS = Object.freeze({
+  ...CONTACT_FARE_TARGETS,
   '통일전망대자전거길종주탁송':'/route-taksong/courses/eastcoast/',
   '통일전망대경포대탁송':'/route-taksong/courses/eastcoast/',
   '통일전망대영덕탁송':'/route-taksong/courses/eastcoast/',
@@ -190,7 +193,7 @@ function inventory(root=ROOT) {
     if(Array.isArray(data.priority))curatedRecords.push(...data.priority);
     if(f==='cycling-search-keywords-20261106.json')for(const group of Object.values(data.groups||{}))if(Array.isArray(group))structuredKeywords.push(...group.filter(t=>typeof t==='string'));
   }
-  const curated=unique([...structuredKeywords,...nicheCommercialIntents.queries,...QUERIES,...FOCUS_150,...Object.keys(TARGET_LANDINGS),...PRIORITY,...EXTRA,...types,...truckCombinationQueries,...truckCostQueries,...tons.flatMap(t=>[t+'탁송',t+'화물차탁송']),...destinationTerms]);
+  const curated=unique([...structuredKeywords,...CONTACT_FARE_FOCUS,...nicheCommercialIntents.queries,...QUERIES,...FOCUS_150,...Object.keys(TARGET_LANDINGS),...PRIORITY,...EXTRA,...types,...truckCombinationQueries,...truckCostQueries,...tons.flatMap(t=>[t+'탁송',t+'화물차탁송']),...destinationTerms]);
   const exclude=new Set(curated);
   const regional=unique(names.flatMap(n=>SUFFIXES.map(s=>n+s))).filter(q=>!exclude.has(q));
   return {regions, curated, regional, types, tons, truckCombinationQueries, truckCostQueries, curatedRecords};
@@ -210,6 +213,7 @@ const FOCUS_GROUPS=Object.freeze({
   mountain:['설악산탁송','설악산종주탁송','설악산탁송 요금표','오색소공원탁송','백담사탁송','한계령탁송','지리산탁송','지리산종주탁송','지리산탁송 요금표','성삼재중산리탁송','덕유산탁송'],
   night:['법인카드대리운전','법인대리운전','새벽대리운전','야간대리운전','24시탁송'],
   niche:nicheCommercialIntents.focus,
+  contactFare:CONTACT_FARE_FOCUS,
   truck:['법인화물차탁송','화물차탁송 세금계산서','5톤탁송','5톤무진동탁송','무진동화물차탁송','군포복합물류센터탁송','군포복합물류센터 5톤탁송','25톤암롤탁송','25톤카고탁송','25톤탱크로리탁송','특수차탁송','화물차탁송요금','1톤카고탁송','2.5톤탑차탁송','3.5톤냉동탑차탁송','5톤윙바디탁송','5톤윙바디탁송비용','11톤카고탁송','11톤윙바디탁송','14톤냉동탑차탁송','25톤덤프트럭탁송','25톤윙바디탁송','25톤카고탁송견적','25톤탱크로리탁송비용','25톤암롤탁송비용','5톤급수차탁송','5톤살수차탁송','5톤준설차탁송','5톤진공흡입차탁송','1톤고소작업차탁송','3.5톤사다리차탁송','5톤카고크레인탁송','5톤집게차탁송','추레라헤드탁송','셀프로더탁송','특장차탁송견적']
 });
 function curatedSelection(curated,slot){
