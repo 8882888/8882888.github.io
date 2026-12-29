@@ -208,3 +208,27 @@ test('all 34 audited place and purpose hubs receive reviewed contact snippets on
   assert.doesNotMatch(meta(normalizeSeoHead(make(path),{preferredDescription:'검수된 설명'}),'name="description"'),/·전화번호/);
  }
 });
+
+test('vehicle-type owned paths preserve visible content, insurance checks, and canonical metadata',()=>{
+ const owners=require('../data/sitemap-url-owners.json');
+ const paths=Object.keys(owners).filter(p=>/^\/taksong\/type\/[a-f0-9]+\/$/.test(p));
+ assert.ok(paths.length>=93);
+ const live=[{"path":"/taksong/type/31ed86a4ed8381ec86a1/","title":"1톤탁송 | 차량 톤급별 탁송 예약 상담 | 전국대리운전","desc":"1톤탁송 예약 상담. 차량 톤급별 탁송 관련 차량 조건과 출발지·도착지, 기사 배차 및 보험 적용 여부를 확인합니다. 1811-4294"},{"path":"/taksong/type/3235ed86a4ed8381ec86a1/","title":"25톤탁송 | 차량 톤급별 탁송 예약 상담 | 전국대리운전","desc":"25톤탁송 예약 상담. 차량 톤급별 탁송 관련 차량 조건과 출발지·도착지, 기사 배차 및 보험 적용 여부를 확인합니다. 1811-4294"},{"path":"/taksong/type/35ed86a4ec9c99ebb094eb9494ed8381ec86a1/","title":"5톤윙바디탁송 | 윙바디 톤급별 탁송 예약 상담 | 전국대리운전","desc":"5톤윙바디탁송 예약 상담. 윙바디 톤급별 탁송 관련 차량 조건과 출발지·도착지, 기사 배차 및 보험 적용 여부를 확인합니다. 1811-4294"},{"path":"/taksong/type/424d57ec849cebb984ec8aa4ec84bced84b0ed8381ec86a1/","title":"BMW서비스센터탁송 | 수입차 서비스센터 탁송 예약 상담 | 전국대리운전","desc":"BMW서비스센터탁송 예약 상담. 수입차 서비스센터 탁송 관련 차량 조건과 출발지·도착지, 기사 배차 및 보험 적용 · 상담 1811-4294"},{"path":"/taksong/type/eab8b0ec9584ec98a4ed86a0ed8190ed8381ec86a1/","title":"기아오토큐탁송 | 기아 오토큐 탁송 예약 상담 | 전국대리운전","desc":"기아오토큐탁송 예약 상담. 기아 오토큐 탁송 관련 차량 조건과 출발지·도착지, 기사 배차 및 보험 적용 여부를 확인합니다. 1811-4294"},{"path":"/taksong/type/eb8389eb8f99ed8391ecb0a8ed8381ec86a1/","title":"냉동탑차탁송 | 화물차 형태별 탁송 예약 상담 | 전국대리운전","desc":"냉동탑차탁송 예약 상담. 화물차 형태별 탁송 관련 차량 조건과 출발지·도착지, 기사 배차 및 보험 적용 여부를 확인합니다. 1811-4294"},{"path":"/taksong/type/eb8da4ed9484ed8ab8eb9faded8381ec86a1/","title":"덤프트럭탁송 | 화물차 형태별 탁송 예약 상담 | 전국대리운전","desc":"덤프트럭탁송 예약 상담. 화물차 형태별 탁송 관련 차량 조건과 출발지·도착지, 기사 배차 및 보험 적용 여부를 확인합니다. 1811-4294"},{"path":"/taksong/type/ebb2a4ecb8a0ed8381ec86a1/","title":"벤츠탁송 | 수입차 브랜드 탁송 예약 상담 | 전국대리운전","desc":"벤츠탁송 예약 상담. 수입차 브랜드 탁송 관련 차량 조건과 출발지·도착지, 기사 배차 및 보험 적용 여부를 확인합니다. 1811-4294"},{"path":"/taksong/type/ebb894eba3a8ed95b8eca688ed8381ec86a1/","title":"블루핸즈탁송 | 현대 블루핸즈 탁송 예약 상담 | 전국대리운전","desc":"블루핸즈탁송 예약 상담. 현대 블루핸즈 탁송 관련 차량 조건과 출발지·도착지, 기사 배차 및 보험 적용 여부를 확인합니다. 1811-4294"},{"path":"/taksong/type/eca084eab8b0ecb0a8ed8381ec86a1/","title":"전기차탁송 | 전기차 탁송 예약 상담 | 전국대리운전","desc":"전기차탁송 예약 상담. 전기차 탁송 관련 차량 조건과 출발지·도착지, 기사 배차 및 보험 적용 여부를 확인합니다. 1811-4294"},{"path":"/taksong/type/ecb694eba088eb9dbced97a4eb939ced8381ec86a1/","title":"추레라헤드탁송 | 화물차 형태별 탁송 예약 상담 | 전국대리운전","desc":"추레라헤드탁송 예약 상담. 화물차 형태별 탁송 관련 차량 조건과 출발지·도착지, 기사 배차 및 보험 적용 여부를 확인합니다. 1811-4294"},{"path":"/taksong/type/ed8ab9ec9ea5ecb0a8ed8381ec86a1/","title":"특장차탁송 | 화물차 형태별 탁송 예약 상담 | 전국대리운전","desc":"특장차탁송 예약 상담. 화물차 형태별 탁송 관련 차량 조건과 출발지·도착지, 기사 배차 및 보험 적용 여부를 확인합니다. 1811-4294"},{"path":"/taksong/type/ed9994ebacbcecb0a8ed8381ec86a1/","title":"화물차탁송 | 화물차 탁송 예약 상담 | 전국대리운전","desc":"화물차탁송 예약 상담. 화물차 탁송 관련 차량 조건과 출발지·도착지, 기사 배차 및 보험 적용 여부를 확인합니다. 1811-4294"}];
+ const observed=new Map(live.map(x=>[x.path,x]));
+ for(const path of paths){
+  const keyword=Buffer.from(path.split('/')[3],'hex').toString('utf8');
+  const title=observed.get(path)?.title||keyword+' | 차량 톤급별 탁송 예약 상담 | 전국대리운전';
+  const desc=observed.get(path)?.desc||keyword+' 예약 상담. 차량 톤급별 탁송 관련 차량 조건과 출발지·도착지, 기사 배차 및 보험 적용 여부를 확인합니다. 1811-4294';
+  const make=(p=path,robots='index,follow',phone='18114294',actualTitle=title)=>html(robots,'',desc,p).replace('역삼동탁송 | 스마트24',actualTitle).replace('</body>','<a href="tel:'+phone+'">상담</a></body>');
+  const original=make(),out=normalizeSeoHead(original),m=meta(out,'name="description"');
+  assert.ok(m.includes(keyword+' 비용·전화번호 1811-4294.'),path);
+  assert.ok(m.includes('보험 적용 여부 확인'),path);
+  assert.ok(meta(out,'property="og:description"').includes('비용·전화번호'),path);
+  assert.ok([...m.match(/content="([^"]*)"/)[1]].length<=MAX,path);
+  assert.equal(out.split('</head>')[1],original.split('</head>')[1]);
+  assert.equal(normalizeSeoHead(out),out,path);
+  assert.doesNotMatch(meta(normalizeSeoHead(make(path,'noindex,follow')),'name="description"'),/·전화번호/);
+  assert.doesNotMatch(meta(normalizeSeoHead(make(path,'index,follow','18775245')),'name="description"'),/·전화번호/);
+  assert.doesNotMatch(meta(normalizeSeoHead(make(path,'index,follow','18114294','다른 제목')),'name="description"'),/·전화번호/);
+ }
+});
