@@ -112,7 +112,11 @@ for(let hour=0;hour<12;hour++){
  assert.equal(new Set(p.queries).size,92);
  for(const [group,list] of Object.entries(FOCUS_GROUPS)){
   const eligible=list.filter(q=>curatedOnly.has(q)&&!PRIORITY.includes(q));
-  assert.equal(p.queries.filter(q=>eligible.includes(q)).length,Math.min(2,eligible.length),group);
+  // Keep the increased commercial and course-search coverage while testing the actual rotation.
+  const quota={kangwon:2,price:3,cycling:4,mountain:3,night:2,truck:2}[group];
+  assert.ok(Number.isInteger(quota),`missing expected quota: ${group}`);
+  assert.equal(p.coverage.focusGroups[group].perRun,Math.min(quota,eligible.length),group);
+  assert.equal(p.queries.filter(q=>eligible.includes(q)).length,Math.min(quota,eligible.length),group);
   for(const q of p.queries.filter(q=>eligible.includes(q)))focusSeen.add(q);
  }
 }
