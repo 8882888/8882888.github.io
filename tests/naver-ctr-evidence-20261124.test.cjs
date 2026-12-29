@@ -147,3 +147,25 @@ test('Corporate native primary call is before the booking explanation and remain
  const driver=s.topDocuments.find(x=>x.path==='/daeri/');assert.deepEqual([driver.clicks,driver.impressions,driver.ctrPercent],[40,2132,1.9]);
  assert.equal(s.priorityReview.technicalCrawlabilityIsNotOfficialIndexing,true);
  });
+
+test('December 28 report distinguishes official screen metrics from current live deployment',()=>{
+ const s=JSON.parse(read('data/naver-search-advisor-baseline-20261228.json'));
+ const prior=JSON.parse(read('data/naver-search-advisor-baseline-20261209.json'));
+ assert.equal(s.sourceType,'owner_reported_naver_searchadvisor');
+ assert.equal(s.updatedAt,'2026-12-28');assert.equal(s.diagnosis.updatedAt,'2026-12-27');assert.equal(s.crawl.updatedAt,'2026-12-30');
+ assert.deepEqual([s.siteMetrics.clicksRawLabel,s.siteMetrics.impressionsRawLabel,s.siteMetrics.displayedAverageCtrPercent],['2.5백','2.1만',1.2]);
+ assert.deepEqual([s.diagnosis.indexed,s.diagnosis.collectionLimited,s.diagnosis.excluded,s.diagnosis.seoIssues],[85,1,0,0]);
+ assert.equal(s.diagnosis.indexed-prior.diagnosis.indexed,71);
+ assert.equal(s.diagnosis.indexedUrls,null);assert.equal(s.crawl.completed,null);
+ assert.equal(s.topDocuments.length,10);assert.equal(s.topQueries.length,10);
+ for(const group of [s.topDocuments,s.topQueries])for(const row of group){
+  assert.ok(Number.isSafeInteger(row.clicks)&&Number.isSafeInteger(row.impressions)&&row.clicks<=row.impressions);
+  assert.ok(Math.abs(row.ctrPercent-row.clicks/row.impressions*100)<=0.051);
+ }
+ const g=s.topDocuments.filter(x=>x.path.endsWith('/gangreung-si/'));
+ assert.deepEqual([g.reduce((a,b)=>a+b.clicks,0),g.reduce((a,b)=>a+b.impressions,0)],[18,4392]);
+ assert.ok(s.topQueries.every(x=>!Object.hasOwn(x,'path')));
+ assert.ok(s.topDocuments.every(x=>!Object.hasOwn(x,'query')));
+ assert.ok(s.technicalSample.pages.every(x=>x.status===200&&x.canonical==='https://jeongukdaeri.kr'+x.path&&x.phoneLink18114294));
+ assert.equal(s.priorityReview.technicalCrawlabilityIsNotOfficialIndexing,true);
+});
