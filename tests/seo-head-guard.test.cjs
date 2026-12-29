@@ -154,3 +154,24 @@ test('canonical regional WebPage joins existing Korean root WebSite without dupl
  const existing=html('index,follow','<script type="application/ld+json">'+JSON.stringify(graph)+'</script>','짧은 설명');
  assert.equal(normalizeSeoHead(existing),existing);
 });
+
+test('nationwide owned regional pages get contact intent while original titles and body stay intact',()=>{
+ const make=(path,keyword,phone='1811-4294',robots='index,follow')=>html(robots,'',keyword+' 현장 차량 인수·인계와 출발·도착 주소 확인. 상담 '+phone,path).replace('</body>','<p id="regional-contact-price-20261230"><strong>'+keyword+' 전화번호</strong> <a href="tel:'+phone.replaceAll('-','')+'">'+phone+'</a></p></body>');
+ for(const [kind,keyword,fee] of [['taksong','역삼동탁송','비용'],['daeri','역삼동대리운전','대리비']]){
+  const path='/'+kind+'/seoul/gangnam-gu/yeoksam-dong/',original=make(path,keyword);
+  const out=normalizeSeoHead(original),m=meta(out,'name="description"');
+  assert.ok(m.includes(keyword+' '+fee+'·전화번호 1811-4294'));
+  assert.ok(m.includes('현장 차량 인수'));
+  assert.ok([...m.match(/content="([^"]*)"/)[1]].length<=MAX);
+  assert.equal(out.match(/<title>.*?<\/title>/)[0],original.match(/<title>.*?<\/title>/)[0]);
+  assert.equal(out.split('</head>')[1],original.split('</head>')[1]);
+  assert.equal(normalizeSeoHead(out),out);
+ }
+ for(const [path,keyword,robots] of [
+  ['/taksong/gyeongnam/changwon-si/','창원탁송','index,follow'],
+  ['/taksong/seoul/unknown-fake-region/','미확인지역탁송','index,follow'],
+  ['/taksong/seoul/gangnam-gu/yeoksam-dong/','역삼동탁송','noindex,follow']
+ ])assert.doesNotMatch(meta(normalizeSeoHead(make(path,keyword,'1811-4294',robots)),'name="description"'),/비용·전화번호/);
+ const priority=make('/taksong/seoul/gangnam-gu/yeoksam-dong/','역삼동탁송');
+ assert.doesNotMatch(meta(normalizeSeoHead(priority,{preferredDescription:'지역 검수 설명'}),'name="description"'),/비용·전화번호/);
+});
