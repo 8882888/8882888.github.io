@@ -176,11 +176,11 @@ def inspect(path):
             result["regional_quote_form_present"] = "regional-direct-route-quote-20261107" in parser.ids
             if not all(result[key] for key in ("regional_contact_present", "telephone_link_present", "regional_quote_form_present")):
                 issues.append("regional_contact_or_quote_missing")
-            if path == "/taksong/gyeongnam/changwon-si/":
-                if not all(term in result["title"] for term in ("창원탁송", "비용", "전화번호", "실제 운행후기")):
-                    issues.append("changwon_contact_title_missing")
-                if not result["description"] or not all(term in result["description"] for term in ("1811-4294", "예상요금", "전화번호")):
-                    issues.append("changwon_contact_description_missing")
+            if path != "/taksong/busan/":
+                if not all(term in result["title"] for term in ("탁송", "비용", "전화번호")):
+                    issues.append("regional_contact_title_missing")
+            if not result["description"] or not all(term in result["description"] for term in ("1811-4294", "예상요금", "전화번호", "비용")):
+                issues.append("regional_contact_description_missing")
         if "/coast/" in path:
             result["telephone_link_present"] = "tel:18114294" in parser.links
             if not result["telephone_link_present"]:
