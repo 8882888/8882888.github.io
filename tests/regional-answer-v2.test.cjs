@@ -78,3 +78,10 @@ test('Gogi-ri/Gogi-dong and verified nationwide dining destinations use existing
  assert.match(guide('검증된 지역','면','daeri','외곽 식당'),/식당 주차장/);
  assert.equal(guide('미검증 장소','동'),'');
 });
+
+test('additional non-capital dining destinations have distinct conditional local booking guides',()=>{
+ const cases=[["강원특별자치도 춘천시","시","춘천"],["강원특별자치도 춘천시 신북읍","읍","신북읍대리운전"],["강원특별자치도 평창군","군","평창"],["강원특별자치도 평창군 봉평면","면","봉평대리운전"],["강원특별자치도 횡성군","군","횡성"],["충청남도 아산시","시","아산"],["충청남도 아산시 송악면","면","송악면대리운전"],["경상북도 경주시","시","경주"],["경상남도 양산시","시","양산"],["경상남도 양산시 하북면","면","하북면대리운전"],["전북특별자치도 순창군","군","순창"],["제주특별자치도 서귀포시","시","서귀포"],["제주특별자치도 서귀포시 중문동","동","중문대리운전"]];
+ const outputs=cases.map(([name,level,term])=>{const out=guide(name,level);assert.ok(out.includes(term),name);assert.ok(out.includes('대리비'),name);assert.ok(out.includes('/daeri/activities/food/'),name);assert.equal(guide(name,level,'taksong'),'');return out});
+ assert.equal(new Set(outputs).size,cases.length);
+ assert.equal(guide('미확인 식당 지역','면'),'');
+});
