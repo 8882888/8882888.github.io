@@ -175,3 +175,19 @@ test('nationwide owned regional pages get contact intent while original titles a
  const priority=make('/taksong/seoul/gangnam-gu/yeoksam-dong/','역삼동탁송');
  assert.doesNotMatch(meta(normalizeSeoHead(priority,{preferredDescription:'지역 검수 설명'}),'name="description"'),/비용·전화번호/);
 });
+
+test('owned coastal destinations gain fee and explicit phone intent without changing title or body',()=>{
+ for(const [kind,service,context,fee] of [['daeri','대리운전','관광 후 차량 동승 귀가','대리비'],['taksong','탁송','차량 이동·회수','비용']]){
+  const path='/'+kind+'/coast/00620f562c3b64ed2a03/';
+  const make=(p=path,robots='index,follow',phone='18114294')=>html(robots,'','강원특별자치도 고성군 공현진2리해수욕장 '+service+'. '+context+' 요금상담 1811-4294.',p).replace('역삼동탁송 | 스마트24','공현진2리해수욕장'+service+' | 강원특별자치도 고성군 | 전국대리운전').replace('</body>','<a href="tel:'+phone+'">상담</a></body>');
+  const original=make(),out=normalizeSeoHead(original);
+  assert.ok(meta(out,'name="description"').includes('공현진2리해수욕장'+service+' '+fee+'·전화번호 1811-4294.'));
+  assert.ok(meta(out,'property="og:description"').includes(fee+'·전화번호'));
+  assert.equal(out.split('</head>')[1],original.split('</head>')[1]);
+  assert.equal(normalizeSeoHead(out),out);
+  assert.doesNotMatch(meta(normalizeSeoHead(make(path,'noindex,follow')),'name="description"'),/·전화번호/);
+  assert.doesNotMatch(meta(normalizeSeoHead(make(path,'index,follow','18775245')),'name="description"'),/·전화번호/);
+  assert.doesNotMatch(meta(normalizeSeoHead(make('/'+kind+'/coast/00000000000000000000/')),'name="description"'),/·전화번호/);
+  assert.doesNotMatch(meta(normalizeSeoHead(make(),{preferredDescription:'검수된 설명'}),'name="description"'),/·전화번호/);
+ }
+});
