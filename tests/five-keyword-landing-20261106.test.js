@@ -10,10 +10,9 @@ const server=read('server.js');
 const long=read('service/long-distance-daeri/index.html');
 const target=['/daeri/','/taksong/','/service/golf/','/service/corporate/','/service/long-distance-daeri/'];
 assert.deepEqual(entry.paths.map(x=>x.url),target,'Five keyword landing URLs are fixed');
-const mainNav=home.slice(home.indexOf('<nav id="homepage-primary-services-20261106"'),home.indexOf('</nav>',home.indexOf('<nav id="homepage-primary-services-20261106"')));
+assert(!/<nav\b[^>]*\bid="homepage-primary-services-20261106"/i.test(home),'Duplicate homepage navigation must not return');
 for(const url of target){
- assert(mainNav.includes('href="'+url+'"'),'Homepage fixed menu missing '+url);
- assert(home.includes('href="'+url+'"'),'Homepage first-screen shortcut missing '+url);
+ assert(home.includes('href="'+url+'"'),'Homepage service link missing '+url);
  const item=entry.paths.find(x=>x.url===url);
  const minimal='<html><head><title>test</title></head><body><header>header</header><main>original content</main></body></html>';
  const result=entry.enhance(minimal,url);
@@ -27,10 +26,7 @@ for(const url of target){
  assert.equal((result.match(/id="smart24-five-intent-nav"/g)||[]).length,1,'Only one navigation allowed '+url);
  assert.equal(entry.enhance(result,url),result,'Rendering must be idempotent '+url);
 }
-assert(home.includes('grid-template-columns:repeat(5,minmax(0,1fr))!important'),'Desktop 5-column sticky nav missing');
-assert(home.includes('position:sticky!important;top:0!important'),'Homepage nav must be sticky');
 assert(server.includes("serviceKeywordEntry.enhance(html,res._smartPath||'')"),'Server must inject service-specific first screen on dynamic/static routes');
-assert(server.includes("'/service/long-distance-daeri/'".replaceAll('\\',''))||server.includes("'/service/long-distance-daeri/'"),'Fallback menu missing fifth link');
 assert(long.includes('<link rel="canonical" href="https://jeongukdaeri.kr/service/long-distance-daeri/"'),'Long-distance canonical missing');
 const recordSection=long.match(/<section id="national-long-distance-records">([\s\S]*?)<\/section>/)?.[1]||'';
 assert(recordSection.includes('장거리 대리운전 실제 운행과 요금')&&long.includes('기사 복귀'),'Unique long-distance content missing');
@@ -43,4 +39,4 @@ assert(recordSection.includes('해당 운행일의 기록')&&recordSection.inclu
 assert(long.includes('national-long-daeri-corridors-20261124')&&long.includes('national-long-daeri-regions-20261124'),'National route and regional guidance missing');
 assert(long.includes('href="/reviews/history/?kind=daeri"'),'Verified ride records link missing');
 assert(!long.includes('100% 배차')&&!long.includes('확정 요금'),'Do not fabricate dispatch outcomes');
-console.log('PASS: five distinct keyword entry points, fixed menu, selected state, booking CTAs, original content and canonical');
+console.log('PASS: five distinct keyword entry points, deduplicated homepage, selected state, booking CTAs, original content and canonical');
