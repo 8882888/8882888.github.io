@@ -85,3 +85,10 @@ test('additional non-capital dining destinations have distinct conditional local
  assert.equal(new Set(outputs).size,cases.length);
  assert.equal(guide('미확인 식당 지역','면'),'');
 });
+
+test('lake, mountain, coastal and food-specialty district guides remain distinct and conditional',()=>{
+ const cases=[["경기도 의왕시","시","백운호수대리운전"],["경기도 양평군","군","양평"],["경기도 양평군 서종면","면","서종면대리운전"],["대구광역시 동구","구","팔공산대리운전"],["울산광역시 울주군","군","언양·봉계"],["울산광역시 울주군 언양읍","읍","언양대리운전"],["충청남도 공주시","시","동학사대리운전"],["충청북도 충주시","시","수안보대리운전"],["전라남도 여수시","시","여수"],["전라남도 여수시 돌산읍","읍","돌산대리운전"],["제주특별자치도 제주시","시","제주"],["제주특별자치도 제주시 애월읍","읍","애월대리운전"]];
+ const outputs=cases.map(([name,level,word])=>{const out=guide(name,level);assert.ok(out.includes(word),name);assert.ok(out.includes('대리비'));assert.ok(out.includes('/daeri/activities/food/'));assert.equal(guide(name,level,'taksong'),'');return out});
+ assert.equal(new Set(outputs).size,cases.length);
+ assert.equal(guide('미확인 지역','읍'),'');
+});
