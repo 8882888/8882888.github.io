@@ -52,3 +52,19 @@ test('regional service function delegates to the shared module',()=>{
  const server=fs.readFileSync(path.join(root,'server.js'),'utf8');
  assert.ok(server.includes("require('./lib/regional-answer-v2.cjs').render("));
 });
+
+const {renderSuburbanDiningGuide}=require('../lib/regional-answer-v2.cjs');
+const guide=(full_name,level='읍',kind='daeri',sourceTopic='',sourceDetail='')=>renderSuburbanDiningGuide({r:{full_name,level},kind,sourceTopic,sourceDetail,esc});
+test('six verified city and township destination pages show distinct booking guidance',()=>{
+ const cases=[['경기도 김포시','시','석모리'],['경기도 김포시 양촌읍','읍','석모리대리운전'],['경기도 포천시','시','고모리'],['경기도 포천시 소흘읍','읍','고모리대리운전'],['경기도 양주시','시','장흥·일영·송추'],['경기도 양주시 장흥면','면','송추유원지대리운전']];
+ const result=cases.map(([name,level,term])=>{const out=guide(name,level);assert.ok(out.includes(term));assert.ok(out.includes('대리비'));assert.ok(out.includes('/daeri/activities/food/'));assert.equal(guide(name,level,'taksong'),'');return out});
+ assert.equal(new Set(result).size,6);
+});
+test('national fallback is conditional on existing locality evidence, not invented place data',()=>{
+ assert.match(guide('전북특별자치도 완주군','군','daeri','봉동 산업시설'),/산업단지 주변 식당/);
+ assert.match(guide('검증된 장소','면','daeri','골프장'),/식당 주차장/);
+ assert.equal(guide('미확인 지역','동'),'');
+ assert.equal(guide('미확인 지역','시도','daeri','산업단지'),'');
+ assert.equal(guide('미확인 지역','동','taksong','골프장'),'');
+ assert.doesNotMatch(guide('경기도 김포시 양촌읍'),/즉시 배차|운행완료|고정요금/);
+});
