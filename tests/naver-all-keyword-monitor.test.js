@@ -134,7 +134,7 @@ for(let hour=0;hour<12;hour++){
  for(const [group,list] of Object.entries(FOCUS_GROUPS)){
   const eligible=list.filter(q=>curatedOnly.has(q)&&!PRIORITY.includes(q));
   // Keep the increased commercial and course-search coverage while testing the actual rotation.
-  const quota={kangwon:2,price:3,cycling:4,mountain:3,night:2,niche:2,truck:4}[group];
+  const quota={kangwon:2,price:3,cycling:4,mountain:3,night:2,niche:2,contactFare:2,truck:4}[group];
   assert.ok(Number.isInteger(quota),`missing expected quota: ${group}`);
   assert.equal(p.coverage.focusGroups[group].perRun,Math.min(quota,eligible.length),group);
   assert.equal(p.queries.filter(q=>eligible.includes(q)).length,Math.min(quota,eligible.length),group);
@@ -159,3 +159,8 @@ for(const [q,dest] of [
  ['송도수출단지탁송금액','/business/export-port/']]){assert.equal(niche.resolve(q),dest,q);assert.ok(nicheOwners[dest],dest);assert.ok(inv.curated.includes(q),q);}
 assert.equal(niche.resolve('미확인유원지대리운전전화번호'),null);
 assert.equal(niche.resolve('미확인수출단지탁송금액'),null);
+
+for(const q of FOCUS_GROUPS.contactFare){assert.ok(inv.curated.includes(q),q);assert.ok(nicheOwners[targetFor(q,truckTargets)],q);}
+assert.equal(FOCUS_GROUPS.contactFare.length,24);
+assert.equal(targetFor('부산탁송전화번호',truckTargets),'/taksong/busan/');
+assert.equal(targetFor('대구탁송금액',truckTargets),'/taksong/daegu/');
