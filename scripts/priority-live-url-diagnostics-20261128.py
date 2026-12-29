@@ -26,6 +26,8 @@ PATHS = [
     "/business/used-car/", "/business/", "/service/card-daeri/",
 ]
 SPECIAL_SERVICE_PATHS = set(PATHS[-5:])
+REGIONAL_CONTACT_PATHS = {"/taksong/busan/", "/taksong/daegu/", "/taksong/incheon/", "/taksong/seoul/", "/taksong/gyeongnam/changwon-si/", "/taksong/gyeonggi/suwon-si/"}
+PATHS += sorted(REGIONAL_CONTACT_PATHS)
 # Recheck the two coastal destinations previously flagged for similar content.
 PATHS += [f"/{kind}/coast/{place}/" for kind in ("daeri", "taksong")
           for place in ("302819d23de3e6ffb046", "24768d2c4b08c99a81a6")]
@@ -168,6 +170,17 @@ def inspect(path):
             result["telephone_link_present"] = "tel:18114294" in parser.links
             if not result["telephone_link_present"]:
                 issues.append("missing_telephone_link")
+        if path in REGIONAL_CONTACT_PATHS:
+            result["regional_contact_present"] = "regional-contact-price-20261230" in parser.ids
+            result["telephone_link_present"] = "tel:18114294" in parser.links
+            result["regional_quote_form_present"] = "regional-direct-route-quote-20261107" in parser.ids
+            if not all(result[key] for key in ("regional_contact_present", "telephone_link_present", "regional_quote_form_present")):
+                issues.append("regional_contact_or_quote_missing")
+            if path == "/taksong/gyeongnam/changwon-si/":
+                if not all(term in result["title"] for term in ("창원탁송", "비용", "전화번호", "실제 운행후기")):
+                    issues.append("changwon_contact_title_missing")
+                if not result["description"] or not all(term in result["description"] for term in ("1811-4294", "예상요금", "전화번호")):
+                    issues.append("changwon_contact_description_missing")
         if "/coast/" in path:
             result["telephone_link_present"] = "tel:18114294" in parser.links
             if not result["telephone_link_present"]:
