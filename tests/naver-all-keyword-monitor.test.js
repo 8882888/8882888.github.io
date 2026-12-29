@@ -42,6 +42,13 @@ for(const q of [...inv.truckCostQueries,...inv.truckCombinationQueries,...inv.ty
 for(const q of ['1톤고소작업차탁송','1톤고소작업차탁송비용','스카이차탁송견적'])assert.equal(targetFor(q,truckTargets),'/service/aerial-work-truck-taksong/',q);
 for(const q of ['3.5톤사다리차탁송','3.5톤사다리차탁송견적'])assert.equal(targetFor(q,truckTargets),'/service/ladder-truck-taksong/',q);
 assert.equal(targetFor('25톤암롤탁송비용',truckTargets),'/service/heavy-truck-taksong/');
+const niche=require('../lib/niche-commercial-intents-20261229.cjs');
+for(const q of niche.queries){assert.ok(inv.curated.includes(q),q);assert.ok(niche.resolve(q),q);}
+for(const [q,dest] of [['병원대리운전','/places/병원/'],['대학병원대리운전예약','/places/병원/'],['송도수출단지탁송세금계산서','/business/export-port/'],['중고화물차매매단지탁송','/business/used-car/'],['산업단지화물차탁송','/business/#industrial-logistics'],['경매장탁송세금계산서','/business/auction/']])assert.equal(targetFor(q,truckTargets),dest,q);
+for(const q of ['병원','임의병원대리운전','택배배송','임의수출단지탁송'])assert.equal(niche.resolve(q),null,q);
+const nicheOwners=require('../data/sitemap-url-owners.json');
+assert.equal(nicheOwners['/places/병원/'],'/sitemap-regional-guides.xml');
+for(const path of ['/business/','/business/export-port/','/business/used-car/','/business/auction/'])assert.ok(nicheOwners[path],path);
 assert.equal(targetFor('강원랜드대리운전',truckTargets),'/daeri/gangwon/jeongseon-gun/sabuk-eup/');
 assert.equal(targetFor('섬진강자전거길종주',truckTargets),'/route-taksong/courses/seomjin/');
 assert.equal(targetFor('서울특별시 강남구 역삼동대리운전',truckTargets),null);
@@ -121,7 +128,7 @@ for(let hour=0;hour<12;hour++){
  for(const [group,list] of Object.entries(FOCUS_GROUPS)){
   const eligible=list.filter(q=>curatedOnly.has(q)&&!PRIORITY.includes(q));
   // Keep the increased commercial and course-search coverage while testing the actual rotation.
-  const quota={kangwon:2,price:3,cycling:4,mountain:3,night:2,truck:4}[group];
+  const quota={kangwon:2,price:3,cycling:4,mountain:3,night:2,niche:2,truck:4}[group];
   assert.ok(Number.isInteger(quota),`missing expected quota: ${group}`);
   assert.equal(p.coverage.focusGroups[group].perRun,Math.min(quota,eligible.length),group);
   assert.equal(p.queries.filter(q=>eligible.includes(q)).length,Math.min(quota,eligible.length),group);

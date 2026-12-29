@@ -5,6 +5,7 @@ const path = require('node:path');
 const {inspect, QUERIES, FOCUS_150, COMPARISONS, TARGET_LANDINGS} = require('./naver-web-monitor');
 const ROOT = path.resolve(__dirname, '..');
 const specialTruckTarget=require('../lib/special-vehicle-keywords.cjs');
+const nicheCommercialIntents=require('../lib/niche-commercial-intents-20261229.cjs');
 const {variants,supplementalVariants}=require('../lib/keyword-canonical-bridge');
 const SUFFIXES = ['대리운전','탁송','자동차탁송','24시대리운전','24시탁송','카드대리운전','화물차탁송'];
 const PRIORITY = ['강원랜드대리운전','전국대리운전','전국자동차탁송','전국화물차탁송','카드대리운전','24시대리운전','자동차탁송 비용 조회','화물차탁송비용'];
@@ -50,7 +51,7 @@ const SPECIAL_TARGETS = Object.freeze({
   '낙동강 자전거길종주탁송':'/route-taksong/courses/nakdonggang/'
 });
 function targetFor(query,truckQueries,regionalTargets=new Map()){
-  return SPECIAL_TARGETS[query]||TARGET_LANDINGS[query]||regionalTargets.get(query)||(truckQueries.has(query)?specialTruckTarget.resolve(query.replace(/탁송(?:비용조회|요금조회|비용|요금|견적|예약|문의|업체)$/,'탁송'))||'/service/heavy-truck-taksong/':null);
+  return SPECIAL_TARGETS[query]||TARGET_LANDINGS[query]||nicheCommercialIntents.resolve(query)||regionalTargets.get(query)||(truckQueries.has(query)?specialTruckTarget.resolve(query.replace(/탁송(?:비용조회|요금조회|비용|요금|견적|예약|문의|업체)$/,'탁송'))||'/service/heavy-truck-taksong/':null);
 }
 // Exact full name and unique final name only. Ambiguous short locality names
 // must not be assigned arbitrarily. Service paths come from the existing census,
@@ -183,7 +184,7 @@ function inventory(root=ROOT) {
     if(Array.isArray(data.priority))curatedRecords.push(...data.priority);
     if(f==='cycling-search-keywords-20261106.json')for(const group of Object.values(data.groups||{}))if(Array.isArray(group))structuredKeywords.push(...group.filter(t=>typeof t==='string'));
   }
-  const curated=unique([...structuredKeywords,...QUERIES,...FOCUS_150,...Object.keys(TARGET_LANDINGS),...PRIORITY,...EXTRA,...types,...truckCombinationQueries,...truckCostQueries,...tons.flatMap(t=>[t+'탁송',t+'화물차탁송']),...destinationTerms]);
+  const curated=unique([...structuredKeywords,...nicheCommercialIntents.queries,...QUERIES,...FOCUS_150,...Object.keys(TARGET_LANDINGS),...PRIORITY,...EXTRA,...types,...truckCombinationQueries,...truckCostQueries,...tons.flatMap(t=>[t+'탁송',t+'화물차탁송']),...destinationTerms]);
   const exclude=new Set(curated);
   const regional=unique(names.flatMap(n=>SUFFIXES.map(s=>n+s))).filter(q=>!exclude.has(q));
   return {regions, curated, regional, types, tons, truckCombinationQueries, truckCostQueries, curatedRecords};
@@ -202,6 +203,7 @@ const FOCUS_GROUPS=Object.freeze({
   cycling:['통일전망대자전거길종주탁송','통일전망대경포대탁송','통일전망대영덕탁송','국토종주자전거길종주탁송','섬진강인증센터탁송','영산강인증센터탁송','동해안인증센터탁송','담양댐영산강하굿둑탁송','임실배알도탁송','낙동강 자전거길종주탁송','백두대간 자전거 종주방법','낙동강자전거길종주','낙동강자전거길종주탁송','낙동강길종주','섬진강자전거길종주','섬진강자전거길종주탁송','섬진강자전거길 완벽정리','섬진강길종주','섬진강자전거길','동해안자전거길종주탁송','동해안자전거길종주탁송완벽정리','동해안길종주','국토종주자전거길','국토종주자전거길탁송','국토종주자전거길 완벽정리','영산강자전거길종주탁송','금강자전거길종주탁송'],
   mountain:['설악산탁송','설악산종주탁송','설악산탁송 요금표','오색소공원탁송','백담사탁송','한계령탁송','지리산탁송','지리산종주탁송','지리산탁송 요금표','성삼재중산리탁송','덕유산탁송'],
   night:['법인카드대리운전','법인대리운전','새벽대리운전','야간대리운전','24시탁송'],
+  niche:nicheCommercialIntents.focus,
   truck:['법인화물차탁송','화물차탁송 세금계산서','5톤탁송','5톤무진동탁송','무진동화물차탁송','군포복합물류센터탁송','군포복합물류센터 5톤탁송','25톤암롤탁송','25톤카고탁송','25톤탱크로리탁송','특수차탁송','화물차탁송요금','1톤카고탁송','2.5톤탑차탁송','3.5톤냉동탑차탁송','5톤윙바디탁송','5톤윙바디탁송비용','11톤카고탁송','11톤윙바디탁송','14톤냉동탑차탁송','25톤덤프트럭탁송','25톤윙바디탁송','25톤카고탁송견적','25톤탱크로리탁송비용','25톤암롤탁송비용','5톤급수차탁송','5톤살수차탁송','5톤준설차탁송','5톤진공흡입차탁송','1톤고소작업차탁송','3.5톤사다리차탁송','5톤카고크레인탁송','5톤집게차탁송','추레라헤드탁송','셀프로더탁송','특장차탁송견적']
 });
 function curatedSelection(curated,slot){
