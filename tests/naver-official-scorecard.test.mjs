@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {compareOfficial,searchComparison,delta,fromDatedOwnerReport,prioritizeOwnerDocuments,selectDatedOwnerReports} from '../scripts/report-naver-official-scorecard.mjs';
+import {compareOfficial,searchComparison,delta,fromDatedOwnerReport,prioritizeOwnerDocuments,selectDatedOwnerReports,buildSearchEffectQueues,summarizePhoneDashboard} from '../scripts/report-naver-official-scorecard.mjs';
 const baseline={officialIndexBaseline:{indexed:14,collectionLimited:1,excluded:0,observedAt:'2026-11-05'}};
 const searchBase={source:'owner',period:'최근 30일',last_updated:'2026-11-05',totals:{clicks:69,impressions_approx:1800,ctr_percent:3.8}};
 test('no current owner data means no invented Naver index gains',()=>{
@@ -156,4 +156,33 @@ test('December 9 search data and December 8 official diagnosis remain separate a
  assert.equal(raw.diagnosis.indexedUrls,null);
  assert.equal(compareOfficial({officialIndexBaseline:{indexed:14,collectionLimited:0,excluded:0,observedAt:'2026-12-05'}},current).status,'OFFICIAL_UNCHANGED');
  assert.equal(prioritizeOwnerDocuments(raw)[0].path,'/daeri/gangwon/gangreung-si/');
+});
+
+test('search effect queues separate zero-click pages, low CTR, unknown keyword exposure, rank and phone taps',()=>{
+ const report={sourceType:'owner_reported_naver_searchadvisor',scope:'WEB_SEARCH_ONLY',updatedAt:'2026-12-29',window:'최근 30일',devices:'PC + Mobile',topDocuments:[
+ {path:'/daeri/',impressions:600,clicks:3,ctrPercent:0.5},{path:'/service/golf/',impressions:120,clicks:0,ctrPercent:0},{path:'/taksong/',impressions:0,clicks:0,ctrPercent:0}],topQueries:[{query:'24시탁송',impressions:0,clicks:0,ctrPercent:0},{query:'자동차탁송 비용조회',impressions:150,clicks:0,ctrPercent:0}]};
+ const result=buildSearchEffectQueues(report);
+ assert.deepEqual(result.documentCtrQueue.map(x=>x.path),['/service/golf/','/daeri/']);
+ const hub=q=>result.nationalHubQueue.find(x=>x.query===q);
+ assert.equal(hub('24시탁송').priority,'REPORTED_ZERO_IMPRESSIONS');
+ assert.equal(hub('전국대리운전').priority,'UNOBSERVED_NOT_ZERO');
+ assert.equal(hub('전국대리운전').impressions,null);
+ assert.equal(hub('자동차 탁송 비용 조회').priority,'IMPRESSIONS_WITHOUT_CLICKS');
+ assert.equal(hub('자동차 탁송 비용 조회').actualLandingPath,null);
+ assert.equal(hub('자동차 탁송 비용 조회').averagePosition,null);
+ assert.equal(hub('자동차 탁송 비용 조회').organicKeywordPhoneClicks,null);
+ assert.equal(result.phoneMeasurement.completedCalls,null);
+ assert.equal(buildSearchEffectQueues(null).nationalHubQueue.every(x=>x.impressions===null),true);
+});
+
+test('phone dashboard sample never infers organic keyword or page total and keeps today/lifetime separate',()=>{
+ const phone=summarizePhoneDashboard({total_phone_clicks:10,today_phone_clicks:2,phone_sources:[{day:'2026-12-29',page:'/fare/',source:'네이버 경유(검색 여부 미확인)',clicks:2},{day:'2026-12-29',page:'/fare/kw/test',source:'직접 방문',clicks:1},{day:'',page:'',source:'기존 클릭',clicks:7}]},'2026-12-29');
+ assert.equal(phone.totalPhoneClicks,10);assert.equal(phone.todayPhoneClicks,2);
+ assert.equal(phone.recentAggregateRows.length,2);
+ assert.equal(phone.recentAggregateRows[1].attribution,'EXPLICIT_CAMPAIGN_TAG_NOT_ORGANIC_QUERY');
+ const report=buildSearchEffectQueues(null,phone);
+ assert.equal(report.phoneMeasurement.dashboard.todayPhoneClicks,2);
+ assert.equal(report.phoneMeasurement.organicKeywordPhoneClicks,null);
+ assert.equal(report.phoneMeasurement.pagePhoneClicks,null);
+ assert.equal(summarizePhoneDashboard({total_phone_clicks:1,today_phone_clicks:2},'2026-12-29'),null);
 });

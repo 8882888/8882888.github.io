@@ -8,6 +8,8 @@ on:
     paths:
       - scripts/naver-all-keyword-monitor.js
       - tests/naver-all-keyword-monitor.test.js
+      - scripts/report-naver-official-scorecard.mjs
+      - tests/naver-official-scorecard.test.mjs
       - .github/workflows/naver-all-keyword-monitor.yml
 permissions:
   contents: read
@@ -30,10 +32,21 @@ jobs:
           NAVER_SEARCH_CLIENT_ID: ${{ secrets.NAVER_SEARCH_CLIENT_ID }}
           NAVER_SEARCH_CLIENT_SECRET: ${{ secrets.NAVER_SEARCH_CLIENT_SECRET }}
         run: node scripts/naver-all-keyword-monitor.js
+      - name: Build separate search CTR, core hub and phone tap evidence
+        if: always()
+        env:
+          SEO_PHONE_METRICS_READONLY: '1'
+        run: |
+          node --check scripts/report-naver-official-scorecard.mjs
+          SEO_PHONE_METRICS_READONLY=0 node --test tests/naver-official-scorecard.test.mjs
+          node scripts/report-naver-official-scorecard.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: nationwide-keyword-search-evidence
-          path: naver-all-keyword-result.json
+          path: |
+            naver-all-keyword-result.json
+            naver-official-scorecard.json
+            naver-official-scorecard.md
           if-no-files-found: warn
           retention-days: 14

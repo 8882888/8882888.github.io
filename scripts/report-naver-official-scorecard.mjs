@@ -94,6 +94,91 @@ export function prioritizeOwnerDocuments(report){
   .map(row=>({...row,review:'Inspect current search query, rank and actual Naver recrawl before another title edit'}))
   .sort((a,b)=>b.impressions-a.impressions||a.ctrPercent-b.ctrPercent);
 }
+// Separate owner-reported query metrics from page metrics and editorial targets.
+// A missing Top-table row is not zero impressions, nor is a hub target a
+// measured query-to-URL match. Naver rank and organic keyword-to-phone taps
+// are not supplied by this report format.
+export const NATIONAL_HUB_TARGETS=Object.freeze([
+ ['전국대리운전','/daeri/'],['전국자동차탁송','/taksong/'],['24시대리운전','/daeri/'],
+ ['24시탁송','/special/24-hour-service/'],['카드대리운전','/service/card-daeri/'],
+ ['법인대리운전','/service/corporate/'],['골프장대리운전','/service/golf/'],
+ ['장거리대리운전','/service/long-distance-daeri/'],['장거리탁송','/service/long-distance-taksong/'],
+ ['자동차 탁송 비용 조회','/fare/'],['차량 탁송 비용 조회','/fare/'],
+ ['대리운전 비용 조회','/fare/'],['전국화물차탁송','/service/heavy-truck-taksong/'],
+ ['서비스센터탁송','/service/taksong/'],['전국자전거길종주탁송','/route-taksong/']
+]);
+const queryKey=value=>String(value??'').normalize('NFKC').replace(/\s+/g,'');
+const validPerformanceRow=row=>row&&count(row.impressions)&&count(row.clicks)&&row.clicks<=row.impressions;
+function observedMetrics(row){
+ if(!validPerformanceRow(row))return {impressions:null,clicks:null,ctrPercent:null,averagePosition:null,organicKeywordPhoneClicks:null};
+ return {impressions:row.impressions,clicks:row.clicks,
+  ctrPercent:Number.isFinite(row.ctrPercent)&&row.ctrPercent>=0&&row.ctrPercent<=100?row.ctrPercent:row.impressions?Math.round(10000*row.clicks/row.impressions)/100:null,
+  averagePosition:null,organicKeywordPhoneClicks:null};
+}
+function performancePriority(m){
+ if(m.impressions===null)return 'UNOBSERVED_NOT_ZERO';
+ if(m.impressions===0)return 'REPORTED_ZERO_IMPRESSIONS';
+ if(m.clicks===0)return 'IMPRESSIONS_WITHOUT_CLICKS';
+ if(m.impressions>=100&&m.ctrPercent!==null&&m.ctrPercent<2)return 'LOW_CTR_REVIEW';
+ return 'MONITOR';
+}
+export function summarizePhoneDashboard(payload,observedAt){
+ if(!validDate(observedAt)||!count(payload?.total_phone_clicks)||!count(payload?.today_phone_clicks)||payload.today_phone_clicks>payload.total_phone_clicks)return null;
+ // The public dashboard returns at most 12 recent aggregate rows plus a
+ // historical unattributed row. Never infer that missing pages had no taps.
+ const sample=(Array.isArray(payload.phone_sources)?payload.phone_sources:[])
+  .filter(row=>validDate(row.day)&&typeof row.page==='string'&&row.page.startsWith('/')&&
+   !row.page.includes('?')&&!row.page.includes('#')&&row.page.length<=160&&count(row.clicks))
+  .map(row=>({day:row.day,page:row.page,source:String(row.source??'').slice(0,80),clicks:row.clicks,
+    attribution:row.page.includes('/kw/')?'EXPLICIT_CAMPAIGN_TAG_NOT_ORGANIC_QUERY':'EVENT_PAGE_AND_REFERRER_ONLY'}));
+ return {observedAt,totalPhoneClicks:payload.total_phone_clicks,todayPhoneClicks:payload.today_phone_clicks,
+  recentAggregateRows:sample,coverage:'Dashboard recent aggregate sample only, not full URL or keyword attribution'};
+}
+async function readLivePhoneDashboard(){
+ try{
+  const client=fs.readFileSync(path.join(root,'assets/traffic-analytics.js'),'utf8');
+  const endpoint=client.match(/const root='(https:\/\/[a-z0-9]+\.supabase\.co\/rest\/v1\/rpc\/)';/)?.[1];
+  const publicKey=client.match(/const key='(sb_publishable_[A-Za-z0-9_-]+)';/)?.[1];
+  if(!endpoint||!publicKey)return null;
+  // Only the existing stable aggregate dashboard RPC; never call event-writing RPCs.
+  const response=await fetch(endpoint+'site_traffic_dashboard',{method:'POST',headers:{apikey:publicKey,'Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(12000)});
+  if(!response.ok)return null;
+  const data=await response.json(),observedAt=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  return summarizePhoneDashboard(Array.isArray(data)?data[0]:data,observedAt);
+ }catch{return null}
+}
+export function buildSearchEffectQueues(report,phoneSnapshot=null){
+ const verified=report?.sourceType==='owner_reported_naver_searchadvisor'&&report.scope==='WEB_SEARCH_ONLY'&&validDate(report.updatedAt);
+ const rawPages=verified&&Array.isArray(report.topDocuments)?report.topDocuments:[];
+ const rawQueries=verified&&Array.isArray(report.topQueries)?report.topQueries:[];
+ const pages=rawPages.filter(validPerformanceRow).map(row=>{
+  const metrics=observedMetrics(row),priority=performancePriority(metrics);
+  return {path:row.path,...metrics,priority,smallSample:metrics.impressions<100,
+   rankKnown:false,pagePhoneClicks:null,action:'Review current title, snippet, rank and recrawl before editing'};
+ }).filter(row=>['IMPRESSIONS_WITHOUT_CLICKS','LOW_CTR_REVIEW'].includes(row.priority))
+ .sort((a,b)=>(a.priority==='IMPRESSIONS_WITHOUT_CLICKS'?0:1)-(b.priority==='IMPRESSIONS_WITHOUT_CLICKS'?0:1)||b.impressions-a.impressions);
+ const queries=rawQueries.filter(validPerformanceRow).map(row=>({query:row.query,...observedMetrics(row),actualLandingPath:null,priority:performancePriority(observedMetrics(row))}));
+ const byQuery=new Map();
+ for(const row of rawQueries.filter(validPerformanceRow)){
+  const key=queryKey(row.query);
+  // Avoid conflating separate reported variants when normalized spellings collide.
+  if(byQuery.has(key))byQuery.set(key,null);else byQuery.set(key,row);
+ }
+ const hubs=NATIONAL_HUB_TARGETS.map(([query,intendedHubPath])=>{
+  const row=byQuery.get(queryKey(query)),metrics=observedMetrics(row),priority=performancePriority(metrics);
+  return {query,intendedHubPath,actualLandingPath:null,...metrics,priority,
+   action:priority==='REPORTED_ZERO_IMPRESSIONS'?'Strengthen existing canonical hub; verify discovery and index status':
+    priority==='UNOBSERVED_NOT_ZERO'?'Verify query exposure first; review existing hub without assuming zero':
+    ['IMPRESSIONS_WITHOUT_CLICKS','LOW_CTR_REVIEW'].includes(priority)?'Review snippet and intent using verified query-to-page evidence':'Monitor'};
+ });
+ return {dataUpdatedAt:verified?report.updatedAt:null,window:verified?report.window:null,device:verified?report.devices:null,
+  source:'Owner-reported Naver Web Search, separate Top query and document tables',
+  documentCtrQueue:pages,observedQueryMetrics:queries,nationalHubQueue:hubs,
+  phoneMeasurement:{organicKeywordPhoneClicks:null,pagePhoneClicks:null,completedCalls:null,
+   source:'Separate site phone-button event aggregates; page/referrer or explicit campaign tag only. A tap is not a completed call.',
+   status:phoneSnapshot?'READ_ONLY_DASHBOARD_SAMPLE':'NO_MATCHED_PHONE_EVENT_REPORT_SUPPLIED',dashboard:phoneSnapshot},
+  limitations:'Omitted Top-table queries are unobserved, not zero. Intended hub is editorial, not measured landing URL. Rank, phone event data and causal SEO effects remain unknown without separate evidence.'};
+}
 const supplied=process.env.NAVER_SEARCHADVISOR_SNAPSHOT_FILE
  ?JSON.parse(fs.readFileSync(process.env.NAVER_SEARCHADVISOR_SNAPSHOT_FILE,'utf8'))
  :baseline.latestOfficialSnapshot??latestStoredSnapshot;
@@ -105,11 +190,13 @@ const recentSearchBase=previous&&supplied?.search?.updatedAt>previous.search.upd
 const search=searchComparison(recentSearchBase,supplied);
 const technical=optional('seo-priority-live-report.json')?.summary??null;
 const quality=optional('ai-index-quality-review.json')?.totals??null;
+const phoneSnapshot=process.env.SEO_PHONE_METRICS_READONLY==='1'?await readLivePhoneDashboard():null;
 const report={generatedAt:new Date().toISOString(),site:baseline.site,
  scope:'OFFICIAL owner-reported data vs independent crawl and content tests',
  official,search,technical,quality,
  ownerEvidence:{source:'dated owner reports, not live Search Advisor API',storedDiagnosisDate:selected.latestDiagnosis?.diagnosis.updatedAt??null,storedDiagnosisReportedAt:selected.latestDiagnosis?.reportedAt??null,storedSearchDate:selected.latestSearch?.updatedAt??null,storedSearchReportedAt:selected.latestSearch?.reportedAt??null,actualCrawlerTotalsAvailable:count(supplied?.crawl?.completed)},
  ownerDocumentReviewQueue:prioritizeOwnerDocuments(datedOwnerReport),
+ searchEffectQueues:buildSearchEffectQueues(datedOwnerReport,phoneSnapshot),
  interpretation:'Official indexed count is only from the authenticated Search Advisor Site Diagnosis; unavailable current value means NO index-growth claim. Synthetic Yeti, sitemap and quality counts are NOT the official index count.',
  dataLag:'Naver Search Advisor exposure/click reports can lag by approximately one week; compare aligned windows and do not equate clicks with calls.',
  actionPriority:technical&&(
@@ -137,6 +224,21 @@ const md=[
  '| CTR (30일) | '+safe(search.baseline.ctrPercent)+'% | '+safe(search.current?.ctrPercent)+'% | '+(search.ctrDeltaPercentagePoints===undefined?'미확인':safe(search.ctrDeltaPercentagePoints))+'%p |',
  '',
  '**출처 제한:** URL TOP 표의 14개 표시 행은 공식 색인 14개라는 뜻이 아닙니다. 날짜가 확인되지 않은 과거 색인 주장도 공식 비교값에서 제외합니다. 클릭·노출 기준은 '+search.baseline.date+'의 사용자 제공 자료. 검색 클릭은 전화 상담 수가 아닙니다.',
+ '',
+ '## 검색 성과 개선 대기열 (별도 집계)',
+ '',
+ '- 자료 날짜: '+safe(report.searchEffectQueues.dataUpdatedAt)+' / '+safe(report.searchEffectQueues.window),
+ '- 노출 무클릭 우선, 낮은 CTR 다음. TOP 목록 미포함은 노출 0이 아닙니다.',
+ '',
+ '| URL | 노출 | 클릭 | CTR | 우선순위 |',
+ '|---|---:|---:|---:|---|',
+ ...report.searchEffectQueues.documentCtrQueue.map(x=>'| '+x.path+' | '+safe(x.impressions)+' | '+safe(x.clicks)+' | '+safe(x.ctrPercent)+'% | '+x.priority+' |'),
+ '',
+ '| 핵심 검색어 | 개선 대상 허브 (실제 유입 URL 아님) | 노출 | 클릭 | CTR | 순위 | 전화클릭 |',
+ '|---|---|---:|---:|---:|---:|---:|',
+ ...report.searchEffectQueues.nationalHubQueue.map(x=>'| '+x.query+' | '+x.intendedHubPath+' | '+safe(x.impressions)+' | '+safe(x.clicks)+' | '+safe(x.ctrPercent)+(x.ctrPercent===null?'':'%')+' | '+safe(x.averagePosition)+' | '+safe(x.organicKeywordPhoneClicks)+' |'),
+ '',
+ '- 전화 클릭: '+(phoneSnapshot?'조회 '+phoneSnapshot.observedAt+' · 누적 '+phoneSnapshot.totalPhoneClicks+'회 · 오늘 '+phoneSnapshot.todayPhoneClicks+'회':'별도 운영 버튼 이벤트 자료 미확보')+'. 자연검색어별 전화 클릭은 확인되지 않습니다. 통화 연결·예약과 구분합니다.',
  '',
  '## 실제 서버 자동 검사 (공식 색인 통계 아님)',
  '',
