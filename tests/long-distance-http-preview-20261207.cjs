@@ -21,6 +21,9 @@ const child=spawn(process.execPath,['server.js'],{cwd:root,env:{...process.env,P
    passed++;console.log('LONG_DISTANCE_API_PASS',query,target);
   }
  }
- assert.equal(passed,32);
- console.log('PASS 32 long distance HTTP preview intents; local server only');
+ const allTerms=cards.topics.filter(t=>t.slug==='long-daeri'||t.slug==='long-taksong').flatMap(t=>t.terms);
+ assert.equal(new Set(allTerms).size,allTerms.length,'Long-distance search terms must be unique');
+ assert.equal(passed,allTerms.length,'Every registered long-distance term must be verified over HTTP');
+ assert.ok(passed>=40,'Preserve the original 32 intents and the 8 added cost/quote intents');
+ console.log('PASS '+passed+' long distance HTTP preview intents; local server only');
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>child.kill());
