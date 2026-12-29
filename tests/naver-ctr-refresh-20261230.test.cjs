@@ -23,8 +23,11 @@ test('five reviewed canonical snippets describe actual phone and quote intent wi
   assert.ok(result.includes('<title>'+rule.title+'</title>')&&result.includes('name="description" content="'+rule.description+'"')&&result.includes('property="og:description" content="'+rule.description+'"'));
   assert.ok(result.includes('<link rel="canonical" href="'+url+'">')&&result.includes('name="robots" content="index,follow"')&&result.endsWith(body+'</html>'));
  }
- assert.match(rules.get('/daeri/gangwon/gangreung-si/').title,/^강릉대리운전 요금조회·전화번호/);
- assert.match(rules.get('/taksong/gangwon/gangreung-si/').title,/^강릉탁송 비용조회·전화번호/);
+ assert.equal(rules.get('/daeri/gangwon/gangreung-si/').title,'강릉대리운전 요금조회·전화예약 | 경포·안목·주문진·심야·장거리 | 전국대리운전');
+ assert.match(rules.get('/daeri/gangwon/gangreung-si/').description,/강릉대리운전 요금조회.*경포·안목·교동·주문진/);
+ assert.equal(rules.get('/taksong/gangwon/gangreung-si/').title,'강릉탁송 비용조회 | 자동차탁송·강릉역·장거리 차량회수 | 전국대리운전');
+ assert.match(rules.get('/taksong/gangwon/gangreung-si/').description,/강릉 자동차탁송 비용조회.*동해안 차량회수/);
+ assert.match(rules.get('/').description,/예상요금/);
  assert.equal(rules.get('/daeri/').title,'전국대리운전 비용 조회·전화예약 | 심야·장거리·24시');
  assert.equal(rules.get('/taksong/').title,'전국 자동차탁송 비용 조회 | 출발·도착 예상요금·예약');
 });
