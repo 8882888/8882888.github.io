@@ -23,6 +23,11 @@ console.log(JSON.stringify(a.coverage));
 
 const {diagnose}=require('../scripts/naver-all-keyword-monitor');
 assert.ok(inv.truckCostQueries.length>1500);
+assert.ok(inv.truckCombinationQueries.length>=500);
+for(const q of ['1톤카고탁송','5톤윙바디탁송','25톤암롤탁송','5톤준설차탁송','25톤탱크로리탁송']){
+ assert.ok(inv.truckCombinationQueries.includes(q),q);
+ for(const suffix of ['', '비용','견적'])assert.ok(inv.curated.includes(q+suffix),q+suffix);
+}
 for(const q of ['25톤탁송비용','탱크로리탁송비용','윙바디탁송요금조회','냉동탑차탁송견적'])assert.ok(inv.curated.includes(q),q);
 const mismatch=diagnose({query:'카드대리운전',targetPath:'/service/card-daeri/',matches:[{url:'https://jeongukdaeri.kr/',position:8}],comparisons:{'example.com':[{position:2}]}});
 assert.equal(mismatch.visibility,'other-site-page-only');assert.equal(mismatch.competitorPositionGap,6);assert.equal(mismatch.targetBestPosition,null);
@@ -33,7 +38,10 @@ assert.equal(diagnose({error:'HTTP 429'}).visibility,'query-error');
 
 const {targetFor,truckTargetQueries}=require('../scripts/naver-all-keyword-monitor');
 const truckTargets=truckTargetQueries(inv);
-for(const q of [...inv.truckCostQueries,...inv.types,...inv.tons.map(t=>t+'화물차탁송')]) assert.equal(targetFor(q,truckTargets),'/service/heavy-truck-taksong/',q);
+for(const q of [...inv.truckCostQueries,...inv.truckCombinationQueries,...inv.types,...inv.tons.map(t=>t+'화물차탁송')]) assert.ok(['/service/heavy-truck-taksong/','/service/aerial-work-truck-taksong/','/service/ladder-truck-taksong/'].includes(targetFor(q,truckTargets)),q);
+for(const q of ['1톤고소작업차탁송','1톤고소작업차탁송비용','스카이차탁송견적'])assert.equal(targetFor(q,truckTargets),'/service/aerial-work-truck-taksong/',q);
+for(const q of ['3.5톤사다리차탁송','3.5톤사다리차탁송견적'])assert.equal(targetFor(q,truckTargets),'/service/ladder-truck-taksong/',q);
+assert.equal(targetFor('25톤암롤탁송비용',truckTargets),'/service/heavy-truck-taksong/');
 assert.equal(targetFor('강원랜드대리운전',truckTargets),'/daeri/gangwon/jeongseon-gun/sabuk-eup/');
 assert.equal(targetFor('섬진강자전거길종주',truckTargets),'/route-taksong/courses/seomjin/');
 assert.equal(targetFor('서울특별시 강남구 역삼동대리운전',truckTargets),null);
@@ -113,7 +121,7 @@ for(let hour=0;hour<12;hour++){
  for(const [group,list] of Object.entries(FOCUS_GROUPS)){
   const eligible=list.filter(q=>curatedOnly.has(q)&&!PRIORITY.includes(q));
   // Keep the increased commercial and course-search coverage while testing the actual rotation.
-  const quota={kangwon:2,price:3,cycling:4,mountain:3,night:2,truck:2}[group];
+  const quota={kangwon:2,price:3,cycling:4,mountain:3,night:2,truck:4}[group];
   assert.ok(Number.isInteger(quota),`missing expected quota: ${group}`);
   assert.equal(p.coverage.focusGroups[group].perRun,Math.min(quota,eligible.length),group);
   assert.equal(p.queries.filter(q=>eligible.includes(q)).length,Math.min(quota,eligible.length),group);

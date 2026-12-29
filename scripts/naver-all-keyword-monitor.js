@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {inspect, QUERIES, FOCUS_150, COMPARISONS, TARGET_LANDINGS} = require('./naver-web-monitor');
 const ROOT = path.resolve(__dirname, '..');
+const specialTruckTarget=require('../lib/special-vehicle-keywords.cjs');
 const {variants,supplementalVariants}=require('../lib/keyword-canonical-bridge');
 const SUFFIXES = ['대리운전','탁송','자동차탁송','24시대리운전','24시탁송','카드대리운전','화물차탁송'];
 const PRIORITY = ['강원랜드대리운전','전국대리운전','전국자동차탁송','전국화물차탁송','카드대리운전','24시대리운전','자동차탁송 비용 조회','화물차탁송비용'];
@@ -49,7 +50,7 @@ const SPECIAL_TARGETS = Object.freeze({
   '낙동강 자전거길종주탁송':'/route-taksong/courses/nakdonggang/'
 });
 function targetFor(query,truckQueries,regionalTargets=new Map()){
-  return SPECIAL_TARGETS[query]||TARGET_LANDINGS[query]||regionalTargets.get(query)||(truckQueries.has(query)?'/service/heavy-truck-taksong/':null);
+  return SPECIAL_TARGETS[query]||TARGET_LANDINGS[query]||regionalTargets.get(query)||(truckQueries.has(query)?specialTruckTarget.resolve(query.replace(/탁송(?:비용조회|요금조회|비용|요금|견적|예약|문의|업체)$/,'탁송'))||'/service/heavy-truck-taksong/':null);
 }
 // Exact full name and unique final name only. Ambiguous short locality names
 // must not be assigned arbitrarily. Service paths come from the existing census,
@@ -125,7 +126,7 @@ function reviewedRouteTargets(records,owners,excluded=new Set()){
   return targets;
 }
 function truckTargetQueries(inv){
-  return new Set([...inv.types,...inv.truckCostQueries,...inv.tons.flatMap(t=>[t+'탁송',t+'화물차탁송']),
+  return new Set([...inv.types,...inv.truckCombinationQueries,...inv.truckCostQueries,...inv.tons.flatMap(t=>[t+'탁송',t+'화물차탁송']),
     ...EXTRA.filter(q=>/화물차|탱크로리|암롯|암롤|무진동|군포복합물류센터|특수차|대형차|캠핑카|트레일러|^5톤/.test(q))]);
 }
 function pathOf(url) {
@@ -167,7 +168,11 @@ function inventory(root=ROOT) {
   const baseTruck=JSON.parse(fs.readFileSync(path.join(root,'data/nationwide-truck-types-20261122.json'),'utf8'));
   const extraTruck=JSON.parse(fs.readFileSync(path.join(root,'data/special-truck-types-20261126.json'),'utf8'));
   const truckAliases=unique([...baseTruck.types,...extraTruck.types].flatMap(t=>t.aliases));
-  const truckCostQueries=unique([...truckAliases.flatMap(t=>['비용','요금조회','견적','예약','문의','업체'].map(s=>t+'탁송'+s)),...tons.flatMap(t=>[t+'탁송비용',t+'화물차탁송비용',t+'탁송요금'])]);
+  const tableStart=truck.indexOf('<tbody',truck.indexOf('id="truck-filter-type"'));
+  const tableEnd=truck.indexOf('</tbody>',tableStart);
+  if(tableStart<0||tableEnd<=tableStart)throw Error('Missing visible truck tonnage/body consultation table');
+  const truckCombinationQueries=unique([...truck.slice(tableStart,tableEnd).matchAll(/(\d+(?:\.\d+)?톤[가-힣A-Za-z0-9]+탁송)/g)].map(m=>m[1]));
+  const truckCostQueries=unique([...truckAliases.flatMap(t=>['비용','요금조회','견적','예약','문의','업체'].map(s=>t+'탁송'+s)),...tons.flatMap(t=>[t+'탁송비용',t+'화물차탁송비용',t+'탁송요금']),...truckCombinationQueries.flatMap(q=>[q+'비용',q+'견적'])]);
   const catalog=JSON.parse(fs.readFileSync(path.join(root,'data/keywords/catalog.json'),'utf8'));
   const destinationTerms=(catalog.items||[]).filter(x=>x.state==='linked' && x.term).flatMap(x=>/자전거|종주|산행|설악산|지리산|덕유산/.test(x.term)?[x.term+'탁송']:[x.term+'대리운전',x.term+'탁송']);
   const structuredKeywords=[], curatedRecords=[];
@@ -178,10 +183,10 @@ function inventory(root=ROOT) {
     if(Array.isArray(data.priority))curatedRecords.push(...data.priority);
     if(f==='cycling-search-keywords-20261106.json')for(const group of Object.values(data.groups||{}))if(Array.isArray(group))structuredKeywords.push(...group.filter(t=>typeof t==='string'));
   }
-  const curated=unique([...structuredKeywords,...QUERIES,...FOCUS_150,...Object.keys(TARGET_LANDINGS),...PRIORITY,...EXTRA,...types,...truckCostQueries,...tons.flatMap(t=>[t+'탁송',t+'화물차탁송']),...destinationTerms]);
+  const curated=unique([...structuredKeywords,...QUERIES,...FOCUS_150,...Object.keys(TARGET_LANDINGS),...PRIORITY,...EXTRA,...types,...truckCombinationQueries,...truckCostQueries,...tons.flatMap(t=>[t+'탁송',t+'화물차탁송']),...destinationTerms]);
   const exclude=new Set(curated);
   const regional=unique(names.flatMap(n=>SUFFIXES.map(s=>n+s))).filter(q=>!exclude.has(q));
-  return {regions, curated, regional, types, tons, truckCostQueries, curatedRecords};
+  return {regions, curated, regional, types, tons, truckCombinationQueries, truckCostQueries, curatedRecords};
 }
 function rotation(items, slot, count) {
   if(!items.length)return [];
@@ -189,7 +194,7 @@ function rotation(items, slot, count) {
 }
 // The last full run selected 60 off-sitemap queries and no sitemap-owned
 // regional entries. Keep the 92-query budget and separate the two rotations.
-// Reserve two hourly checks for each commercial focus group; the rest of
+// Reserve focused hourly checks for each commercial group, including four truck queries; the rest of
 // the curated inventory retains its own complete deterministic rotation.
 const FOCUS_GROUPS=Object.freeze({
   kangwon:['강원랜드새벽대리운전','정선카지노대리운전','사북대리운전','고한대리운전','하이원대리운전'],
@@ -197,14 +202,14 @@ const FOCUS_GROUPS=Object.freeze({
   cycling:['통일전망대자전거길종주탁송','통일전망대경포대탁송','통일전망대영덕탁송','국토종주자전거길종주탁송','섬진강인증센터탁송','영산강인증센터탁송','동해안인증센터탁송','담양댐영산강하굿둑탁송','임실배알도탁송','낙동강 자전거길종주탁송','백두대간 자전거 종주방법','낙동강자전거길종주','낙동강자전거길종주탁송','낙동강길종주','섬진강자전거길종주','섬진강자전거길종주탁송','섬진강자전거길 완벽정리','섬진강길종주','섬진강자전거길','동해안자전거길종주탁송','동해안자전거길종주탁송완벽정리','동해안길종주','국토종주자전거길','국토종주자전거길탁송','국토종주자전거길 완벽정리','영산강자전거길종주탁송','금강자전거길종주탁송'],
   mountain:['설악산탁송','설악산종주탁송','설악산탁송 요금표','오색소공원탁송','백담사탁송','한계령탁송','지리산탁송','지리산종주탁송','지리산탁송 요금표','성삼재중산리탁송','덕유산탁송'],
   night:['법인카드대리운전','법인대리운전','새벽대리운전','야간대리운전','24시탁송'],
-  truck:['법인화물차탁송','화물차탁송 세금계산서','5톤탁송','5톤무진동탁송','무진동화물차탁송','군포복합물류센터탁송','군포복합물류센터 5톤탁송','25톤암롤탁송','25톤카고탁송','25톤탱크로리탁송','특수차탁송','화물차탁송요금']
+  truck:['법인화물차탁송','화물차탁송 세금계산서','5톤탁송','5톤무진동탁송','무진동화물차탁송','군포복합물류센터탁송','군포복합물류센터 5톤탁송','25톤암롤탁송','25톤카고탁송','25톤탱크로리탁송','특수차탁송','화물차탁송요금','1톤카고탁송','2.5톤탑차탁송','3.5톤냉동탑차탁송','5톤윙바디탁송','5톤윙바디탁송비용','11톤카고탁송','11톤윙바디탁송','14톤냉동탑차탁송','25톤덤프트럭탁송','25톤윙바디탁송','25톤카고탁송견적','25톤탱크로리탁송비용','25톤암롤탁송비용','5톤급수차탁송','5톤살수차탁송','5톤준설차탁송','5톤진공흡입차탁송','1톤고소작업차탁송','3.5톤사다리차탁송','5톤카고크레인탁송','5톤집게차탁송','추레라헤드탁송','셀프로더탁송','특장차탁송견적']
 });
 function curatedSelection(curated,slot){
   const remaining=new Set(curated),queries=[],groups={};
   for(const [name,list] of Object.entries(FOCUS_GROUPS)){
     const eligible=list.filter(q=>remaining.has(q));
     for(const q of eligible)remaining.delete(q);
-    const count=Math.min(name==='cycling'?4:name==='mountain'||name==='price'?3:2,eligible.length);
+    const count=Math.min(name==='cycling'||name==='truck'?4:name==='mountain'||name==='price'?3:2,eligible.length);
     queries.push(...rotation(eligible,slot,count));
     groups[name]={keywords:eligible.length,perRun:count,cycleHours:count?Math.ceil(eligible.length/count):0};
   }
@@ -222,7 +227,7 @@ function plan(inv, now=new Date(), ownedRegional=null, aliasQueries=[], routeQue
   const ownedCount=ownedBudget+additionalOwned;
   const ownedCycleHours=ownedCount?Math.ceil(owned.length/ownedCount):0,otherCycleHours=otherBudget?Math.ceil(other.length/otherBudget):0;
   return {slot,queries:unique([...PRIORITY,...curatedPlan.queries,...rotation(aliasQueries,slot,aliasBudget),...rotation(routeQueries,slot,routeBudget),...rotation(owned,slot,ownedCount),...rotation(other,slot,otherBudget)]),
-    coverage:{regions:inv.regions.length,curated:inv.curated.length,regional:inv.regional.length,truckTypes:inv.types.length,truckTonnages:inv.tons.length,truckCostQueries:inv.truckCostQueries.length,
+    coverage:{regions:inv.regions.length,curated:inv.curated.length,regional:inv.regional.length,truckTypes:inv.types.length,truckTonnages:inv.tons.length,truckCostQueries:inv.truckCostQueries.length,truckCombinationQueries:inv.truckCombinationQueries.length,
       curatedCycleHours:Math.max(curatedPlan.generalCycleHours,...Object.values(curatedPlan.groups).map(g=>g.cycleHours)),curatedGeneralCycleHours:curatedPlan.generalCycleHours,focusGroups:curatedPlan.groups,regionalCycleHours:Math.max(ownedCycleHours,otherCycleHours),
       reviewedRouteQueries:routeQueries.length,reviewedRoutePerRun:routeBudget,reviewedRouteCycleHours:routeBudget?Math.ceil(routeQueries.length/routeBudget):0,
       regionalAliasQueries:aliasQueries.length,regionalAliasPerRun:aliasBudget,regionalAliasCycleHours:aliasBudget?Math.ceil(aliasQueries.length/aliasBudget):0,
