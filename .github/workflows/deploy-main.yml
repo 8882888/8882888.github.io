@@ -16,6 +16,7 @@ on:
       # A change to the deployment procedure itself warrants one verified release.
       - '.github/workflows/deploy-main.yml'
   workflow_dispatch:
+# Release checkpoint: mobile homepage regression checks aligned with current navigation.
 # Keyword automation commits to main already trigger the push event.
 # A second workflow_run trigger duplicated each successful automation release.
 concurrency:
