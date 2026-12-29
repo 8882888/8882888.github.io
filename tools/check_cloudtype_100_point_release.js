@@ -320,14 +320,14 @@ const rules=[
   {
     "group": "server",
     "path": "server.js",
-    "name": "automatic menu restore",
-    "needle": "html.slice(0,afterFare)+fixedNav+html.slice(afterFare)"
+    "name": "never regenerate retired sticky navigation",
+    "needle": "!const fixedNav="
   },
   {
     "group": "server",
     "path": "server.js",
-    "name": "repair incomplete menu",
-    "needle": "if(!complete||!present.includes('position:sticky'))"
+    "name": "remove obsolete homepage nav while preserving service directory",
+    "needle": "if(res._smartPath==='/')html=html.replace(/<nav\\b[^>]*\\bid=\"homepage-primary-services-20261106\"[^>]*>[\\s\\S]*?<\\/nav>/gi,'');"
   },
   {
     "group": "server",
