@@ -145,3 +145,17 @@ for(const list of Object.values(FOCUS_GROUPS))for(const q of list.filter(q=>cura
 assert.equal(targetFor('낙동강길종주',truckTargets),'/route-taksong/courses/nakdonggang/');
 assert.equal(targetFor('지리산종주탁송',truckTargets),'/지리산탁송/');
 assert.equal(targetFor('국토종주자전거길탁송',truckTargets),'/special/national-cycling-tour/');
+
+// Phone-number and price variants map to existing owned destinations; unknown names never get invented pages.
+for(const [q,dest] of [
+ ['서울특별시 강남구 역삼동탁송전화번호','/taksong/seoul/gangnam-gu/yeoksam-dong/'],
+ ['서울특별시 강남구 역삼동탁송금액','/taksong/seoul/gangnam-gu/yeoksam-dong/'],
+ ['서울특별시 강남구 역삼동탁송비용','/taksong/seoul/gangnam-gu/yeoksam-dong/'],
+ ['서울특별시 강남구 역삼동대리운전전화번호','/daeri/seoul/gangnam-gu/yeoksam-dong/']]) assert.equal(alias.get(q),dest,q);
+for(const [q,dest] of [
+ ['장흥유원지대리운전전화번호','/blog/daeri-regions/jangheung-valley/'],
+ ['장흥유원지대리비','/blog/daeri-regions/jangheung-valley/'],
+ ['송도수출단지탁송전화번호','/business/export-port/'],
+ ['송도수출단지탁송금액','/business/export-port/']]){assert.equal(niche.resolve(q),dest,q);assert.ok(nicheOwners[dest],dest);assert.ok(inv.curated.includes(q),q);}
+assert.equal(niche.resolve('미확인유원지대리운전전화번호'),null);
+assert.equal(niche.resolve('미확인수출단지탁송금액'),null);
