@@ -1,0 +1,307 @@
+{
+  "schemaVersion": 1,
+  "sourceType": "owner_reported_naver_searchadvisor",
+  "source": "2026-12-30 사용자 제공 NAVER Search Advisor 화면 텍스트 및 수집 그래프",
+  "site": "https://jeongukdaeri.kr",
+  "reportedAt": "2026-12-30",
+  "updatedAt": "2026-12-28",
+  "window": "최근 30일",
+  "devices": "PC + Mobile",
+  "scope": "WEB_SEARCH_ONLY",
+  "siteMetrics": {
+    "clicksApprox": 250,
+    "impressionsApprox": 21000,
+    "displayedAverageCtrPercent": 1.2,
+    "clicksRawLabel": "2.5백",
+    "impressionsRawLabel": "2.1만",
+    "previousMonthComparisons": {
+      "clicksPercentShown": 58.7,
+      "impressionsPercentShown": 166.5,
+      "averageCtrChangeAsDisplayed": "-0.8%"
+    }
+  },
+  "diagnosis": {
+    "updatedAt": "2026-12-27",
+    "window": "최근 90일",
+    "indexed": 85,
+    "collectionLimited": 1,
+    "excluded": 0,
+    "seoIssues": 0,
+    "source": "사이트 진단 > 진단 현황",
+    "indexedUrls": null,
+    "collectionLimitedType": "리다이렉션된 페이지"
+  },
+  "crawl": {
+    "updatedAt": "2026-12-30",
+    "completed": null,
+    "limited": null,
+    "downloadSize": null,
+    "downloadTime": null,
+    "note": "그래프만 제공되어 정확한 일별 수집 건수는 미확인."
+  },
+  "topQueries": [
+    {
+      "query": "자동차 탁송 비용 조회",
+      "clicks": 13,
+      "impressions": 618,
+      "ctrPercent": 2.1
+    },
+    {
+      "query": "차량 탁송 비용 조회",
+      "clicks": 5,
+      "impressions": 371,
+      "ctrPercent": 1.3
+    },
+    {
+      "query": "강원랜드대리운전",
+      "clicks": 5,
+      "impressions": 23,
+      "ctrPercent": 21.7
+    },
+    {
+      "query": "설악산탁송",
+      "clicks": 4,
+      "impressions": 26,
+      "ctrPercent": 15.4
+    },
+    {
+      "query": "장거리 대리",
+      "clicks": 3,
+      "impressions": 15,
+      "ctrPercent": 20
+    },
+    {
+      "query": "낙동강 자전거길종주탁송",
+      "clicks": 3,
+      "impressions": 6,
+      "ctrPercent": 50
+    },
+    {
+      "query": "대리운전 비용 조회",
+      "clicks": 2,
+      "impressions": 395,
+      "ctrPercent": 0.5
+    },
+    {
+      "query": "대리운전 예약",
+      "clicks": 2,
+      "impressions": 74,
+      "ctrPercent": 2.7
+    },
+    {
+      "query": "백두대간 자전거 종주방법",
+      "clicks": 2,
+      "impressions": 17,
+      "ctrPercent": 11.8
+    },
+    {
+      "query": "지방대리운전요금",
+      "clicks": 2,
+      "impressions": 14,
+      "ctrPercent": 14.3
+    }
+  ],
+  "topDocuments": [
+    {
+      "path": "/daeri/",
+      "clicks": 51,
+      "impressions": 3911,
+      "ctrPercent": 1.3
+    },
+    {
+      "path": "/taksong/",
+      "clicks": 39,
+      "impressions": 2391,
+      "ctrPercent": 1.6
+    },
+    {
+      "path": "/service/long-distance-daeri/",
+      "clicks": 38,
+      "impressions": 2174,
+      "ctrPercent": 1.7
+    },
+    {
+      "path": "/service/taksong/",
+      "clicks": 32,
+      "impressions": 1782,
+      "ctrPercent": 1.8
+    },
+    {
+      "path": "/route-taksong/",
+      "clicks": 22,
+      "impressions": 1606,
+      "ctrPercent": 1.4
+    },
+    {
+      "path": "/service/long-distance-taksong/",
+      "clicks": 21,
+      "impressions": 1436,
+      "ctrPercent": 1.5
+    },
+    {
+      "path": "/daeri/gangwon/gangreung-si/",
+      "clicks": 14,
+      "impressions": 3238,
+      "ctrPercent": 0.4
+    },
+    {
+      "path": "/service/corporate/",
+      "clicks": 13,
+      "impressions": 1127,
+      "ctrPercent": 1.2
+    },
+    {
+      "path": "/",
+      "clicks": 11,
+      "impressions": 1555,
+      "ctrPercent": 0.7
+    },
+    {
+      "path": "/taksong/gangwon/gangreung-si/",
+      "clicks": 4,
+      "impressions": 1154,
+      "ctrPercent": 0.3
+    }
+  ],
+  "limitations": [
+    "사용자 제공 공식 화면이며 직접 로그인 검증 아님",
+    "검색 성과·색인·수집 날짜 분리",
+    "TOP 30 첫 10행만 제공; 검색어와 URL 연결 또는 순위 미확인",
+    "총합은 축약 근사값, 페이지별 수치는 표시된 정수와 CTR 원문",
+    "롤링 30일 비교에는 기간 중복이 존재; SEO 변경과 인과관계 단정 금지",
+    "전화 문의·예약·실제 매출 수치 미제공"
+  ],
+  "priorityReview": {
+    "paths": [
+      "/daeri/gangwon/gangreung-si/",
+      "/taksong/gangwon/gangreung-si/",
+      "/",
+      "/fare/",
+      "/daeri/",
+      "/taksong/"
+    ],
+    "firstPathReason": "강릉 대리운전 3238 노출 14 클릭, 강릉 탁송 1154 노출 4 클릭. 검색 결과 실제 재수집·노출 문구와 순위를 확인 후 개정 판단.",
+    "preserveHighPerformingMountainRoutes": true,
+    "changePolicy": "2026-12-30 일괄 SEO 배포 전 보고서이므로 변경의 효과를 주장하지 않는다. 기존 정상 제목·대표 URL을 보존하고 다음 공식 지표와 비교.",
+    "technicalCrawlabilityIsNotOfficialIndexing": true,
+    "historicalSnapshot": "data/naver-search-advisor-baseline-20261209.json"
+  },
+  "technicalSample": {
+    "checkedAt": "2026-12-30",
+    "scope": "운영 HTTP 검사, 검색 노출/색인 검증 아님",
+    "pages": [
+      {
+        "path": "/",
+        "status": 200,
+        "canonical": "https://jeongukdaeri.kr/",
+        "title": "전국대리운전 실제 운행후기·24시탁송 | 카드대리운전·자동차탁송 요금조회",
+        "description": "전국대리운전·자동차탁송 예상요금 조회·예약. 읍면동리·24시탁송·장거리대리운전·장거리탁송·실제 완료 운행기록. 1811-4294.",
+        "phoneLink18114294": true
+      },
+      {
+        "path": "/daeri/",
+        "status": 200,
+        "canonical": "https://jeongukdaeri.kr/daeri/",
+        "title": "전국대리운전 비용 조회·전화예약 | 심야·장거리·24시",
+        "description": "전국대리운전 요금조회·예약. 24시·심야·장거리·카드대리운전. 출발·도착지별 예상요금, 실제 운행기록과 당시 요금. 1811-4294.",
+        "phoneLink18114294": true
+      },
+      {
+        "path": "/taksong/",
+        "status": 200,
+        "canonical": "https://jeongukdaeri.kr/taksong/",
+        "title": "전국 자동차탁송 비용 조회 | 출발·도착 예상요금·예약",
+        "description": "전국 자동차탁송 비용 조회. 출발·도착 예상요금, 차량 인수·인계, 정비센터 입출고 및 실제 운행기록. 1811-4294.",
+        "phoneLink18114294": true
+      },
+      {
+        "path": "/service/long-distance-daeri/",
+        "status": 200,
+        "canonical": "https://jeongukdaeri.kr/service/long-distance-daeri/",
+        "title": "전국 장거리대리운전 | 새벽·심야 편도예약·요금조회",
+        "description": "전국 새벽 장거리대리운전·심야 시외 예약. 편도·경유·통행료·기사 복귀와 실제 배차 조건, 예상요금 상담 1811-4294.",
+        "phoneLink18114294": true
+      },
+      {
+        "path": "/service/taksong/",
+        "status": 200,
+        "canonical": "https://jeongukdaeri.kr/service/taksong/",
+        "title": "서비스센터탁송 비용조회 | 자동차탁송·정비 입고·출고",
+        "description": "서비스센터탁송·정비센터탁송 비용조회. 국산차·수입차 입고·출고, 출발·도착 예상요금 상담 1811-4294.",
+        "phoneLink18114294": true
+      },
+      {
+        "path": "/route-taksong/",
+        "status": 200,
+        "canonical": "https://jeongukdaeri.kr/route-taksong/",
+        "title": "전국자전거종주완벽정리 | 자전거길 종주탁송·정역코스 13개",
+        "description": "자전거길 종주탁송·차량회수. 국토종주·동해안·낙동강·섬진강 인증센터 정·역방향 요금 및 예약 상담 1811-4294.",
+        "phoneLink18114294": true
+      },
+      {
+        "path": "/service/long-distance-taksong/",
+        "status": 200,
+        "canonical": "https://jeongukdaeri.kr/service/long-distance-taksong/",
+        "title": "전국 장거리탁송·자동차탁송 비용·예약 | 실제 운행거리·요금",
+        "description": "전국 장거리탁송 예상요금과 실제 운행거리·당시 비용 비교. 중고차·렌터카·법인차량 인수인계 상담 1811-4294.",
+        "phoneLink18114294": true
+      },
+      {
+        "path": "/daeri/gangwon/gangreung-si/",
+        "status": 200,
+        "canonical": "https://jeongukdaeri.kr/daeri/gangwon/gangreung-si/",
+        "title": "강릉대리운전 요금조회·전화예약 | 경포·안목·주문진·심야·장거리 | 전국대리운전",
+        "description": "강릉대리운전 요금조회. 경포·안목·교동·주문진 출발, 심야 귀가와 서울·수도권 장거리 예상요금 상담 1811-4294.",
+        "phoneLink18114294": true
+      },
+      {
+        "path": "/service/corporate/",
+        "status": 200,
+        "canonical": "https://jeongukdaeri.kr/service/corporate/",
+        "title": "전국 법인대리운전 | 법인카드·후불·영수증·단체예약",
+        "description": "전국 법인대리운전·법인카드대리운전. 회식·송년회·출장 단체예약, 후불 정산 가능 조건·월말정산·영수증 상담 1811-4294.",
+        "phoneLink18114294": true
+      },
+      {
+        "path": "/taksong/gangwon/gangreung-si/",
+        "status": 200,
+        "canonical": "https://jeongukdaeri.kr/taksong/gangwon/gangreung-si/",
+        "title": "강릉탁송 비용조회 | 자동차탁송·강릉역·장거리 차량회수 | 전국대리운전",
+        "description": "강릉 자동차탁송 비용조회. 강릉역·경포·주문진 차량 인수, 서울·수도권 장거리와 동해안 차량회수 예상요금·전화예약 1811-4294.",
+        "phoneLink18114294": true
+      },
+      {
+        "path": "/fare/",
+        "status": 200,
+        "canonical": "https://jeongukdaeri.kr/fare/",
+        "title": "자동차 탁송 비용 조회·대리운전 비용 조회 | 전국대리운전",
+        "description": "차량 탁송 비용 조회: 출발지·도착지 도로거리 기준 자동차탁송·대리운전 예상요금 비교, 실제 운행기록 확인. 전화예약 1811-4294.",
+        "phoneLink18114294": true
+      },
+      {
+        "path": "/taksong/type/31ed86a4ed8381ec86a1/",
+        "status": 200,
+        "canonical": "https://jeongukdaeri.kr/taksong/type/31ed86a4ed8381ec86a1/",
+        "title": "1톤탁송 | 차량 톤급별 탁송 예약 상담 | 전국대리운전",
+        "description": "1톤탁송 비용·전화번호 1811-4294. 톤급·차량 제원·출발지·도착지, 기사 배차·보험 적용 여부 확인.",
+        "phoneLink18114294": true
+      },
+      {
+        "path": "/taksong/type/424d57ec849cebb984ec8aa4ec84bced84b0ed8381ec86a1/",
+        "status": 200,
+        "canonical": "https://jeongukdaeri.kr/taksong/type/424d57ec849cebb984ec8aa4ec84bced84b0ed8381ec86a1/",
+        "title": "BMW서비스센터탁송 | 수입차 서비스센터 탁송 예약 상담 | 전국대리운전",
+        "description": "BMW서비스센터탁송 비용·전화번호 1811-4294. 센터 입고·출고 위치와 차량 상태, 배차·보험 적용 여부 확인.",
+        "phoneLink18114294": true
+      },
+      {
+        "path": "/taksong/type/ed8ab9ec9ea5ecb0a8ed8381ec86a1/",
+        "status": 200,
+        "canonical": "https://jeongukdaeri.kr/taksong/type/ed8ab9ec9ea5ecb0a8ed8381ec86a1/",
+        "title": "특장차탁송 | 화물차 형태별 탁송 예약 상담 | 전국대리운전",
+        "description": "특장차탁송 비용·전화번호 1811-4294. 톤급·차량 제원·출발지·도착지, 기사 배차·보험 적용 여부 확인.",
+        "phoneLink18114294": true
+      }
+    ]
+  }
+}
