@@ -68,3 +68,13 @@ test('national fallback is conditional on existing locality evidence, not invent
  assert.equal(guide('미확인 지역','동','taksong','골프장'),'');
  assert.doesNotMatch(guide('경기도 김포시 양촌읍'),/즉시 배차|운행완료|고정요금/);
 });
+
+test('Gogi-ri/Gogi-dong and verified nationwide dining destinations use existing regional paths',()=>{
+ const cases=[['경기도 용인시','시','고기리대리운전'],['경기도 용인시 수지구','구','고기리대리운전'],['경기도 용인시 수지구 고기동','동','고기동대리운전'],['경기도 용인시 처인구 이동읍','읍','묵리대리운전'],['부산광역시 기장군','군','대변항'],['전라남도 담양군','군','떡갈비'],['대전광역시 동구','구','대청호']];
+ const outputs=cases.map(([name,level,word])=>{const o=guide(name,level);assert.ok(o.includes(word),name);assert.ok(o.includes('대리비'));return o});
+ assert.equal(new Set(outputs).size,cases.length);
+ for(const [name,level] of cases.slice(0,2))assert.match(guide(name,level),/href="\/daeri\/gyeonggi\/yongin-si\/suji-gu\/gogi-dong\/"/);
+ assert.doesNotMatch(guide('경기도 용인시 수지구 고기동','동'),/href="\/daeri\/gyeonggi\/yongin-si\/suji-gu\/gogi-dong\/"/);
+ assert.match(guide('검증된 지역','면','daeri','외곽 식당'),/식당 주차장/);
+ assert.equal(guide('미검증 장소','동'),'');
+});
