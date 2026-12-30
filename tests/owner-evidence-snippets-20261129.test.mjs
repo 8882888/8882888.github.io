@@ -20,8 +20,9 @@ const dec09Batch=read('data/owner-completed-rides-20261209.json');
 const dec10Batch=read('data/owner-completed-rides-20261210.json');
 const dec12Batch=read('data/owner-completed-rides-20261212.json');
 const dec13Batch=read('data/owner-completed-rides-20261213.json');
-const evidence=[...queue.filter(x=>x.ownerExport20261129===true),...latestBatch.records,...additionalBatch.records,...currentBatch.records,...dec08Batch.records,...dec09Batch.records,...dec10Batch.records,...dec12Batch.records,...dec13Batch.records];
-const guide=owner.create({queue,summary:read('data/owner-completed-rides-20261129.json'),latestBatch,additionalBatch,currentBatch,dec08Batch,dec09Batch,dec10Batch,dec12Batch,dec13Batch,regions:byFull,routeFor,owners,published:[],esc:String});
+const dec30Batch=read('data/owner-completed-rides-20261230.json');
+const evidence=[...queue.filter(x=>x.ownerExport20261129===true),...latestBatch.records,...additionalBatch.records,...currentBatch.records,...dec08Batch.records,...dec09Batch.records,...dec10Batch.records,...dec12Batch.records,...dec13Batch.records,...dec30Batch.records];
+const guide=owner.create({queue,summary:read('data/owner-completed-rides-20261129.json'),latestBatch,additionalBatch,currentBatch,dec08Batch,dec09Batch,dec10Batch,dec12Batch,dec13Batch,dec30Batch,regions:byFull,routeFor,owners,published:[],esc:String});
 test('All 335 exact endpoint candidates generate distinct concise source-backed snippets',()=>{
  assert.equal(paths.length,335);assert.equal(new Set(paths).size,335);
  const titles=new Set(),descs=new Set();
@@ -44,7 +45,7 @@ test('All 335 exact endpoint candidates generate distinct concise source-backed 
  assert.ok(dec08Batch.nonCompleted.records.every(x=>Object.keys(x).length===1&&['reserved','inquiry'].includes(x.status)));
  const hwado=byFull.get('인천광역시 강화군 화도면');
  const refreshed=guide.searchMeta(hwado,'daeri');
- assert.ok(refreshed.description.includes('2026-12-02')&&refreshed.description.includes('당시 50,000원'));
+ assert.ok(refreshed.description.includes('2026-12-26')&&refreshed.description.includes('당시 50,000원'));
  assert.equal(guide.searchMeta({full_name:'없는 지역',path:'unknown'},'daeri'),null);
 });
 test('Source markers classify independently and retain only explicit leading truck weight',()=>{
@@ -72,7 +73,7 @@ test('Dec 9 source contains only nine unique privacy-clean completed rides',()=>
   assert.ok(guide.list(new URLSearchParams({kind:x.service,region:x.departure})).body.includes(x.destination));
  }
 });
-const dec10Ids=new Set([...dec10Batch.records,...dec12Batch.records,...dec13Batch.records].map(x=>['date','service','departure','destination','fare'].map(k=>String(x[k]??'')).join('|')));
+const dec10Ids=new Set([...dec10Batch.records,...dec12Batch.records,...dec13Batch.records,...dec30Batch.records].map(x=>['date','service','departure','destination','fare'].map(k=>String(x[k]??'')).join('|')));
 const truckTitle=x=>dec10Ids.has(['date','service','departure','destination','fare'].map(k=>String(x[k]??'')).join('|'))?x.vehicleType.replace(' 화물차','')+'탁송 후기 | '+x.departure:x.vehicleType+' 탁송';
 const examplesRoutes=[['/service/long-distance-daeri/','daeri',false],['/service/long-distance-taksong/','taksong',false],['/taksong/types/','taksong',true]];
 const caseId=x=>createHash('sha256').update(['date','service','departure','destination','fare'].map(k=>String(x[k]??'')).join('|')).digest('hex').slice(0,16);
@@ -154,4 +155,16 @@ test('Dec 13 completed export reconciles and all public endpoints link to exact 
  assert.equal(dec13Batch.input,46);assert.equal(dec13Batch.completed,17);assert.equal(dec13Batch.excludedNonCompleted,29);assert.equal(dec13Batch.records.length,17);
  assert.equal(dec13Batch.records.filter(x=>x.service==='daeri').length,13);assert.equal(dec13Batch.records.filter(x=>x.service==='taksong').length,4);
  for(const x of dec13Batch.records){assert.ok(byFull.has(x.departure)&&byFull.has(x.destination));assert.equal(x.status,'completed');assert.equal(x.verified,true);assert.equal(evidence.filter(y=>caseId(y)===caseId(x)).length,1);for(const region of [x.departure,x.destination])assert.ok(guide.list(new URLSearchParams({kind:x.service,region})).body.includes('/reviews/'+caseId(x)+'/'));}
+});
+
+test('Verified fare intent links use only four exact completed records and are idempotent',()=>{
+ const input='<main><h1>요금 조회</h1></main>';
+ return import('../lib/verified-fare-intents-20261231.cjs').then(({default:module})=>{
+  const html=module.enhance(input,'/fare/');
+  assert.equal((html.match(/<li>/g)||[]).length,4);
+  for(const x of dec30Batch.records.filter(x=>['068690fd09ae1212','502620d31f5e2f4c','e9d84a0fd81919d1','438fe6f52405bca7'].includes(caseId(x))))assert.ok(html.includes(x.fare)&&html.includes('/reviews/'+caseId(x)+'/')&&html.includes(x.departure)&&html.includes(x.destination));
+  assert.ok(html.includes('현재 확정요금')&&html.includes('tel:18114294'));
+  assert.equal(module.enhance(html,'/fare/'),html);
+  assert.equal(module.enhance(input,'/daeri/'),input);
+ });
 });
