@@ -305,3 +305,72 @@ test('all reviewed locality search snippets are protected by the real regional a
   assert.ok(!render({...args,reviewedLocalMeta:null}).includes('data-reviewed-search="true"'));
  }
 });
+
+test('six municipal-source dining guides retain existing sitemap ownership and directory links',()=>{
+ const {renderSuburbanDiningGuide,renderSuburbanDiningDirectory}=require('../lib/regional-answer-v2.cjs');
+ const owners=require('../data/sitemap-url-owners.json');
+ const rows=[
+ [
+  "경기도 파주시",
+  "파주 맛고을·헤이리 주변 식사 후 대리운전",
+  "https://ggtour.or.kr/travel-info/tourism-info/725f8f70-746a-11ee-b910-0242ac120002",
+  "/daeri/gyeonggi/paju-si/",
+  "시"
+ ],
+ [
+  "경기도 파주시 탄현면",
+  "탄현면대리운전 · 파주 맛고을 음식문화거리",
+  "https://ggtour.or.kr/travel-info/tourism-info/725f8f70-746a-11ee-b910-0242ac120002",
+  "/daeri/gyeonggi/paju-si/tanhyeon-myeon/",
+  "면"
+ ],
+ [
+  "충청남도 부여군",
+  "부여 구드래 음식특화거리·나루터로 대리운전",
+  "https://www.buyeo.go.kr/html/tour/info/info_010402.html",
+  "/daeri/chungnam/buyeo-gun/",
+  "군"
+ ],
+ [
+  "경기도 광주시",
+  "남한산성대리운전 · 산성리 전통 음식마을",
+  "https://www.gjcity.go.kr/gjvision/apps/webzine/view/436",
+  "/daeri/gyeonggi/gwangju-si/",
+  "시"
+ ],
+ [
+  "경기도 남양주시",
+  "남양주 북한강 카페거리·외곽 식사 후 대리운전",
+  "https://www.nyj.go.kr/culture/viewTnResrceU.do?cpn=7&key=309&resrceNo=1124",
+  "/daeri/gyeonggi/namyangju-si/",
+  "시"
+ ],
+ [
+  "경상남도 김해시",
+  "김해 장유 대청계곡 식당·카페 대리운전",
+  "https://gimhae.go.kr/00001.web?amode=view&cno=26289&sno=1082",
+  "/daeri/gyeongnam/gimhae-si/",
+  "시"
+ ]
+];
+ const esc=x=>String(x??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+ const regions=rows.map(([full_name,title,source,href,level])=>({full_name,href,level}));
+ const directory=renderSuburbanDiningDirectory({regions,servicePath:r=>r.href,esc});
+ assert.match(directory,/수도권 \(4개 지역\)/);
+ assert.match(directory,/충청권 \(1개 지역\)/);
+ assert.match(directory,/영남권 \(1개 지역\)/);
+ for(const [full_name,title,source,href,level] of rows){
+  assert.ok(owners[href],href);
+  const r={full_name,level};
+  const guide=renderSuburbanDiningGuide({r,kind:'daeri',esc});
+  assert.ok(guide.includes('<h3>'+esc(title)+'</h3>'),full_name);
+  assert.ok(guide.includes('href="'+esc(source)+'" rel="noopener noreferrer">공식 지역 안내'),full_name);
+  assert.ok(guide.includes('주차')&&guide.includes('대리비'),full_name);
+  assert.equal(renderSuburbanDiningGuide({r,kind:'taksong',esc}),'',full_name);
+  assert.equal(directory.split('href="'+href+'"').length,2,href);
+  assert.ok(directory.includes(esc(title)),href);
+ }
+ assert.ok(!directory.includes('https://'));
+ const old=renderSuburbanDiningGuide({r:{full_name:'경기도 용인시 수지구 고기동',level:'동'},kind:'daeri',esc});
+ assert.match(old,/고기리대리운전/);assert.doesNotMatch(old,/공식 지역 안내/);
+});
