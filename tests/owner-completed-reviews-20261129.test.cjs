@@ -231,3 +231,19 @@ test('December 10 owner export publishes only 20 privacy-safe unique completed r
  assert.throws(()=>create({...params,dec10Batch:{...dec10Batch,records:[...dec10Batch.records.slice(0,-1),dec09Batch.records.find(x=>x.service===dec10Batch.records.at(-1).service&&x.date==='2026-12-09')]}}),/Duplicate combined completed record/);
  assert.ok(fs.readFileSync(path.join(root,'server.js'),'utf8').includes("dec10Batch:load('data/owner-completed-rides-20261210.json')"));
 });
+
+test('Dec 26–30 complete records are private-field free, exact-region matched, unique and discoverable',()=>{
+ const latestBatch=read('data/owner-completed-rides-20261204.json'),additionalBatch=read('data/owner-completed-rides-20261205.json'),currentBatch=read('data/owner-completed-rides-20261206.json'),dec08Batch=read('data/owner-completed-rides-20261208.json'),dec09Batch=read('data/owner-completed-rides-20261209.json'),dec10Batch=read('data/owner-completed-rides-20261210.json'),dec12Batch=read('data/owner-completed-rides-20261212.json'),dec13Batch=read('data/owner-completed-rides-20261213.json'),dec30Batch=read('data/owner-completed-rides-20261230.json');
+ const params={queue,summary,latestBatch,additionalBatch,currentBatch,dec08Batch,dec09Batch,dec10Batch,dec12Batch,dec13Batch,regions,routeFor,owners,published,esc};
+ const prior=create(params),merged=create({...params,dec30Batch});
+ assert.equal(dec30Batch.input,94);assert.equal(dec30Batch.completed,45);assert.equal(dec30Batch.excludedNonCompleted,49);assert.equal(merged.rows,prior.rows+45);
+ assert.equal(dec30Batch.records.filter(x=>x.service==='daeri').length,27);assert.equal(dec30Batch.records.filter(x=>x.service==='taksong').length,18);
+ for(const x of dec30Batch.records){
+  assert.ok(regions.has(x.departure)&&regions.has(x.destination));assert.ok(Object.keys(x).every(k=>['date','service','departure','destination','fare','status','verified','recordedDistanceKm','conditions','vehicleType'].includes(k)));
+  const id=identifier(x);assert.equal(prior.detail(id),null);assert.ok(queue.some(z=>identifier(z)===id&&z.dateBasis==='접수일'));
+  const d=merged.detail(id);assert.ok(d);if(!d.redirect){assert.ok(d.body.includes(x.fare)&&d.body.includes('접수 기록일'));if(x.recordedDistanceKm!==undefined)assert.ok(d.body.includes(String(x.recordedDistanceKm)+'km'));}
+  for(const name of [x.departure,x.destination])assert.ok(merged.list(new URLSearchParams({kind:x.service,region:name})).body.includes(id));
+ }
+ assert.throws(()=>create({...params,dec30Batch:{...dec30Batch,records:[{...dec30Batch.records[0],phone:'forbidden'},...dec30Batch.records.slice(1)]}}),/Invalid Dec 30 public completed record/);
+ assert.ok(fs.readFileSync(path.join(root,'server.js'),'utf8').includes("dec30Batch:load('data/owner-completed-rides-20261230.json')"));
+});
