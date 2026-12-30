@@ -116,9 +116,15 @@ def render_case(x, records=None, published=None):
     label = "자동차탁송" if x["service"] == "taksong" else "대리운전"
     title = distinctive_case_title(x, records, published)
     slug = identifier(x)
+    receipt = x.get("dateBasis") == "접수일"
+    date_label = "접수 기록일" if receipt else "실제 운행일"
     facts = [("서비스 유형", label), ("출발지", x["departure"]),
-             ("도착지", x["destination"]), ("실제 운행일", x["date"]),
+             ("도착지", x["destination"]), (date_label, x["date"]),
              ("당시 기록요금", x["fare"])]
+    if receipt and isinstance(x.get("recordedDistanceKm"), (int, float)) and 0 <= x["recordedDistanceKm"] <= 10000:
+        facts.append(("기록거리", str(x["recordedDistanceKm"])+"km"))
+    if receipt and x.get("vehicleType") in ("1톤 화물차", "1.2톤 화물차"):
+        facts.append(("확인된 차량", x["vehicleType"]))
     for condition in x.get("conditions", []):
         if condition in ("통행료 포함", "대기 표기"):
             facts.append(("운행 조건", condition))
@@ -186,6 +192,8 @@ def render_case(x, records=None, published=None):
         '<a href="/coverage/">전국 서비스 지역 찾기</a> · <a href="/fare/">현재 예상요금 조회</a></p>'
         '<p><a href="tel:18114294">상담 1811-4294</a> · '
         '<a href="/reviews/verified/#'+x["service"]+'">'+label+' 실제 후기 목록</a></p></section></article>')
+    if receipt:
+        body = body.replace("실제 운행일과 게시일은 다를 수 있습니다.", "표시 날짜는 원본 접수일이며 실제 완료 시각이나 게시일과 다를 수 있습니다.").replace("이 페이지는 운행일,", "이 페이지는 접수 기록일,").replace("운행에 기록된 ", "접수·완료 기록에 기재된 ").replace("원자료에 없는 경유지, 이동거리, 소요시간, 차량 세부정보와 현장 상황은 추정해 추가하지 않았습니다.", "기록거리와 확인된 차량 정보만 표시하며 경유지·소요시간·현장 상황은 추정하지 않습니다.")
     description = (x["date"]+" "+label+" 완료 운행기록 · "+x["departure"]+" → "+
         x["destination"]+" · 당시 기록요금 "+x["fare"]+
         ". 현재 견적은 차량과 인수·인계 조건을 확인한 뒤 별도로 안내합니다.")
@@ -201,10 +209,10 @@ def write_index(published, records):
         x=by_id[key]
         label="자동차탁송" if x["service"]=="taksong" else "대리운전"
         rows[x["service"]].append('<li><a href="/reviews/verified/'+key+'/">'+esc(x["departure"])+' → '
-                    +esc(x["destination"])+' '+label+'</a> · 실제 운행일 '+esc(x["date"])
+                    +esc(x["destination"])+' '+label+'</a> · '+('접수 기록일' if x.get('dateBasis')=='접수일' else '실제 운행일')+' '+esc(x["date"])
                     +' · 당시 '+esc(x["fare"])+'</li>')
     summary = ('<p><strong>현재 공개된 개별 후기 ' + str(sum(map(len, rows.values()))) + '건</strong> · ' +
-               '각 후기에는 실제 운행일과 당시 기록요금을 표시합니다.</p>')
+               '각 후기에는 기록일(접수일 또는 확인된 운행일)과 당시 기록요금을 표시합니다.</p>')
     service_labels = (("taksong", "자동차탁송"), ("daeri", "대리운전"))
     navigation = "".join(
         '<li><a href="#'+service+'">'+label+' 후기 '+str(len(rows[service]))+'건</a> · '+
@@ -220,7 +228,7 @@ def write_index(published, records):
         if rows[service]
     )
     body=('<article><h1>실제 운행기록 기반 탁송·대리운전 사례</h1>' +
-          '<p>운행완료로 분류된 원자료에 근거합니다. 게시일과 실제 운행일은 다르며, 이전 기록을 새로운 운행으로 표시하지 않습니다.</p>' +
+          '<p>운행완료로 분류된 원자료에 근거합니다. 기록일과 게시일은 다를 수 있으며, 이전 기록을 새로운 운행으로 표시하지 않습니다.</p>' +
           summary + navigation +
           '<p><a href="/routes/reviewed/">출발지·도착지별 실제 운행 후기</a> · ' +
           '<a href="/taksong/">전국 자동차탁송 지역 안내</a> · ' +
@@ -230,7 +238,7 @@ def write_index(published, records):
           '<a href="tel:18114294">전화 상담 1811-4294</a></p>' +
           sections + '</article>')
     DIRECTORY.parent.mkdir(parents=True,exist_ok=True)
-    DIRECTORY.write_text(shell("자동차탁송·대리운전 실제 후기 | 운행구간과 당시 요금","실제 완료된 자동차탁송·대리운전의 출발지, 도착지, 운행일과 당시 요금을 확인하세요. 구간별 후기와 현재 예상요금 조회도 제공합니다.",body,
+    DIRECTORY.write_text(shell("자동차탁송·대리운전 실제 후기 | 운행구간과 당시 요금","실제 완료된 자동차탁송·대리운전의 출발지, 도착지, 기록일과 당시 요금을 확인하세요. 구간별 후기와 현재 예상요금 조회도 제공합니다.",body,
                  "https://jeongukdaeri.kr/reviews/verified/"),encoding="utf-8")
 
 def load_focus_names():
