@@ -10,7 +10,7 @@ from unittest.mock import patch
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import enrich_published_verified_cases as enrich
-from publish_verified_case import complete, identifier
+from publish_verified_case import complete, identifier, select_case_batch
 
 
 class PublishedCaseSourceMergeTests(unittest.TestCase):
@@ -22,6 +22,24 @@ class PublishedCaseSourceMergeTests(unittest.TestCase):
         self.assertEqual(missing, [], "Never invent missing published ride records")
         for entry in published:
             self.assertEqual(found[entry["id"]]["service"], entry["service"])
+
+    def test_high_fare_priority_preserves_cap_alternation_and_verified_sources(self):
+        def ride(day, service, fare, verified=True):
+            return {"date": f"2026-12-{day:02d}", "service": service,
+                    "departure": "검증 출발지", "destination": "검증 도착지",
+                    "fare": fare, "status": "completed", "verified": verified}
+        records = [ride(29, "daeri", "30,000원"), ride(28, "taksong", "40,000원"),
+                   ride(27, "daeri", "30,000원"), ride(26, "taksong", "40,000원"),
+                   ride(25, "daeri", "30,000원"), ride(24, "daeri", "100,000원"),
+                   ride(23, "taksong", "150,000원"), ride(30, "daeri", "200,000원", False)]
+        batch = select_case_batch(records, [], [], priority_ids=())
+        self.assertEqual(len(batch), 5)
+        self.assertEqual(batch[0][0], identifier(records[5]))
+        self.assertEqual([r["service"] for _, r in batch],
+                         ["daeri", "taksong", "daeri", "taksong", "daeri"])
+        self.assertNotIn(identifier(records[6]), [key for key, _ in batch])
+        self.assertNotIn(identifier(records[7]), [key for key, _ in batch])
+        self.assertEqual(len({key for key, _ in batch}), 5)
 
     def test_queue_only_case_regenerates_without_changing_published_state(self):
         ride = {"date": "2026-11-20", "service": "taksong", "departure": "검증 출발지",
