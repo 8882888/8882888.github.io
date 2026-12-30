@@ -38,6 +38,6 @@ test('homepage static and central title and descriptions agree; preserve recorde
  assert.ok(home.includes('<title>'+rule.title+'</title>'));
  assert.ok(home.includes('<meta name="description" content="'+rule.description+'">'));
  assert.ok(home.includes('<meta property="og:description" content="'+rule.description+'">'));
- assert.match(rules.get('/daeri/').description,/실제 운행기록과 당시 요금\./);
+ assert.match(rules.get('/daeri/').description,/출발·도착지별 예상요금·실제 운행기록과 당시 요금\./);
  assert.match(rules.get('/taksong/').description,/실제 운행기록\./);
 });
