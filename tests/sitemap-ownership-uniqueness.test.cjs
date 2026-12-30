@@ -71,7 +71,11 @@ test('live sitemap output preserves all registered canonical URLs exactly once u
   "/daeri/gangwon/hwacheon-gun/hwacheon-eup/": "화천 산천어축제",
   "/daeri/gangwon/inje-gun/nam-myeon/": "소양호 인제 구간",
   "/daeri/jeonbuk/wanju-gun/samrye-eup/": "삼례문화예술촌",
-  "/daeri/gyeonggi/gwangmyeong-si/soha-dong/": "기아로 음식문화거리"
+  "/daeri/gyeonggi/gwangmyeong-si/soha-dong/": "기아로 음식문화거리",
+  "/daeri/seoul/dongdaemun-gu/jegi-dong/": "서울약령시 공영주차장",
+  "/daeri/daegu/dong-gu/pyeonggwang-dong/": "평광동 사과마을",
+  "/taksong/daegu/dong-gu/pyeonggwang-dong/": "평광동 사과마을",
+  "/daeri/gangwon/yeongwol-gun/nam-myeon/": "동서강정원 연당원"
 };
  const restored=[
   ...Object.keys(reviewedDiscoveryMarkers),
@@ -183,4 +187,54 @@ test('live sitemap output preserves all registered canonical URLs exactly once u
  assert.ok(Object.keys(owners).length>=4308,'preserve the 4,303 baseline URLs and five restored cases');
  for(const ride of loadPublishedCases(root))assert.equal(owners[ride.path],'/sitemap-published.xml','published case must have dedicated owner: '+ride.path);
  assert.equal(ns,'http://www.sitemaps.org/schemas/sitemap/0.9');
+});
+
+test('four additional reviewed source localities have precise evidence and one existing discovery owner',()=>{
+ const rows=[
+  {
+    "file": "data/naver-regional-focus-twenty-first-daeri-100.json",
+    "id": 2811,
+    "path": "/daeri/seoul/dongdaemun-gu/jegi-dong/",
+    "key": "daeri|서울특별시 동대문구 제기동",
+    "name": "서울약령시 공영주차장",
+    "source": "https://www.seoulyak.com/about/location"
+  },
+  {
+    "file": "data/naver-regional-focus-twenty-first-daeri-100.json",
+    "id": 2845,
+    "path": "/daeri/daegu/dong-gu/pyeonggwang-dong/",
+    "key": "daeri|대구광역시 동구 평광동",
+    "name": "평광동 사과마을",
+    "source": "https://korean.visitkorea.or.kr/detail/ms_detail.do?cotid=84107793-29b5-4395-8cd7-950731e615a6"
+  },
+  {
+    "file": "data/naver-regional-focus-twenty-first-taksong-100.json",
+    "id": 2745,
+    "path": "/taksong/daegu/dong-gu/pyeonggwang-dong/",
+    "key": "taksong|대구광역시 동구 평광동",
+    "name": "평광동 사과마을",
+    "source": "https://korean.visitkorea.or.kr/detail/ms_detail.do?cotid=84107793-29b5-4395-8cd7-950731e615a6"
+  },
+  {
+    "file": "data/naver-regional-focus-twentieth-daeri-100.json",
+    "id": 2666,
+    "path": "/daeri/gangwon/yeongwol-gun/nam-myeon/",
+    "key": "daeri|강원특별자치도 영월군 남면",
+    "name": "동서강정원 연당원",
+    "source": "https://www.yw.go.kr/garden/yeondang/information"
+  }
+];
+ const refs=JSON.parse(fs.readFileSync(path.join(root,'data/sitemap-owned-location-references.json'),'utf8'));
+ for(const row of rows){
+  const guide=JSON.parse(fs.readFileSync(path.join(root,row.file),'utf8')).priority.find(x=>x.id===row.id);
+  assert.ok(guide&&guide.localEvidenceReviewed===true,row.path);
+  assert.equal(guide.kind+'|'+guide.region,row.key);
+  assert.ok(guide.pickup.includes(row.name)&&guide.pickup.length>=80&&guide.handover.length>=75,row.path);
+  assert.equal(guide.bookingBody.pickup,guide.pickup);
+  assert.equal(guide.bookingBody.handover,guide.handover);
+  assert.equal(refs[row.key].name,row.name);
+  assert.equal(refs[row.key].source,row.source);
+  assert.equal(owners[row.path],'/sitemap-locality-evidence.xml');
+  assert.ok(owners[row.path.replace(/[^/]+\/$/,'')]);
+ }
 });
