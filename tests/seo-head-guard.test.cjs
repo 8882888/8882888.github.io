@@ -246,3 +246,35 @@ test('historical completed-record metadata retains exact date and fare despite v
   assert.equal(normalizeSeoHead(out),out);
  }
 });
+
+test('approved southeast city and locality search descriptions retain source wording and visible contact',()=>{
+ const city=require('../lib/southeast-five-city-seo.cjs');
+ const locality=require('../lib/southeast-five-locality-seo.cjs');
+ for(const [source,marker,region,suffix,keyword] of [
+  ...[
+   ['부산광역시','busan/','부산'],
+   ['울산광역시','ulsan/','울산'],
+   ['경상남도 창원시','gyeongnam/changwon-si/','창원'],
+   ['경상남도 양산시','gyeongnam/yangsan-si/','양산'],
+   ['부산광역시 기장군','busan/gijang-gun/','기장군']
+  ].map(x=>[city,'southeast-five-intent-seo-20261123',...x]),
+  ...[
+   ['부산광역시 해운대구','busan/haeundae-gu/','해운대구'],
+   ['울산광역시 남구','ulsan/nam-gu/','울산남구'],
+   ['경상남도 창원시 성산구','gyeongnam/changwon-si/seongsan-gu/','창원성산구'],
+   ['경상남도 양산시 물금읍','gyeongnam/yangsan-si/mulgeum-eup/','양산물금'],
+   ['부산광역시 기장군 정관읍','busan/gijang-gun/jeonggwan-eup/','정관읍']
+  ].map(x=>[locality,'southeast-five-locality-seo-20261123',...x])
+ ]){
+  for(const [kind,service] of [['daeri','대리운전'],['taksong','탁송']]){
+   const description=source.approvedDescription(region,kind);
+   assert.ok(description&&[...description].length<=MAX);
+   const original=html('index,follow','',description,'/'+kind+'/'+suffix).replace('</body>','<section id="'+marker+'">검수 지역정보</section><p id="regional-contact-price-20261230"><strong>'+keyword+service+' 전화번호</strong> <a href="tel:18114294">1811-4294</a></p></body>');
+   const out=normalizeSeoHead(original);
+   assert.ok(meta(out,'name="description"').includes(description),region+' '+kind);
+   assert.ok(meta(out,'property="og:description"').includes(description));
+   assert.equal(out.split('</head>')[1],original.split('</head>')[1]);
+   assert.equal(normalizeSeoHead(out),out);
+  }
+ }
+});
