@@ -460,7 +460,13 @@ test('all 2900 source guides render exact administrative region searches and cor
  const regions=[...new Set(names)].map((full_name,i)=>({full_name,slug:'registry-'+i}));
  const localityEvidenceGuide=require('../lib/locality-evidence-guide-20261127.cjs').create({rows,regions,servicePath,esc});
  const sitemapBookingPlaces=require('../data/sitemap-owned-location-references.json');
- assert.equal(Object.keys(sitemapBookingPlaces).length,936);
+ // Preserve the existing 936 references plus four independently source-reviewed additions.
+ const newLocationKeys=["daeri|서울특별시 동대문구 제기동","daeri|대구광역시 동구 평광동","taksong|대구광역시 동구 평광동","daeri|강원특별자치도 영월군 남면"];
+ assert.equal(Object.keys(sitemapBookingPlaces).length,936+newLocationKeys.length);
+ for(const key of newLocationKeys){
+  assert.ok(sitemapBookingPlaces[key]?.name&&sitemapBookingPlaces[key]?.source,key);
+  assert.equal(keys.get(key)?.localEvidenceReviewed,true,key+' source review flag');
+ }
  const addedLocationKeys=["daeri|강원특별자치도 영월군 영월읍","daeri|강원특별자치도 인제군 남면","daeri|강원특별자치도 춘천시 교동","daeri|강원특별자치도 화천군 화천읍","daeri|경기도 과천시 막계동","daeri|경기도 광명시 소하동","daeri|대구광역시 동구 효목동","daeri|대전광역시 유성구 신성동","daeri|서울특별시 광진구 광장동","daeri|서울특별시 금천구 독산동","daeri|전북특별자치도 완주군 봉동읍","daeri|전북특별자치도 완주군 삼례읍","taksong|강원특별자치도 인제군 남면","taksong|강원특별자치도 춘천시 교동","taksong|강원특별자치도 화천군 화천읍","taksong|경기도 과천시 막계동","taksong|경상남도 양산시 덕계동","taksong|대구광역시 동구 효목동","taksong|대전광역시 유성구 신성동","taksong|부산광역시 해운대구 석대동","taksong|서울특별시 광진구 광장동","taksong|서울특별시 금천구 독산동","taksong|울산광역시 울주군 서생면","taksong|전북특별자치도 완주군 삼례읍"];
  assert.equal(new Set(addedLocationKeys).size,24);
  for(const key of addedLocationKeys)assert.ok(sitemapBookingPlaces[key]?.address,key+' new reference address');
@@ -484,7 +490,9 @@ test('all 2900 source guides render exact administrative region searches and cor
  assert.equal(new Set(dec08Archive.map(row=>row.kind+'|'+row.region)).size,10);
  for(const old of dec08Archive){const current=keys.get(old.kind+'|'+old.region);assert.ok(current);assert.equal(current.keyword,old.keyword);assert.equal(current.related,old.related);assert.notEqual(current.pickup,old.pickup);assert.notEqual(current.handover,old.handover);assert.equal(current.bookingBody.pickup,current.pickup);assert.equal(current.bookingBody.handover,current.handover);}
  assert.equal(localityEvidenceGuide.evidenceKeys.size,858);
- assert.equal(localityEvidenceGuide.suppressed.size,858-preservedOriginals.length);
+ const newlyReviewedHistoricalKeys=newLocationKeys.filter(key=>localityEvidenceGuide.evidenceKeys.has(key)&&!preservedOriginals.some(row=>row.kind+'|'+row.region===key));
+ assert.equal(localityEvidenceGuide.suppressed.size,858-preservedOriginals.length-newlyReviewedHistoricalKeys.length);
+ for(const key of newlyReviewedHistoricalKeys)assert.ok(!localityEvidenceGuide.suppressed.has(key),key+' reviewed guide must not be suppressed');
  const particle=/(절차|게이트|출입구|위치|장소|방법|여부|시간|구역|담당자|권한|조건|주소|승인|상태|차종|구분|출구|입구|층|차고지|주차장|수령인|일정|서류|등록|방식|정산|계획|연락처|인계자|인수자|차량|목적지|출발지|인수지|보관지|제약|요건|동선|경로|차선|운행|인수|인계)(을|를)(?=\s|[,.])/g;
  for(const [i,row] of rows.entries()){
   for(const field of ['topic','pickup','handover']){
