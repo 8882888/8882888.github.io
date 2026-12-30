@@ -270,7 +270,8 @@ def select_case_batch(records, published, focus_names, limit=BATCH_SIZE, priorit
     """Keep service alternation and the five-case cap; use at most two slots
     for explicitly reviewed IDs or previously uncovered exact focus/service pairs.
     Priorities consume the same two slots, not additional publications.
-    Other slots retain the existing newest-first ordering.
+    One otherwise ordinary slot may prioritize a verified fare of at least 100,000 won.
+    Remaining slots retain the existing newest-first ordering.
     """
     used = {p["id"] for p in published}
     candidates = {identifier(r): r for r in records if complete(r) and identifier(r) not in used}
@@ -280,11 +281,13 @@ def select_case_batch(records, published, focus_names, limit=BATCH_SIZE, priorit
     batch = []
     previous = published[-1]["service"] if published else None
     focus_slots = 2
+    high_fare_slots = 1
     for _ in range(min(limit, BATCH_SIZE)):
         if not candidates:
             break
         pool = [r for r in candidates if r["service"] != previous] or candidates
         selected = pool[0]
+        slots_before = focus_slots
         if focus_slots:
             # The pool already excludes previously published and unverified
             # records and respects alternating service when possible.
@@ -298,6 +301,14 @@ def select_case_batch(records, published, focus_names, limit=BATCH_SIZE, priorit
                 if focus_pairs(best, focus_names) - covered:
                     selected = best
                     focus_slots -= 1
+        # Use one otherwise ordinary slot for a verified high-value ride.
+        # Explicit editorial and uncovered locality priorities remain protected.
+        if high_fare_slots and selected is pool[0] and focus_slots == slots_before:
+            high = next((r for r in pool if re.fullmatch(r"[0-9,]+원", str(r["fare"]).strip())
+                         and int(str(r["fare"]).strip().replace(",", "").removesuffix("원")) >= 100000), None)
+            if high is not None:
+                selected = high
+                high_fare_slots -= 1
         batch.append((identifier(selected), selected))
         candidates = [r for r in candidates if identifier(r) != identifier(selected)]
         covered.update(focus_pairs(selected, focus_names))
