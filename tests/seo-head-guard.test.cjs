@@ -232,3 +232,17 @@ test('vehicle-type owned paths preserve visible content, insurance checks, and c
   assert.doesNotMatch(meta(normalizeSeoHead(make(path,'index,follow','18114294','다른 제목')),'name="description"'),/·전화번호/);
  }
 });
+
+test('historical completed-record metadata retains exact date and fare despite visible contact marker',()=>{
+ // Synthetic test data only, shaped like owner.searchMeta output.
+ for(const [kind,service,keyword] of [['daeri','대리운전','역삼동대리운전'],['taksong','탁송','역삼동탁송']]){
+  const path='/'+kind+'/seoul/gangnam-gu/yeoksam-dong/';
+  const description='서울특별시 강남구 역삼동 '+service+' · 2026-10-31 접수일 운행완료 기록, 당시 35,000원. 예상요금 조회.';
+  const original=html('index,follow','',description,path).replace('역삼동탁송 | 스마트24','서울특별시 강남구 역삼동 '+service+' | 실제 완료기록·예상요금').replace('</body>','<p id="regional-contact-price-20261230"><strong>'+keyword+' 전화번호</strong> <a href="tel:18114294">1811-4294</a></p></body>');
+  const out=normalizeSeoHead(original);
+  assert.ok(meta(out,'name="description"').includes(description),kind);
+  assert.ok(meta(out,'property="og:description"').includes(description),kind);
+  assert.equal(out.split('</head>')[1],original.split('</head>')[1]);
+  assert.equal(normalizeSeoHead(out),out);
+ }
+});
