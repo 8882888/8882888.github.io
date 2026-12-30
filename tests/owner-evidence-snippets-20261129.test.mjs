@@ -81,7 +81,7 @@ function checkExampleBlock(html,kind,freight){
  const blocks=html.match(/<section id="service-completed-examples">[\s\S]*?<\/section>/g)||[];
  assert.equal(blocks.length,1,'one completed examples block');
  const block=blocks[0];
- const expected=evidence.filter(x=>x.service===kind&&x.status==='completed'&&x.verified===true&&Number.isFinite(x.recordedDistanceKm)&&(freight?Boolean(x.vehicleType):x.recordedDistanceKm>=100))
+ const expected=evidence.filter(x=>x.service===kind&&x.status==='completed'&&x.verified===true&&Number.isFinite(x.recordedDistanceKm)&&(freight?Boolean(x.vehicleType):(x.recordedDistanceKm>=100&&x.departure!==x.destination)))
   .sort((a,b)=>b.date.localeCompare(a.date)||caseId(a).localeCompare(caseId(b))).slice(0,freight?4:3);
  assert.equal(expected.length,freight?4:3);
  const list=block.match(/<li>[\s\S]*?<\/li>/g)||[];
@@ -92,6 +92,7 @@ function checkExampleBlock(html,kind,freight){
   if(x.vehicleType)assert.ok(item.includes(truckTitle(x)),truckTitle(x));
   assert.equal(item.includes('통행료 포함 표기'),Boolean(x.conditions?.includes('통행료 포함')));
   assert.ok(item.includes('/fare/?'));
+  if(!freight){assert.ok(item.includes('반대 방향 현재 예상요금 조회'));const reverse=new URLSearchParams({service:kind,from:x.destination,to:x.departure}).toString();assert.ok(item.includes(reverse)||item.includes(reverse.replaceAll('&','&amp;')));}
  });
  assert.ok(block.includes('당시 요금은 현재 견적이 아닙니다'));
  return expected;
@@ -167,4 +168,12 @@ test('Verified fare intent links use only four exact completed records and are i
   assert.equal(module.enhance(html,'/fare/'),html);
   assert.equal(module.enhance(input,'/daeri/'),input);
  });
+});
+
+test('Long-distance display excludes ambiguous same-area records but preserves completed record detail',()=>{
+ const x=dec30Batch.records.find(x=>x.service==='daeri'&&x.departure===x.destination&&x.recordedDistanceKm>=100);
+ assert.ok(x);assert.ok(guide.detail(caseId(x)));
+ const html=guide.serviceExamples('<main></main>','/service/long-distance-daeri/');
+ assert.ok(!html.includes(caseId(x)));
+ assert.ok(html.includes('반대 방향 실제 운행을 뜻하지 않습니다')&&html.includes('tel:18114294'));
 });
