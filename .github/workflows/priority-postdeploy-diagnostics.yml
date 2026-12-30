@@ -1,0 +1,31 @@
+name: Independent priority public URL diagnostics
+on:
+  workflow_run:
+    workflows: ["Deploy to Cloudtype"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: priority-public-url-diagnostics
+  cancel-in-progress: true
+jobs:
+  diagnostics:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - name: Record priority public URL technical diagnostics
+        timeout-minutes: 3
+        run: timeout 150s python3 scripts/priority-live-url-diagnostics-20261128.py
+      - name: Preserve priority URL diagnostic report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: priority-live-url-diagnostics
+          path: priority-live-url-report.json
+          if-no-files-found: warn
