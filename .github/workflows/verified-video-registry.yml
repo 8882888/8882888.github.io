@@ -1,0 +1,25 @@
+name: Verified video registry audit
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'data/verified-video-publication.json'
+      - 'data/published-ride-case-ids.json'
+      - 'scripts/validate_verified_video_registry.py'
+      - '.github/workflows/verified-video-registry.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate video registry syntax and publication safeguards
+        run: |
+          python -m py_compile scripts/validate_verified_video_registry.py
+          python scripts/validate_verified_video_registry.py
