@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "site": "https://jeongukdaeri.kr",
+  "phone": "1811-4294",
+  "policy": {
+    "verifiedCompletedRidesOnly": true,
+    "highFareThresholdKRW": 100000,
+    "requirePlayablePublicVideo": true,
+    "requirePublicThumbnail": true,
+    "requirePrivacyReview": true,
+    "includeInVideoSitemapOnlyAfterLiveVerification": true,
+    "naverPublicationRequiresSeparateAuthorization": true
+  },
+  "regions": [
+    "서울",
+    "부산",
+    "대구",
+    "인천",
+    "광주",
+    "대전",
+    "울산",
+    "세종",
+    "경기",
+    "강원",
+    "충북",
+    "충남",
+    "전북",
+    "전남",
+    "경북",
+    "경남",
+    "제주"
+  ],
+  "clips": []
+}
