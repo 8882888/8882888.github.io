@@ -190,3 +190,16 @@ test('Combined completed review hub exposes all 17 province and service record g
  }
  assert.ok(!guide.national('daeri').includes('owner-province-completed-directory-20261231'));
 });
+
+test('Municipal long-distance evidence is source-backed, external to the locality and does not duplicate the five latest records',()=>{
+ let count=0;
+ for(const r of regions.filter(r=>['시','군','구'].includes(r.level)))for(const kind of ['daeri','taksong']){
+  const h=guide.regional(r,kind),match=h.match(/<p class="owner-long-distance-evidence-20261231">[\s\S]*?<\/p>/);
+  if(!match)continue;count++;
+  const within=name=>name===r.full_name||name.startsWith(r.full_name+' ');
+  const found=evidence.find(x=>x.service===kind&&Number.isFinite(x.recordedDistanceKm)&&x.recordedDistanceKm>=100&&Number(x.fare.replace(/[^0-9]/g,''))>=100000&&within(x.departure)!==within(x.destination)&&match[0].includes(caseId(x))&&match[0].includes(x.fare));
+  assert.ok(found,r.full_name+' '+kind);assert.ok(match[0].includes('/fare/?')&&match[0].includes('과거 기록은 현재 확정요금이 아닙니다'));
+  const body=h.split(match[0])[0];assert.ok(!body.includes(caseId(found)),r.full_name+' duplicate');
+ }
+ assert.ok(count>0,'at least one relevant municipal record');
+});
