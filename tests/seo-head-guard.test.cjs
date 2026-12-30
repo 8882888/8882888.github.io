@@ -374,3 +374,26 @@ test('six municipal-source dining guides retain existing sitemap ownership and d
  const old=renderSuburbanDiningGuide({r:{full_name:'경기도 용인시 수지구 고기동',level:'동'},kind:'daeri',esc});
  assert.match(old,/고기리대리운전/);assert.doesNotMatch(old,/공식 지역 안내/);
 });
+
+test('priority contextual discovery links only connect existing canonical pages',()=>{
+ const {enhance,guides,marker}=require('../lib/priority-contextual-search-links-20261231.cjs');
+ const owners=require('../data/sitemap-url-owners.json');
+ const make=(route,robots='index,follow')=>'<html><head><link rel="canonical" href="https://jeongukdaeri.kr'+route+'"><meta name="robots" content="'+robots+'"><title>기존 제목</title></head><body><main><h1>기존 본문</h1><form id="quote"></form></main></body></html>';
+ assert.equal(guides.size,8);
+ let count=0;
+ for(const [route,g] of guides){
+  assert.ok(owners[route],route);
+  const original=make(route),out=enhance(original,route);
+  assert.ok(out.includes('id="'+marker+'"'),route);
+  assert.equal(out.split('</head>')[0],original.split('</head>')[0],route);
+  assert.ok(out.includes('<form id="quote"></form>'),route);
+  assert.equal(enhance(out,route),out);
+  assert.equal(enhance(make('/alias/'),route),make('/alias/'));
+  assert.equal(enhance(make(route,'noindex,follow'),route),make(route,'noindex,follow'));
+  for(const [href,label] of g.items){
+   assert.ok(owners[href],href);assert.notEqual(route,href);
+   assert.ok(out.includes('href="'+href+'">'+label+'</a>'),label);count++;
+  }
+ }
+ assert.equal(count,18);assert.equal(enhance(make('/unrelated/'),'/unrelated/'),make('/unrelated/'));
+});
