@@ -5783,7 +5783,23 @@ try{
  if(fs.statSync(p).isDirectory())p=path.join(p,'index.html');
  const ext=path.extname(p).toLowerCase();
  const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'application/javascript; charset=utf-8','.json':'application/json; charset=utf-8','.xml':'application/xml; charset=utf-8','.txt':'text/plain; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.avif':'image/avif','.ico':'image/x-icon'};
- if(!types[ext])return respond(res,403,'허용되지 않는 형식');
+ if(ext==='.mp4'&&/^\/generated\/outdoor-clips\/(?:mountain|center)-\d+\.mp4$/.test(pathname)){
+ const size=fs.statSync(p).size;
+ const headers={'content-type':'video/mp4','accept-ranges':'bytes','cache-control':'public, max-age=3600','x-content-type-options':'nosniff'};
+ const range=req.headers.range;
+ let start=0,end=size-1;
+ if(range){
+  const m=/^bytes=(\d*)-(\d*)$/.exec(range);
+  if(!m||(!m[1]&&!m[2])){res.writeHead(416,{'content-range':'bytes */'+size});return res.end()}
+  if(!m[1])start=Math.max(0,size-Number(m[2]));else {start=Number(m[1]);if(m[2])end=Math.min(end,Number(m[2]));}
+  if(start>end||start>=size){res.writeHead(416,{'content-range':'bytes */'+size});return res.end()}
+  headers['content-range']='bytes '+start+'-'+end+'/'+size;
+ }
+ res.writeHead(range?206:200,{...headers,'content-length':end-start+1});
+ if(req.method==='HEAD')return res.end();
+ return fs.createReadStream(p,{start,end}).on('error',()=>res.destroy()).pipe(res);
+}
+if(!types[ext])return respond(res,403,'허용되지 않는 형식');
  if(['.html','.json','.xml','.txt'].includes(ext)){
   return fs.readFile(p,(error,data)=>error?respond(res,404,'페이지를 찾을 수 없습니다'):respond(res,200,data,types[ext]));
  }
