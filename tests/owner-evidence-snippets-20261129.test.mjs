@@ -177,3 +177,16 @@ test('Long-distance display excludes ambiguous same-area records but preserves c
  assert.ok(!html.includes(caseId(x)));
  assert.ok(html.includes('반대 방향 실제 운행을 뜻하지 않습니다')&&html.includes('tel:18114294'));
 });
+
+test('Combined completed review hub exposes all 17 province and service record groups',()=>{
+ const html=guide.national(),block=html.match(/<section id="owner-province-completed-directory-20261231">[\s\S]*?<\/section>/)?.[0];
+ assert.ok(block);const provinces=regions.filter(r=>!r.full_name.includes(' '));
+ assert.equal(provinces.length,17);assert.equal((block.match(/<th scope="row">/g)||[]).length,17);
+ for(const r of provinces)for(const kind of ['daeri','taksong']){
+  const n=evidence.filter(x=>x.service===kind&&[x.departure,x.destination].some(name=>name===r.full_name||name.startsWith(r.full_name+' '))).length;
+  assert(n>0,r.full_name+' '+kind);
+  const url='/reviews/?'+new URLSearchParams({owner:'20261129',kind,region:r.full_name}).toString();
+  assert.ok(block.includes(url)||block.includes(url.replaceAll('&','&amp;')));
+ }
+ assert.ok(!guide.national('daeri').includes('owner-province-completed-directory-20261231'));
+});
