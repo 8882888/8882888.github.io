@@ -31,3 +31,13 @@ test('five reviewed canonical snippets describe actual phone and quote intent wi
  assert.equal(rules.get('/daeri/').title,'전국대리운전 비용 조회·전화예약 | 심야·장거리·24시');
  assert.equal(rules.get('/taksong/').title,'전국 자동차탁송 비용 조회 | 출발·도착 예상요금·예약');
 });
+
+test('homepage static and central title and descriptions agree; preserve recorded-fare wording',()=>{
+ const home=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+ const rule=rules.get('/');
+ assert.ok(home.includes('<title>'+rule.title+'</title>'));
+ assert.ok(home.includes('<meta name="description" content="'+rule.description+'">'));
+ assert.ok(home.includes('<meta property="og:description" content="'+rule.description+'">'));
+ assert.match(rules.get('/daeri/').description,/실제 운행기록과 당시 요금\./);
+ assert.match(rules.get('/taksong/').description,/실제 운행기록\./);
+});
