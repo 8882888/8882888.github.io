@@ -4881,6 +4881,8 @@ if(searchIntent){
    '대리운전':'/daeri/','전국대리운전':'/daeri/','전국대리':'/daeri/',
    '탁송':'/taksong/','자동차탁송':'/taksong/','차량탁송':'/taksong/','전국탁송':'/taksong/','전국자동차탁송':'/taksong/',
    '대리비':'/fare/?service=daeri','대리비견적':'/fare/?service=daeri',
+   '대리운전비용조회':'/fare/?service=daeri','대리비조회':'/fare/?service=daeri','대리운전금액':'/fare/?service=daeri','대리운전전화번호':'/daeri/','전국대리운전전화번호':'/daeri/',
+   '탁송비용':'/fare/?service=taksong','탁송금액':'/fare/?service=taksong','탁송금액조회':'/fare/?service=taksong','자동차탁송비용조회':'/fare/?service=taksong','차량탁송비용조회':'/fare/?service=taksong','탁송전화번호':'/taksong/','자동차탁송전화번호':'/taksong/','차량탁송전화번호':'/taksong/',
    '탁송비':'/fare/?service=taksong','탁송견적':'/fare/?service=taksong','탁송비견적':'/fare/?service=taksong',
    '골프대리운전':'/service/golf/','골프장대리운전':'/service/golf/',
    '카드대리운전':'/service/card-daeri/','신용카드대리운전':'/service/card-daeri/','체크카드대리운전':'/service/card-daeri/','법인대리운전':'/service/corporate/','법인카드대리운전':'/service/corporate/',
