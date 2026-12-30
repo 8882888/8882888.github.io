@@ -13,6 +13,7 @@ on:
       - 'tests/published-case-canonical-bridge.test.cjs'
       - 'scripts/enrich_published_verified_cases.py'
       - 'tests/verified-case-enrichment.test.cjs'
+      - 'tests/test_verified_case_source_merge_20261121.py'
       - 'tests/verified-case-regeneration-source-parity-20261122.py'
       - 'tests/verified-published-case-title-unique-20261122.py'
       - '.github/workflows/verified-case-content-review.yml'
@@ -25,6 +26,7 @@ on:
       - 'scripts/publish_verified_case.py'
       - 'scripts/enrich_published_verified_cases.py'
       - 'tests/verified-case-enrichment.test.cjs'
+      - 'tests/test_verified_case_source_merge_20261121.py'
       - 'tests/verified-case-regeneration-source-parity-20261122.py'
       - 'tests/verified-published-case-title-unique-20261122.py'
       - '.github/workflows/verified-case-content-review.yml'
@@ -44,6 +46,8 @@ jobs:
           python-version: '3.12'
       - name: Validate Python syntax
         run: python -m py_compile scripts/publish_verified_case.py scripts/enrich_published_verified_cases.py
+      - name: Verify source merge and high-fare selection safeguards
+        run: python tests/test_verified_case_source_merge_20261121.py
       - name: Regenerate existing pages from unchanged source facts
         run: python scripts/enrich_published_verified_cases.py
       - name: Verify all published pages and evidence-safe related links
