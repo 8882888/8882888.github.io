@@ -24,3 +24,35 @@ for clip in plan['clips']:
     subprocess.run(['ffmpeg','-v','error','-i',str(mp4),'-t','1','-f','null','-'],check=True)
 print('Generated and decoded',len(plan['clips']),'service guide videos')
 
+
+# Generate a dedicated watch page per verified service-guide asset.
+import html
+from xml.etree.ElementTree import Element, SubElement, ElementTree, register_namespace
+base='https://jeongukdaeri.kr'
+ns='http://www.sitemaps.org/schemas/sitemap/0.9'
+vn='http://www.google.com/schemas/sitemap-video/1.1'
+register_namespace('',ns)
+register_namespace('video',vn)
+urls=Element('{'+ns+'}urlset')
+for clip in plan['clips']:
+    key=clip['id']
+    page='/generated/business-clips/'+key+'.html'
+    media='/generated/business-clips/'+key
+    title=clip['title']
+    desc=' · '.join(clip['lines'])+' · 서비스 안내 영상'
+    schema={'@context':'https://schema.org','@type':'VideoObject','name':title,'description':desc,'thumbnailUrl':base+media+'.png','contentUrl':base+media+'.mp4','uploadDate':'2026-12-31','duration':'PT12S','inLanguage':'ko'}
+    e=html.escape
+    body='<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+e(title)+' | 전국대리운전</title><meta name="description" content="'+e(desc,quote=True)+'"><link rel="canonical" href="'+base+page+'"><script type="application/ld+json">'+json.dumps(schema,ensure_ascii=False).replace('<','\\u003c')+'</script></head><body style="max-width:720px;margin:auto;padding:16px;font-family:sans-serif"><h1>'+e(title)+'</h1><video controls playsinline preload="metadata" style="width:100%;max-height:65vh" poster="'+media+'.png" src="'+media+'.mp4"></video><p>'+e(desc)+'</p><p>실제 운행 후기가 아닌 서비스 안내입니다. 예약 시 요금을 확인하세요.</p><p><a href="tel:18114294">예약 상담 1811-4294</a></p><p><a href="/business-clips/">전체 전문 서비스 영상</a> · <a href="/">전국대리운전</a></p></body></html>'
+    (out/(key+'.html')).write_text(body,encoding='utf-8')
+    u=SubElement(urls,'{'+ns+'}url')
+    SubElement(u,'{'+ns+'}loc').text=base+page
+    v=SubElement(u,'{'+vn+'}video')
+    for k,val in [('thumbnail_loc',base+media+'.png'),('title',title),('description',desc),('content_loc',base+media+'.mp4'),('duration','12')]:
+        SubElement(v,'{'+vn+'}'+k).text=val
+ElementTree(urls).write(out/'sitemap-video.xml',encoding='utf-8',xml_declaration=True)
+
+# Build a crawlable gallery with links to each dedicated watch page.
+gallery=root/'business-clips'
+gallery.mkdir(exist_ok=True)
+items=''.join('<li><a href="/generated/business-clips/'+c['id']+'.html">'+html.escape(c['title'])+'</a></li>' for c in plan['clips'])
+(gallery/'index.html').write_text('<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>화물차탁송·수출차량탁송·골프장대리운전 영상 | 전국대리운전</title><link rel="canonical" href="https://jeongukdaeri.kr/business-clips/"></head><body><h1>전문 서비스 안내 영상</h1><ul>'+items+'</ul><p><a href="tel:18114294">예약 상담 1811-4294</a> · <a href="/">전국대리운전</a></p></body></html>',encoding='utf-8')
