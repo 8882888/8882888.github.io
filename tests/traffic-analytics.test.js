@@ -110,5 +110,24 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
  assert.ok(requests.some(r=>r.name==='site_quote_summary'),'Aggregated quote outcomes must be fetched without private route input');
  assert.equal(requests.filter(r=>r.name==='site_click_stats').length,0,
    '204 No Content from successful source logging must not double-count');
+ // Verify a video watch-page visit persists across navigation, without replacing acquisition.
+ loc.href='https://jeongukdaeri.kr/generated/business-clips/truck-01.html';
+ loc.pathname='/generated/business-clips/truck-01.html';
+ vm.runInNewContext(script,env,{filename:'traffic-analytics.js',timeout:1500});
+ loc.href='https://jeongukdaeri.kr/fare/?service=taksong';
+ loc.pathname='/fare/';
+ vm.runInNewContext(script,env,{filename:'traffic-analytics.js',timeout:1500});
+ listeners.click({target:{closest:()=>({getAttribute:()=> 'tel:18114294'})}});
+ await tick();await tick();
+ const events=requests.filter(r=>r.name==='site_phone_event');
+ assert.equal(events.at(-1).body.p_page,'/fare/clip/truck-01');
+ assert.equal(events.at(-1).body.p_source,'네이버 경유(검색 여부 미확인)');
+ local.set('smart24_recent_business_clip_v1',JSON.stringify({id:'truck-01',at:Date.now()-31*60*1000}));
+ listeners.click({target:{closest:()=>({getAttribute:()=> 'tel:18114294'})}});
+ assert.equal(requests.filter(r=>r.name==='site_phone_event').at(-1).body.p_page,'/fare/');
+ local.set('smart24_recent_business_clip_v1',JSON.stringify({id:'unapproved',at:Date.now()}));
+ listeners.click({target:{closest:()=>({getAttribute:()=> 'tel:18114294'})}});
+ assert.equal(requests.filter(r=>r.name==='site_phone_event').at(-1).body.p_page,'/fare/');
+ console.log('PASS: video page attribution, expiry and allowlist');
  console.log('PASS: referral preserved, click counter and expander work, old clicks explicit, no duplicate write');
 })().catch(error=>{console.error(error);process.exitCode=1});
