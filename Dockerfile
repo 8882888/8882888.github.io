@@ -5,6 +5,10 @@ COPY data/outdoor-clip-production-plan.json data/outdoor-clip-production-plan.js
 COPY scripts/render_outdoor_clips.py scripts/render_outdoor_clips.py
 RUN python scripts/render_outdoor_clips.py
 
+COPY data/business-clip-production-plan.json data/business-clip-production-plan.json
+COPY scripts/render_business_clips.py scripts/render_business_clips.py
+RUN python scripts/render_business_clips.py
+
 FROM node:22-alpine
 WORKDIR /app
 ENV NODE_ENV=production
@@ -12,6 +16,8 @@ ENV NODE_ENV=production
 RUN apk add --no-cache font-noto-cjk fontconfig
 COPY . .
 COPY --from=outdoor_media /build/generated/outdoor-clips/ /app/generated/outdoor-clips/
+COPY --from=outdoor_media /build/generated/business-clips/ /app/generated/business-clips/
+COPY --from=outdoor_media /build/business-clips/ /app/business-clips/
 RUN npm install --omit=dev --no-audit --no-fund
 USER node
 EXPOSE 3000
