@@ -1570,3 +1570,20 @@ assert.deepEqual(changedPaths(revision121Files,'',{previousDocuments:revision121
  assert.ok(enhance(html,routes[1]).includes('강릉역 KTX'));
  assert.equal(enhance(html,'/daeri/'),html);
 }
+
+
+const {manualReviewedRecoveryUrls}=require('../scripts/indexnow-notify');
+const deferredRoutes=['/service/taksong-purpose/','/daeri/gangwon/hoengseong-gun/hoengseong-eup/'];
+for(const [route,feed] of [[deferredRoutes[0],'/sitemap-taksong.xml'],[deferredRoutes[1],'/sitemap-verified-regions.xml']]){
+ const canonical='https://jeongukdaeri.kr'+route;
+ const xml='<urlset><url><loc>'+canonical+'</loc></url><url><loc>https://jeongukdaeri.kr/unreviewed/</loc></url></urlset>';
+ assert.equal(owners[route],feed);
+ assert.deepEqual(manualReviewedRecoveryUrls([...deferredRoutes,'/unreviewed/'],{...owners,'/unreviewed/':feed},feed,xml),[canonical]);
+ assert.deepEqual(manualReviewedRecoveryUrls(['/unreviewed/'],{'/unreviewed/':feed},feed,xml),[]);
+ assert.throws(()=>manualReviewedRecoveryUrls([route],{...owners,[route]:'/sitemap-priority.xml'},feed,xml),/owner changed/);
+ assert.throws(()=>manualReviewedRecoveryUrls([route],owners,feed,'<urlset/>'),/missing from live sitemap/);
+ assert.throws(()=>manualReviewedRecoveryUrls([route],owners,feed,xml.replace('</urlset>','<url><loc>'+canonical+'</loc></url></urlset>')),/duplicate/);
+ assert.throws(()=>manualReviewedRecoveryUrls([route],owners,feed,xml.replace('jeongukdaeri.kr','other.example')),/Invalid or duplicate/);
+ assert.throws(()=>manualReviewedRecoveryUrls(Array(11).fill(route),owners,feed,xml),/Only ten/);
+}
+console.log('PASS: two exact manual recovery owners, no blanket permission and strict live sitemap verification');

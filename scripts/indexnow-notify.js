@@ -1607,6 +1607,19 @@ function manualEvidenceUrls(targets,owners,xml){
   return canonical;
  });
 }
+// Individually reviewed recovery targets outside the priority/published feeds.
+// This explicit map is not a blanket manual sitemap authorization.
+const extraManualOwners=Object.freeze({
+ '/service/taksong-purpose/':'/sitemap-taksong.xml',
+ '/daeri/gangwon/hoengseong-gun/hoengseong-eup/':'/sitemap-verified-regions.xml'
+});
+function manualReviewedRecoveryUrls(targets,owners,feed,xml){
+ if(targets.length>10)throw Error('Only ten intentional IndexNow URLs per request');
+ const selected=targets.filter(route=>Object.hasOwn(extraManualOwners,route)&&extraManualOwners[route]===feed);
+ for(const route of selected)if(owners[route]!==feed)throw Error('Reviewed manual recovery owner changed: '+route);
+ if(!selected.length)return [];
+ return reviewedLocalityFeedUrls(selected,owners,feed,xml,selected);
+}
 async function main(){
  // Dry-run is a read-only sitemap/key health test. It must not require HEAD^:
  // scheduled workflow checkouts and pull request merges may be shallow.
@@ -1647,6 +1660,12 @@ async function main(){
  if(dryRun){console.log('Dry run: target paths '+targets.join(', ')+'; no IndexNow submission');return}
  if(manual.trim()){
   const owners=require('../data/sitemap-url-owners.json');
+  for(const feed of new Set(Object.values(extraManualOwners))){
+   if(!targets.some(route=>Object.hasOwn(extraManualOwners,route)&&extraManualOwners[route]===feed))continue;
+   const response=await get(feed);
+   if(response.status!==200)throw Error('Reviewed manual recovery sitemap HTTP '+response.status);
+   for(const url of manualReviewedRecoveryUrls(targets,owners,feed,await response.text()))accepted.add(url);
+  }
   if(targets.some(route=>owners[route]==='/sitemap-locality-evidence.xml')){
    const response=await get('/sitemap-locality-evidence.xml');
    if(response.status!==200)throw Error('Locality evidence sitemap HTTP '+response.status);
@@ -1738,4 +1757,4 @@ async function main(){
  console.log('Submission acknowledgement only; '+urls.length+' URLs sent in '+batches.length+' batches. Real crawler requests, URL indexing and ranking are unconfirmed.');
 }
 if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1});
-module.exports={dec10CompletedTargets,assertDec10CompletedBody,cardDaeriTargets,assertCardDaeriBody,assertNationalDaeriBookingBody,seasonalBookingTargets,assertSeasonalBookingBody,activityReleaseTargets,editorialRecoveryTargets,locationReferenceTargets,assertLocationReferenceBody,priorityPaths,blogHashtagPaths,changedPaths,filesInRevision,verify,batchUrls,notificationRequest,manualEvidenceUrls,reviewedLocalityTargets,extendReviewedLocalities,reviewedLocalityFeedUrls,assertReviewedLocalityBody,sitemapWindow:{focusCount,sparseVillageAllowance,minimumCount,maximumCount,requiredPaths}};
+module.exports={dec10CompletedTargets,assertDec10CompletedBody,cardDaeriTargets,assertCardDaeriBody,assertNationalDaeriBookingBody,seasonalBookingTargets,assertSeasonalBookingBody,activityReleaseTargets,editorialRecoveryTargets,locationReferenceTargets,assertLocationReferenceBody,priorityPaths,blogHashtagPaths,changedPaths,filesInRevision,verify,batchUrls,notificationRequest,manualEvidenceUrls,manualReviewedRecoveryUrls,reviewedLocalityTargets,extendReviewedLocalities,reviewedLocalityFeedUrls,assertReviewedLocalityBody,sitemapWindow:{focusCount,sparseVillageAllowance,minimumCount,maximumCount,requiredPaths}};
