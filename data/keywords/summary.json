@@ -1,15 +1,15 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T19:35:24+00:00",
-  "stored": 269152,
+  "updatedAt": "2026-12-31T06:26:35+00:00",
+  "stored": 269163,
   "generated": 267306,
-  "collected": 1846,
-  "feedKeywords": 1640,
+  "collected": 1857,
+  "feedKeywords": 1651,
   "seedKeywords": 206,
   "linkedCollected": 258,
-  "review": 734,
-  "archived": 854,
-  "observationsThisRun": 104,
+  "review": 736,
+  "archived": 863,
+  "observationsThisRun": 106,
   "sources": [
     {
       "id": "google-trends-kr",
@@ -17,7 +17,7 @@
       "status": "ok",
       "received": 10,
       "error": null,
-      "checkedAt": "2026-12-30T19:35:24+00:00"
+      "checkedAt": "2026-12-31T06:26:35+00:00"
     },
     {
       "id": "travel-news-keywords",
@@ -25,7 +25,7 @@
       "status": "ok",
       "received": 100,
       "error": null,
-      "checkedAt": "2026-12-30T19:35:24+00:00"
+      "checkedAt": "2026-12-31T06:26:35+00:00"
     },
     {
       "id": "cycling-news-keywords",
@@ -33,7 +33,7 @@
       "status": "ok",
       "received": 100,
       "error": null,
-      "checkedAt": "2026-12-30T19:35:24+00:00"
+      "checkedAt": "2026-12-31T06:26:35+00:00"
     }
   ],
   "scheduledIntervalHours": 6,
