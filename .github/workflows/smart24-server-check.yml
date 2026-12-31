@@ -210,8 +210,9 @@ jobs:
           PYGANGNEUNG
           node - <<'PYREGIONJOURNEY'
           const assert=require('node:assert/strict');
-          const {plans}=require('./lib/regional-evidence-journeys.cjs');
           (async()=>{
+           const {evidenceManifest}=await import('./scripts/regional-evidence-manifest.mjs');
+           const manifest=evidenceManifest(),plans=manifest.pairs;
            for(const p of plans)for(const [route,role,other] of [[p.fromPath,'출발',p.toPath],[p.toPath,'도착',p.fromPath]]){
             const r=await fetch('http://127.0.0.1:3000'+route,{redirect:'manual',signal:AbortSignal.timeout(20000)});
             assert.equal(r.status,200,route);
@@ -220,11 +221,10 @@ jobs:
             const section=html.match(/<section id="regional-source-directed-journey-20261125"[\s\S]*?<\/section>/)?.[0]||'';
             assert.ok(section.includes('이 지역 '+role+' 기록'),route);
             assert.ok(section.includes('href="'+other+'"'),route);
-            assert.ok(section.includes(p.fare),route);
+            assert.ok(section.includes(p.fare)&&section.includes('href="'+p.route+'"'),route);
            }
-           const {identifier}=require('./lib/published-case-feed');
            for(const p of plans){
-            const route='/reviews/verified/'+identifier(p)+'/';
+            const route=p.route;
             const response=await fetch('http://127.0.0.1:3000'+route,{redirect:'manual',signal:AbortSignal.timeout(20000)});
             assert.equal(response.status,200,route);
             assert.doesNotMatch(response.headers.get('x-robots-tag')||'',/noindex/i,route);
@@ -242,13 +242,13 @@ jobs:
            assert.match(health.headers.get('x-robots-tag')||'',/noindex/);
            const report=await health.json();
            const expected='sha256-'+require('node:crypto').createHash('sha256').update(require('node:fs').readFileSync('./lib/regional-evidence-journeys.cjs')).digest('hex').slice(0,16);
-           assert.deepEqual(report.regionalEvidence,{revision:expected,activeRegionServicePages:plans.length*2});
+           assert.deepEqual(report.regionalEvidence,{revision:expected,activeRegionServicePages:manifest.activeRegionServicePages});
            const expectedLocality='sha256-'+require('node:crypto').createHash('sha256').update(require('node:fs').readFileSync('./lib/nationwide-locality-explorer.js')).digest('hex').slice(0,16);
            const legalCount=new Set(Array.from({length:17},(_,i)=>require('./data/legal-regions/'+String(i+1).padStart(2,'0')+'.json').full_names).flat()).size;
            assert.deepEqual(report.localitySearch,{revision:expectedLocality,regionCount:legalCount});
            console.log('PASS nationwide locality deployment evidence '+expectedLocality+' regions '+legalCount);
            console.log('PASS regional content deployment evidence '+expected);
-           console.log('PASS '+(plans.length*2)+' regional source-backed customer journeys');
+           console.log('PASS '+manifest.activeRegionServicePages+' regional source-backed customer journeys ('+manifest.autoCount+' automatic pairs)');
           })().catch(e=>{console.error(e);process.exitCode=1});
           PYREGIONJOURNEY
           node - <<'PYALLLOCALINTENTS'

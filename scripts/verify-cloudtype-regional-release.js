@@ -11,7 +11,8 @@ const nationalMatches=health=>seoReleaseMatches(expectedNationalSeo,health?.nati
 const expected='sha256-'+crypto.createHash('sha256').update(fs.readFileSync(require('node:path').join(__dirname,'..','server.js'))).digest('hex').slice(0,16);
 const regionalModule=require('node:path').join(__dirname,'..','lib','regional-evidence-journeys.cjs');
 const expectedRegional='sha256-'+crypto.createHash('sha256').update(fs.readFileSync(regionalModule)).digest('hex').slice(0,16);
-const expectedRegionPages=require(regionalModule).plans.length*2;
+const manifest=JSON.parse(require('node:child_process').execFileSync(process.execPath,[require('node:path').join(__dirname,'regional-evidence-manifest.mjs')],{encoding:'utf8'}));
+const expectedRegionPages=manifest.activeRegionServicePages;
 const localityModule=require('node:path').join(__dirname,'..','lib','nationwide-locality-explorer.js');
 const expectedLocality='sha256-'+crypto.createHash('sha256').update(fs.readFileSync(localityModule)).digest('hex').slice(0,16);
 const legalRoot=require('node:path').join(__dirname,'..','data','legal-regions');
@@ -76,16 +77,15 @@ const meta=html=>html.match(/<meta\b[^>]*name=["']description["'][^>]*content=["
        console.log('PASS public national booking action',route,'simulatedYeti',simulatedYeti);
       }
      }
-     const {identifier}=require('../lib/published-case-feed');
-     for(const p of require(regionalModule).plans){
-      const route='/reviews/verified/'+identifier(p)+'/';
+     for(const p of manifest.pairs){
+      const route=p.route;
       const review=await fetch(official+route+'?release-verification='+Date.now(),{redirect:'manual',signal:AbortSignal.timeout(16000),headers:{'Cache-Control':'no-cache'}});
       if(review.status!==200||/noindex/i.test(review.headers.get('x-robots-tag')||''))throw Error(route+' review response or robots mismatch');
       const body=await review.text();
       const section=body.match(/<section id="verified-review-region-links-20261126"[\s\S]*?<\/section>/)?.[0]||'';
       if(!body.includes('rel="canonical" href="'+official+route+'"')||!section.includes('href="'+p.fromPath+'"')||!section.includes('href="'+p.toPath+'"')||!section.includes(p.departure+' 출발 기록')||!section.includes(p.destination+' 도착 기록'))throw Error(route+' review reciprocal link proof mismatch');
      }
-     console.log('PASS Cloudtype reciprocal published review links',require(regionalModule).plans.length);
+     console.log('PASS Cloudtype reciprocal published review links',manifest.pairs.length);
     }
     console.log('PASS Cloudtype nationwide SEO content revision',expectedNationalSeo.revision,'source files',expectedNationalSeo.files);
     console.log('PASS Cloudtype nationwide locality search',expectedLocality,'loaded regions',expectedLocalities);

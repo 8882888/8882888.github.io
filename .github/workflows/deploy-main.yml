@@ -131,7 +131,7 @@ jobs:
           allStages: false
           file: .cloudtype/app.yaml
 
-      # Check the exact runtime source and regional evidence module before accepting a rollout.
+      # Check the exact runtime source and source-derived regional evidence manifest before accepting a rollout.
       - name: Set up Node for production release verification
         uses: actions/setup-node@v4
         with:
