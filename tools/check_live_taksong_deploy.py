@@ -91,10 +91,11 @@ for route in ["/", "/taksong/"]:
     test(parser.title == seo["title"], route + " SEO title does not match latest curated source")
     test(parser.description == seo["description"], route + " SEO description does not match latest curated source")
     if route == "/":
-        test('id="homepage-primary-services-20261106"' in res["body"], "Live homepage lacks fixed four-service navigation")
-        test(res['headers'].get('x-smart24-primary-nav', res['headers'].get('X-Smart24-Primary-Nav', '')) == 'four-services-sticky-20261106', 'Live server is missing permanent menu release header')
-        test("position:sticky;top:0;z-index:1100" in res["body"], "Live homepage four-service navigation is not sticky")
-        test(all('href="'+x+'"' in res["body"] for x in ["/daeri/","/taksong/","/service/corporate/","/service/golf/"]), "Live homepage lacks one or more primary service links")
+        # Approved homepage uses the top-nav, not the retired duplicate sticky row.
+        import re
+        nav = re.search(r'<nav\b[^>]*class="top-nav"[^>]*>(.*?)</nav>', res["body"], re.S)
+        test(nav is not None, "Live homepage lacks approved primary service navigation")
+        test(nav is not None and all('href="'+x+'"' in nav.group(1) for x in ["/daeri/","/taksong/","/service/corporate/","/service/golf/"]), "Approved primary navigation lacks one or more service links")
     if route == "/taksong/":
         test("taksong-trust-first-20261106" in res["body"], "Live taksong trust-first section missing")
         test('href="/reviews/history/?kind=taksong"' in res["body"], "Live taksong evidence link missing")
