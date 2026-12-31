@@ -1,0 +1,71 @@
+name: Verify 10 public business guide videos
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/business-public-playback.yml']
+  workflow_run:
+    workflows: ["Deploy to Cloudtype"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  playback:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Download and decode every public video
+        run: |
+          python3 - <<'PY'
+          import json, urllib.request, subprocess, tempfile, concurrent.futures
+          clips=json.load(open('data/business-clip-production-plan.json'))['clips']
+          def check(c):
+              url='https://jeongukdaeri.kr/generated/business-clips/'+c['id']+'.mp4'
+              with urllib.request.urlopen(url,timeout=20) as r:
+                  assert r.status==200 and r.headers.get_content_type()=='video/mp4',url
+                  data=r.read(5000000)
+              with urllib.request.urlopen(urllib.request.Request(url,headers={'Range':'bytes=0-1023'}),timeout=20) as r:
+                  assert r.status==206 and len(r.read())==1024,url
+              with tempfile.NamedTemporaryFile(suffix='.mp4') as f:
+                  f.write(data);f.flush()
+                  subprocess.run(['ffmpeg','-v','error','-xerror','-i',f.name,'-f','null','-'],check=True,timeout=30)
+              return c['id']
+          with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
+              for key in pool.map(check,clips): print('PASS',key,flush=True)
+          print('PUBLIC PLAYBACK PASS',len(clips))
+          PY
+      - name: Verify public video watch pages and sitemap
+        run: |
+          python3 - <<'PY'
+          import json, urllib.request, xml.etree.ElementTree as ET, concurrent.futures
+          from html.parser import HTMLParser
+          base='https://jeongukdaeri.kr'
+          prefix=base+'/generated/business-clips/'
+          clips=json.load(open('data/business-clip-production-plan.json'))['clips']
+          def fetch(url):
+              with urllib.request.urlopen(url,timeout=25) as r:
+                  assert r.status==200 and r.geturl()==url,url
+                  return r.read().decode('utf-8')
+          ns={'s':'http://www.sitemaps.org/schemas/sitemap/0.9','v':'http://www.google.com/schemas/sitemap-video/1.1'}
+          root=ET.fromstring(fetch(prefix+'sitemap-video.xml'))
+          entries={e.findtext('s:loc',namespaces=ns):e.findtext('v:video/v:content_loc',namespaces=ns) for e in root.findall('s:url',ns)}
+          assert len(entries)==len(clips)
+          gallery=fetch(base+'/business-clips/')
+          assert prefix+'sitemap-video.xml' in fetch(base+'/robots.txt')
+          assert '/business-clips/' in fetch(base+'/')
+          def check(c):
+              key=c['id']; page=prefix+key+'.html'
+              assert entries.get(page)==prefix+key+'.mp4',page
+              assert '/generated/business-clips/'+key+'.html' in gallery,page
+              html=fetch(page)
+              assert page in html and 'VideoObject' in html and key+'.mp4' in html,page
+              assert 'noindex' not in html.lower(),page
+              return key
+          with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
+              for key in pool.map(check,clips): print('WATCH PAGE PASS',key,flush=True)
+          print('VIDEO SEARCH DISCOVERY PASS',len(clips))
+          PY
