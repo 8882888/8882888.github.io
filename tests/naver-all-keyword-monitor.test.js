@@ -164,3 +164,15 @@ for(const q of FOCUS_GROUPS.contactFare){assert.ok(inv.curated.includes(q),q);as
 assert.equal(FOCUS_GROUPS.contactFare.length,24);
 assert.equal(targetFor('부산탁송전화번호',truckTargets),'/taksong/busan/');
 assert.equal(targetFor('대구탁송금액',truckTargets),'/taksong/daegu/');
+
+// Preserve full deterministic coverage while spreading adjacent samples across targets.
+const {diverseTargetOrder}=require('../scripts/naver-all-keyword-monitor');
+const spread=new Map();
+for(let n=0;n<3;n++)for(let i=0;i<24;i++)spread.set('q'+n+'-'+i,['/taksong/busan/a/','/daeri/seoul/b/','/taksong/gangwon/c/'][n]);
+const spreadKeys=[...spread.keys()], spreadOrder=diverseTargetOrder(spreadKeys,spread);
+assert.equal(spreadOrder.length,spreadKeys.length);
+assert.equal(new Set(spreadOrder).size,spreadKeys.length);
+assert.deepEqual([...spreadOrder].sort(),[...spreadKeys].sort());
+assert.equal(new Set(spreadOrder.slice(0,24).map(q=>spread.get(q))).size,3);
+assert.deepEqual(diverseTargetOrder(spreadKeys,spread),spreadOrder);
+assert.deepEqual(diverseTargetOrder([],spread),[]);

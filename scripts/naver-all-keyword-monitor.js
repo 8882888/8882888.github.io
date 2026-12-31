@@ -228,7 +228,37 @@ function curatedSelection(curated,slot){
   const general=[...remaining],count=Math.min(24-queries.length,general.length);
   return {queries:[...queries,...rotation(general,slot,count)],groups,generalCycleHours:count?Math.ceil(general.length/count):0};
 }
-function plan(inv, now=new Date(), ownedRegional=null, aliasQueries=[], routeQueries=[]) {
+// Deterministic round-robin across target pages. Preserve every query exactly once
+// per cycle, but avoid spending an entire sample on one locality's spelling variants.
+function diverseTargetOrder(queries,targetMap){
+  if(!targetMap)return queries;
+  const byTarget=new Map();
+  for(const q of queries){
+    const target=targetMap.get(q)||q;
+    if(!byTarget.has(target))byTarget.set(target,[]);
+    byTarget.get(target).push(q);
+  }
+  const byProvince=new Map();
+  for(const [target,items] of byTarget){
+    const parts=target.split('/');
+    const bucket=parts[1]==='routes'?'routes/'+parts[2]:parts.slice(1,3).join('/');
+    if(!byProvince.has(bucket))byProvince.set(bucket,[]);
+    byProvince.get(bucket).push(items);
+  }
+  // Interleave service/province groups, then take one query per target in each pass.
+  let buckets=[...byProvince.values()].map(items=>({items,i:0})), groups=[];
+  while(buckets.length){
+    for(const b of buckets)groups.push({items:b.items[b.i++],i:0});
+    buckets=buckets.filter(b=>b.i<b.items.length);
+  }
+  const ordered=[];
+  while(groups.length){
+    for(const g of groups)ordered.push(g.items[g.i++]);
+    groups=groups.filter(g=>g.i<g.items.length);
+  }
+  return ordered;
+}
+function plan(inv, now=new Date(), ownedRegional=null, aliasQueries=[], routeQueries=[], targetMap=null) {
   const slot=Math.floor(now.getTime()/3600000);
   const curated=inv.curated.filter(q=>!PRIORITY.includes(q)), curatedPlan=curatedSelection(curated,slot);
   const owned=ownedRegional===null?[]:inv.regional.filter(q=>ownedRegional.has(q));
@@ -238,7 +268,7 @@ function plan(inv, now=new Date(), ownedRegional=null, aliasQueries=[], routeQue
   const additionalOwned=Math.min(regionalBudget-ownedBudget-otherBudget,owned.length-ownedBudget);
   const ownedCount=ownedBudget+additionalOwned;
   const ownedCycleHours=ownedCount?Math.ceil(owned.length/ownedCount):0,otherCycleHours=otherBudget?Math.ceil(other.length/otherBudget):0;
-  return {slot,queries:unique([...PRIORITY,...curatedPlan.queries,...rotation(aliasQueries,slot,aliasBudget),...rotation(routeQueries,slot,routeBudget),...rotation(owned,slot,ownedCount),...rotation(other,slot,otherBudget)]),
+  return {slot,queries:unique([...PRIORITY,...curatedPlan.queries,...rotation(diverseTargetOrder(aliasQueries,targetMap),slot,aliasBudget),...rotation(diverseTargetOrder(routeQueries,targetMap),slot,routeBudget),...rotation(diverseTargetOrder(owned,targetMap),slot,ownedCount),...rotation(diverseTargetOrder(other,targetMap),slot,otherBudget)]),
     coverage:{regions:inv.regions.length,curated:inv.curated.length,regional:inv.regional.length,truckTypes:inv.types.length,truckTonnages:inv.tons.length,truckCostQueries:inv.truckCostQueries.length,truckCombinationQueries:inv.truckCombinationQueries.length,
       curatedCycleHours:Math.max(curatedPlan.generalCycleHours,...Object.values(curatedPlan.groups).map(g=>g.cycleHours)),curatedGeneralCycleHours:curatedPlan.generalCycleHours,focusGroups:curatedPlan.groups,regionalCycleHours:Math.max(ownedCycleHours,otherCycleHours),
       reviewedRouteQueries:routeQueries.length,reviewedRoutePerRun:routeBudget,reviewedRouteCycleHours:routeBudget?Math.ceil(routeQueries.length/routeBudget):0,
@@ -259,7 +289,9 @@ async function main(){
   for(const [query,target] of routes)regionalTargets.set(query,target);
   const curatedSet=new Set(inv.curated);
   const routeQueries=[...routes.keys()].filter(q=>!curatedSet.has(q));
-  const selected=plan(inv,new Date(),ownedRegional,[...aliasTargets.keys()],routeQueries);
+  const selected=plan(inv,new Date(),ownedRegional,[...aliasTargets.keys()],routeQueries,regionalTargets);
+  selected.coverage.distinctRegionalTargetsInSample=new Set(selected.queries.map(q=>regionalTargets.get(q)).filter(Boolean)).size;
+  selected.coverage.distinctAliasTargetsInSample=new Set(selected.queries.map(q=>aliasTargets.get(q)).filter(Boolean)).size;
   selected.coverage.reviewedRouteTargets=routes.size;
   selected.coverage.regionalTargetMapped=mapCoverage;
   selected.coverage.regionalTargetSitemapOwned=ownedRegional.size;
@@ -356,4 +388,4 @@ async function main(){
   }
 }
 if(require.main===module)main().catch(e=>{console.error(e.message);process.exitCode=1;});
-module.exports={inventory,plan,rotation,PRIORITY,SUFFIXES,diagnose,targetOwnership,SPECIAL_TARGETS,targetFor,truckTargetQueries,regionalTargetMap,regionalAliasTargets,reviewedRouteTargets,FOCUS_GROUPS};
+module.exports={inventory,plan,rotation,PRIORITY,SUFFIXES,diagnose,targetOwnership,SPECIAL_TARGETS,targetFor,truckTargetQueries,regionalTargetMap,regionalAliasTargets,reviewedRouteTargets,FOCUS_GROUPS,diverseTargetOrder};
