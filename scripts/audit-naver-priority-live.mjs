@@ -46,6 +46,7 @@ const srcSitemaps=[...sourceRobots.matchAll(/^Sitemap:\s*(\S+)/gim)].map(m=>m[1]
 // with a self-referencing canonical and without noindex on the live response.
 const requiredBusinessPaths=['/business/','/business/used-car/','/business/rental-car/',
  '/business/export-port/','/business/scrapyard/','/business/auction/'];
+const videoSitemap=origin+'/generated/outdoor-clips/sitemap-video.xml';
 const result={generatedAt:new Date().toISOString(),origin,scope:'live public HTTP checks using a synthetic Yeti user agent; not Naver account data',naverIndexed:null,reportedNaverIndexed:null,sourceSitemaps:srcSitemaps,liveSitemaps:[],siteMapChecks:[],pageChecks:[],crawlerFindings:[],warnings:[]};
 const xmlUnescape=s=>String(s||'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>');
 const locs=xml=>[...xml.matchAll(/<loc\b[^>]*>([^<]+)<\/loc>/gi)].map(m=>xmlUnescape(m[1].trim()));
@@ -95,7 +96,7 @@ async function checkRobots(){
   result.liveSitemaps=[...r.body.matchAll(/^Sitemap:\s*(\S+)/gim)].map(m=>m[1]);
   if(r.status!==200)result.crawlerFindings.push('robots_http_'+r.status);
   if(naverRobotsDisallowAll(r.body))result.crawlerFindings.push('robots_yeti_disallow_all_manual_review');
-  if(result.liveSitemaps.length!==8)result.crawlerFindings.push('live_sitemaps_'+result.liveSitemaps.length+'_expected_8');
+  if(result.liveSitemaps.length!==9 || !result.liveSitemaps.includes(videoSitemap) || new Set(result.liveSitemaps).size!==9)result.crawlerFindings.push('live_sitemaps_expected_8_core_plus_video');
   for(const source of srcSitemaps)if(!result.liveSitemaps.includes(source))result.crawlerFindings.push('missing_live_sitemap_declaration_'+source);
  }catch(e){result.crawlerFindings.push('robots_fetch_error_'+String(e).slice(0,130));}
 }
@@ -116,10 +117,11 @@ async function checkSitemap(src){
    try{
     const u=new URL(loc);
     if(u.origin!==origin||u.search||u.hash)item.invalidUrls++;
-    else if(!index&&!safeUrl(loc))item.invalidUrls++;
+    else if(!index&&!(p==='/generated/outdoor-clips/sitemap-video.xml'?/^\/generated\/outdoor-clips\/(?:mountain|center)-\d+\.html$/.test(u.pathname):safeUrl(loc)))item.invalidUrls++;
    }catch{item.invalidUrls++;}
    if(seen.has(loc))item.duplicates++;seen.add(loc);
   }
+  if(p==='/generated/outdoor-clips/sitemap-video.xml'&&(entries.length!==97||!r.body.includes('xmlns:video=')))item.problems.push('invalid_video_inventory');
   if(item.invalidUrls)item.problems.push('off_host_query_or_noncanonical_path');
   if(item.duplicates)item.problems.push('duplicate_urls');
   // A sitemap is not proof that a page is indexable; verify each core
@@ -236,7 +238,7 @@ async function checkPage(p){
 }
 await checkRobots();
 if(srcSitemaps.length!==8)result.crawlerFindings.push('source_sitemaps_'+srcSitemaps.length+'_expected_8');
-for(const sitemap of srcSitemaps){await checkSitemap(sitemap);await sleep(90);}
+for(const sitemap of [...srcSitemaps,videoSitemap]){await checkSitemap(sitemap);await sleep(90);}
 // Keep load low enough to distinguish server-side availability from auditor overload.
 for(let i=0;i<paths.length;i+=2){
  await Promise.all(paths.slice(i,i+2).map(checkPage));
@@ -256,7 +258,7 @@ for(const p of result.pageChecks){
 result.duplicateEditorialGroups=[...editorialDuplicates.values()].filter(g=>g.length>1);
 for(const p of result.pageChecks)if(result.duplicateEditorialGroups.some(g=>g.includes(p.url)))p.problems.push('quality_identical_main_text_in_sample');
 result.summary={
- expectedSitemaps:8,sourceSitemaps:srcSitemaps.length,liveSitemaps:result.liveSitemaps.length,
+ expectedSitemaps:9,sourceSitemaps:srcSitemaps.length,liveSitemaps:result.liveSitemaps.length,
  checkedPages:result.pageChecks.length,provinceHubPages:provincePages.length,cleanPages:result.pageChecks.filter(p=>p.problems.length===0).length,
  identicalEditorialGroups:result.duplicateEditorialGroups.length,
  duplicateDescriptionGroups:result.duplicateDescriptionGroups.length,
