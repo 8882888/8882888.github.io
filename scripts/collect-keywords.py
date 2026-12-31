@@ -23,6 +23,42 @@ def category(s):
  for t in ['해수욕장','해변','골프장','캠핑장','계곡','펜션','리조트','축제','포구','항구','호수','공원','맛집','카페']:
   if t in s: return t
  return '관광지'
+# Review metadata is deliberately independent of region matching and publication.
+# Classify the observed wording only: a priority is not proof of a real place,
+# search volume, a booking, a canonical URL or eligibility for indexing.
+REVIEW_PRIORITIES={'service-intent':1,'destination-intent':2,'activity-research':3,'unclassified':4}
+SERVICE_INTENT=re.compile(r'대리운전|대리비|대리요금|장거리대리(?!점)|(?:자동차|차량|로드|화물차|제주도)?탁송|차량회수|차량인계')
+NON_CUSTOMER=re.compile(r'기사모집|기사채용|기사구인|기사취업|기사수입|기사알바|대리운전알바|탁송알바')
+ACTIVITY=re.compile(r'자전거(?:길|종주)|국토종주|백두대간|인증센터|산행|등산|종주|설악산|지리산|덕유산|마니산|골프|축제|캠핑|여행')
+DESTINATION=re.compile(r'(?:해수욕장|해맞이공원|캠핑장|골프장|자전거길|인증센터|유원지|계곡|포구|호수|공원|펜션|리조트|호텔|모텔|해변|항구|수출단지|매매단지|산업단지|경매장|서비스센터)$')
+GENERIC_PREFIXES={'전국','국내','해외','지역','관광','대표','유명','인기','추천','자동차','차량','문화관광','관광명소','일반','근처','주변','가을','겨울','여름','봄','놀이','자전거','축제'}
+# Curated, service-relevant query wording. Kept separate from feed observations
+# and generated locality combinations; no volume, rank or index claim.
+EDITORIAL_QUERY_REVIEW=('자동차 탁송 비용 조회','차량 탁송 비용 조회','강원랜드대리운전','설악산탁송','장거리 대리','대리운전 비용 조회','대리운전 예약','지방대리운전요금','탁송비용조회')
+def review_intent(term):
+ normalized=key(term)
+ if NON_CUSTOMER.search(normalized): return 'unclassified'
+ if SERVICE_INTENT.search(normalized): return 'service-intent'
+ match=DESTINATION.search(normalized)
+ if match and match.start()>=2:
+  prefix=normalized[:match.start()]
+  if prefix not in GENERIC_PREFIXES and not STOP.search(prefix) and re.fullmatch(r'[가-힣a-z0-9]+',prefix) and re.search(r'[가-힣]',prefix):
+   return 'destination-intent'
+ if ACTIVITY.search(normalized) or match: return 'activity-research'
+ return 'unclassified'
+
+def classify_review(items):
+ counts={name:0 for name in REVIEW_PRIORITIES}
+ for row in items:
+  if row['state']!='review':
+   row.pop('reviewIntent',None); row.pop('reviewPriority',None)
+   continue
+  intent=review_intent(row['term'])
+  row['reviewIntent']=intent
+  row['reviewPriority']=REVIEW_PRIORITIES[intent]
+  counts[intent]+=1
+ return counts
+
 def regions():
  rows=[]
  for f in sorted((ROOT/'data/legal-regions').glob('[0-9][0-9].json')):
@@ -90,6 +126,7 @@ def main():
  # Retain failed-source observations, expire dated feed-only terms from public use, never drop storage history.
  for x in items.values():
   if x['origin']=='public-feed' and (datetime.datetime.fromisoformat(now)-datetime.datetime.fromisoformat(x['lastSeen'])).days>30: x['state']='archived'
+ review_counts=classify_review(items.values())
  # Real stored records, compact gzip JSONL, deterministic ordering and bounded topic expansion.
  archive=OUT/'inventory.jsonl.gz'; count=0; generated=0
  with gzip.GzipFile(filename=str(archive)+'.tmp',mode='wb',mtime=0) as gz:
@@ -102,7 +139,7 @@ def main():
  pathlib.Path(str(archive)+'.tmp').replace(archive)
  catalog={'version':1,'updatedAt':now,'themes':THEMES,'items':sorted(items.values(),key=lambda x:x['term'])}
  (OUT/'catalog.json').write_text(json.dumps(catalog,ensure_ascii=False,separators=(',',':'))+'\n')
- summary={'version':1,'updatedAt':now,'stored':count,'generated':generated,'collected':len(items),'feedKeywords':sum(x['origin']=='public-feed' for x in items.values()),'seedKeywords':sum(x['origin']=='existing-destination' for x in items.values()),'linkedCollected':sum(x['state']=='linked' for x in items.values()),'review':sum(x['state']=='review' for x in items.values()),'archived':sum(x['state']=='archived' for x in items.values()),'observationsThisRun':observed,'sources':reports or known.get('sources',[]),'scheduledIntervalHours':6,'naverDirect':'not-connected','snsDirect':'not-connected','searchExposure':'not-measured'}
+ summary={'version':1,'updatedAt':now,'stored':count,'generated':generated,'collected':len(items),'feedKeywords':sum(x['origin']=='public-feed' for x in items.values()),'seedKeywords':sum(x['origin']=='existing-destination' for x in items.values()),'linkedCollected':sum(x['state']=='linked' for x in items.values()),'review':sum(x['state']=='review' for x in items.values()),'archived':sum(x['state']=='archived' for x in items.values()),'reviewQueue':review_counts,'editorialQueryReview':[{'term':term,'reviewIntent':review_intent(term),'reviewPriority':REVIEW_PRIORITIES[review_intent(term)]} for term in EDITORIAL_QUERY_REVIEW],'observationsThisRun':observed,'sources':reports or known.get('sources',[]),'scheduledIntervalHours':6,'naverDirect':'not-connected','snsDirect':'not-connected','searchExposure':'not-measured'}
  if args.offline and (OUT/'summary.json').exists(): summary['sources']=json.loads((OUT/'summary.json').read_text()).get('sources',[])
  (OUT/'summary.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2)+'\n')
  print(json.dumps(summary,ensure_ascii=False))
