@@ -13,7 +13,7 @@ for(const p of plans)for(const [full,url] of [[p.fromRegion,p.fromPath],[p.toReg
 }
 const esc=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const publicationQueue=read('data/verified-ride-publication-queue.json');
-const options={reviewedRides,publicationQueue,publishedCases,regionByFullName,owners,esc,servicePath:(r,kind)=>servicePaths.get(kind+'|'+r.full_name)};
+const options={reviewedRides,publicationQueue,publishedCases,regionByFullName,owners,esc,autoLimit:0,servicePath:(r,kind)=>servicePaths.get(kind+'|'+r.full_name)};
 test('Seventy-four distinct regional pages connect to thirty-seven existing published approved records, with accurate origin and destination roles',()=>{
  const journeys=createRegionalEvidenceJourneys(options);
  assert.equal(plans.length,37);
@@ -114,4 +114,28 @@ test('Five December 26–30 records retain owned canonical endpoints and directi
  const expected=[["e71c3067823ab7ef","경기도 평택시","서울특별시 종로구","/taksong/gyeonggi/pyeongtaek-si/","/taksong/seoul/jongro-gu/"],["5ffa07c3eee58d6d","경기도 김포시 구래동","경기도 김포시 양촌읍","/daeri/gyeonggi/gimpo-si/gurae-dong/","/daeri/gyeonggi/gimpo-si/yangchon-eup/"],["65dc22063e5ec59b","광주광역시 광산구","광주광역시 서구","/daeri/gwangju/gwangsan-gu/","/daeri/gwangju/seo-gu/"],["828ca4c674e7b99f","충청북도 청주시 흥덕구","충청북도 음성군","/taksong/chungbuk/cheongju-si/heungdeok-gu/","/taksong/chungbuk/eumseong-gun/"],["438fe6f52405bca7","서울특별시 서초구","부산광역시 해운대구","/taksong/seoul/seocho-gu/","/taksong/busan/haeundae-gu/"]];
  const journeys=createRegionalEvidenceJourneys(options);
  for(const [id,from,to,fromPath,toPath] of expected){const p=plans.find(x=>identifier(x)===id);assert.ok(p,id);assert.equal(p.fromRegion,from);assert.equal(p.toRegion,to);assert.equal(fromPath,'/'+p.service+'/'+legalPaths.get(from)+'/');assert.equal(toPath,'/'+p.service+'/'+legalPaths.get(to)+'/');assert.ok(owners[fromPath]&&owners[toPath]);assert.ok(journeys.renderReviewLinks('/reviews/verified/'+id+'/').includes(fromPath));}
+});
+
+test('Automatic evidence journeys use exact owned endpoints and never override reviewed manual pairs',()=>{
+ const id='a7eb65499541ebd6',route='/reviews/verified/'+id+'/';
+ const src=publicationQueue.find(r=>identifier(r)===id);
+ assert.ok(src&&src.verified&&src.status==='completed');
+ const from=src.departure,to=src.destination,fromPath='/taksong/gyeonggi/suwon-si/gwonseon-gu/pyeong-dong/',toPath='/taksong/incheon/geomdan-gu/majeon-dong/';
+ assert.ok(owners[fromPath]&&owners[toPath]&&owners[route]);
+ const regions=new Map(regionByFullName);
+ for(const full of [from,to]){assert.ok(legal.has(full));regions.set(full,{full_name:full,name:full.split(' ').at(-1)});}
+ const paths=new Map(servicePaths);paths.set('taksong|'+from,fromPath);paths.set('taksong|'+to,toPath);
+ const opts={...options,autoLimit:1,regionByFullName:regions,servicePath:(r,kind)=>paths.get(kind+'|'+r.full_name)};
+ const result=createRegionalEvidenceJourneys(opts);
+ assert.equal(result.autoCount,1);assert.equal(result.size,76);assert.equal(result.reviewCount,38);
+ assert.ok(result.render(regions.get(from),'taksong').includes(route));
+ assert.ok(result.render(regions.get(to),'taksong').includes('이 지역 도착 기록'));
+ assert.ok(result.renderReviewLinks(route).includes(toPath));
+ assert.equal(result.render(regions.get(from),'daeri'),'');
+ const missing={...owners};delete missing[toPath];
+ assert.equal(createRegionalEvidenceJourneys({...opts,owners:missing}).autoCount,0);
+ assert.equal(createRegionalEvidenceJourneys({...opts,publicationQueue:publicationQueue.map(r=>identifier(r)===id?{...r,verified:false}:r)}).autoCount,0);
+ const partial=new Map(regions);partial.delete(to);
+ assert.equal(createRegionalEvidenceJourneys({...opts,regionByFullName:partial}).autoCount,0);
+ assert.equal(createRegionalEvidenceJourneys({...opts,autoLimit:0}).autoCount,0);
 });
