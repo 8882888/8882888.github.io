@@ -298,6 +298,29 @@ async function main(){
   // Non-owned dynamic pages may intentionally be noindex; don't treat their absence
   // as a ranking failure or instruct automatic index submission.
   report.opportunities=report.results.filter(r=>!r.error&&(!r.targetPath||r.targetSitemapOwner)&&(r.visibility==='site-not-found'||r.visibility==='other-site-page-only'||r.competitorPositionGap>0)).map(({query,visibility,siteBestPosition,targetBestPosition,bestCompetitor,targetPath,targetSitemapOwner})=>({query,visibility,siteBestPosition,targetBestPosition,bestCompetitor,targetPath,targetSitemapOwner}));
+  // Group distinct search observations by canonical target, rather than treating
+  // many aliases as separate page edits. Keep non-owned targets in a separate
+  // eligibility queue; a broad hub result is not proof of cannibalization.
+  const targetGroups=new Map(),eligibilityGroups=new Map();
+  for(const row of report.results){
+    if(row.error||!row.targetPath)continue;
+    const target=pathOf('https://jeongukdaeri.kr'+row.targetPath);
+    if(!target)continue;
+    const groups=row.targetSitemapOwner?targetGroups:eligibilityGroups;
+    const group=groups.get(target)||{targetPath:target,owner:row.targetSitemapOwner||null,checked:0,exact:0,otherPageOnly:0,siteMissing:0,queries:[],observedPaths:[]};
+    group.checked++;
+    if(row.visibility==='target-found')group.exact++;
+    if(row.visibility==='other-site-page-only')group.otherPageOnly++;
+    if(row.visibility==='site-not-found')group.siteMissing++;
+    if(row.visibility!=='target-found'){
+      group.queries.push({query:row.query,siteBestPosition:row.siteBestPosition});
+      for(const match of row.matches||[]){const observed=pathOf(match.url);if(observed&&observed!==target&&!group.observedPaths.includes(observed))group.observedPaths.push(observed);}
+    }
+    groups.set(target,group);
+  }
+  report.targetReviewQueue=[...targetGroups.values()].filter(g=>g.otherPageOnly||g.siteMissing)
+    .sort((a,b)=>b.otherPageOnly-a.otherPageOnly||b.siteMissing-a.siteMissing||a.targetPath.localeCompare(b.targetPath));
+  report.targetEligibilityQueue=[...eligibilityGroups.values()].sort((a,b)=>b.checked-a.checked||a.targetPath.localeCompare(b.targetPath));
   const discovered=new Map();
   for(const row of report.results)for(const entry of row.discoveredSearchHosts||[]){
     const current=discovered.get(entry.host)||{host:entry.host,queryCount:0,bestPosition:Infinity,exampleQueries:[]};
@@ -316,12 +339,16 @@ async function main(){
   });
   console.log(JSON.stringify({focusResults:report.focusResults}));
   console.log(JSON.stringify({discoveredSearchHosts:report.discoveredSearchHosts.slice(0,15),representativeUrlMismatches:report.results.filter(r=>r.visibility==='other-site-page-only'&&r.targetSitemapOwner).slice(0,20).map(r=>({query:r.query,targetPath:r.targetPath,observedPaths:(r.matches||[]).slice(0,3).map(m=>pathOf(m.url))}))}));
+  console.log(JSON.stringify({targetReviewQueue:report.targetReviewQueue.slice(0,15),targetEligibilityQueue:report.targetEligibilityQueue.slice(0,10)}));
   save();
   console.log(JSON.stringify({checked:report.checked,siteObserved:report.siteObserved,failed:report.failed,targetFound:report.targetFound,otherPageOnly:report.otherPageOnly,targetUnknown:report.targetUnknown,targetOutsideSitemap:report.targetOutsideSitemap,coverage:report.coverage}));
   if(process.env.GITHUB_STEP_SUMMARY)fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'# 전국 전체 키워드 순환 검색 점검\n\n'+Object.entries(report.coverage).map(([k,v])=>'- '+k+': '+(typeof v==='object'?JSON.stringify(v):v)).join('\n')+'\n\n- 정상 조회: '+report.checked+'\n- 사이트 발견: '+report.siteObserved+'\n- 실패: '+failures+'\n- 미시도: '+report.unattempted+'\n\n웹문서 API 결과이며 통합검색 순위나 색인 확정이 아닙니다. 순환 기간은 모든 예약 실행이 정상 수행될 때의 이론값입니다.\n');
   if(process.env.GITHUB_STEP_SUMMARY){
     const lines=report.focusResults.map(r=>'| '+r.group+' | '+r.query+' | '+(r.targetPath??'미설정')+' | '+(r.siteBestPosition??'미확인')+' | '+(r.targetBestPosition??'미확인')+' | '+r.visibility+' |');
     fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'\n## 주요 검색어 대표 URL 비교\n\n| 구분 | 검색어 | 목표 URL | 사이트 순위 | 대표 URL 순위 | 상태 |\n|---|---|---|---:|---:|---|\n'+lines.join('\n')+'\n\n- 대표 URL 확인: '+report.targetFound+'\n- 다른 자사 URL만 확인: '+report.otherPageOnly+'\n- 목표 URL 미설정: '+report.targetUnknown+'\n- 사이트맵 미등록 대표 URL (색인 적격성 별도 검수): '+report.targetOutsideSitemap+'\n- 개선 후보: '+report.opportunities.length+'\n');
+  }
+  if(process.env.GITHUB_STEP_SUMMARY){
+    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'\n- 중복 검색어를 통합한 대표 페이지 개선 후보: '+report.targetReviewQueue.length+'\n- 별도 색인 적격성 확인 대상: '+report.targetEligibilityQueue.length+'\n');
   }
   if(failures||report.unattempted){
     console.error(JSON.stringify({failureDetails:report.failureDetails,unattempted:report.unattempted}));
