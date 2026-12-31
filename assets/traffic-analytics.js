@@ -119,6 +119,21 @@
   }
   // Capture the landing-page campaign term before the user moves to /fare/.
   campaignKeyword();
+  // A recent visit to an exact, approved video watch page is not proof of playback.
+  // Keep only a public clip ID and a local expiry, never a viewer ID or raw referrer.
+  const clipKey='smart24_recent_business_clip_v1';
+  const clipIdPattern=/^(?:truck-0[1-4]|export-0[1-3]|golf-0[1-3])$/;
+  const clipPath=location.pathname.match(/^\/generated\/business-clips\/([^/]+)\.html$/);
+  if(!isExcluded()&&clipPath&&clipIdPattern.test(clipPath[1])){
+    writeSession(clipKey,JSON.stringify({id:clipPath[1],at:Date.now()}));
+  }
+  function recentBusinessClip(){
+    try{
+      const item=JSON.parse(readSession(clipKey)||'null');
+      const age=Date.now()-Number(item?.at);
+      return item&&clipIdPattern.test(item.id)&&age>=0&&age<=30*60*1000?item.id:'';
+    }catch(_){return ''}
+  }
   function drawSources(rows){
     if(!channelList)return;
     channelList.replaceChildren();
@@ -146,6 +161,23 @@
       for(const [word,count] of [...keywords].sort((a,b)=>b[1]-a[1]).slice(0,15)){
         const item=document.createElement('li');
         item.textContent=word+' · '+format(count);
+        channelList.appendChild(item);
+      }
+    }
+    const clipTaps=new Map();
+    for(const row of rows){
+      const match=String(row.page||'').match(/\/clip\/((?:truck-0[1-4]|export-0[1-3]|golf-0[1-3]))(?:\/kw\/[^/]+)?$/);
+      if(match)clipTaps.set(match[1],(clipTaps.get(match[1])||0)+Math.max(0,Number(row.clicks)||0));
+    }
+    if(clipTaps.size){
+      const heading=document.createElement('li');
+      heading.textContent='최근 집계에 표시된 전문 영상 페이지 방문 후 전화클릭 (실제 재생·통화 미확인)';
+      heading.style.fontWeight='700';
+      channelList.appendChild(heading);
+      for(const [id,count] of [...clipTaps].sort((a,b)=>b[1]-a[1])){
+        const item=document.createElement('li');
+        const labels={'truck-01':'1톤 화물차','truck-02':'5톤 무진동','truck-03':'대형 화물차','truck-04':'고소작업차·사다리차','export-01':'송도 수출단지','export-02':'인천항','export-03':'경매장','golf-01':'골프장','golf-02':'왕복 일일기사','golf-03':'법인 골프장'};
+        item.textContent=labels[id]+' · '+format(count);
         channelList.appendChild(item);
       }
     }
@@ -322,7 +354,9 @@
     }
     // Explicit utm_term is campaign attribution, not a verified organic search query.
     const taggedKeyword=campaignKeyword();
-    if(taggedKeyword)metricPage=(metricPage+'/kw/'+taggedKeyword).slice(0,160);
+    const clip=/^\/recruit(?:\/|$)/.test(metricPage)?'':recentBusinessClip();
+    const suffix=(clip?'/clip/'+clip:'')+(taggedKeyword?'/kw/'+taggedKeyword:'');
+    if(suffix)metricPage=(clip?metricPage.replace(/\/$/,''):metricPage).slice(0,160-suffix.length)+suffix;
     const payload={p_page:metricPage,p_source:acquisition()};
     // Never retry a failed/uncertain write against a different counter.
     // A lost response can occur after the server has already recorded the event;
