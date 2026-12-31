@@ -34,6 +34,20 @@ vn='http://www.google.com/schemas/sitemap-video/1.1'
 register_namespace('',ns)
 register_namespace('video',vn)
 urls=Element('{'+ns+'}urlset')
+# Link each watch page to an existing canonical service, not a duplicate landing page.
+service_links={
+    'truck-01':('/service/heavy-truck-taksong/','화물차 톤수별 탁송 안내','taksong'),
+    'truck-02':('/service/heavy-truck-taksong/','무진동 화물차·특장차 탁송 안내','taksong'),
+    'truck-03':('/service/heavy-truck-taksong/','대형 화물차 탁송 조건 확인','taksong'),
+    'truck-04':('/service/heavy-truck-taksong/','특장차 탁송 조건 확인','taksong'),
+    'export-01':('/business/export-port/','송도 수출단지·항만 차량탁송 안내','taksong'),
+    'export-02':('/business/export-port/','인천항 수출차량 탁송 안내','taksong'),
+    'export-03':('/business/auction/','경매장 차량 인수·탁송 안내','taksong'),
+    'golf-01':('/service/golf/','골프장대리운전 예약 안내','daeri'),
+    'golf-02':('/service/daily-driver/','왕복·대기 일일기사 안내','daeri'),
+    'golf-03':('/service/corporate/','법인대리운전·법인카드 상담 안내','daeri')
+}
+assert set(service_links)=={c['id'] for c in plan['clips']}
 for clip in plan['clips']:
     key=clip['id']
     page='/generated/business-clips/'+key+'.html'
@@ -42,7 +56,9 @@ for clip in plan['clips']:
     desc=' · '.join(clip['lines'])+' · 서비스 안내 영상'
     schema={'@context':'https://schema.org','@type':'VideoObject','name':title,'description':desc,'thumbnailUrl':base+media+'.png','contentUrl':base+media+'.mp4','uploadDate':'2026-12-31','duration':'PT12S','inLanguage':'ko'}
     e=html.escape
-    body='<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+e(title)+' | 전국대리운전</title><meta name="description" content="'+e(desc,quote=True)+'"><link rel="canonical" href="'+base+page+'"><script type="application/ld+json">'+json.dumps(schema,ensure_ascii=False).replace('<','\\u003c')+'</script></head><body style="max-width:720px;margin:auto;padding:16px;font-family:sans-serif"><h1>'+e(title)+'</h1><video controls playsinline preload="metadata" style="width:100%;max-height:65vh" poster="'+media+'.png" src="'+media+'.mp4"></video><p>'+e(desc)+'</p><p>실제 운행 후기가 아닌 서비스 안내입니다. 예약 시 요금을 확인하세요.</p><p><a href="tel:18114294">예약 상담 1811-4294</a></p><p><a href="/business-clips/">전체 전문 서비스 영상</a> · <a href="/">전국대리운전</a></p></body></html>'
+    service_path,service_label,service_kind=service_links[key]
+    service_cta='<p><a href="'+e(service_path,quote=True)+'">'+e(service_label)+'</a> · <a href="/fare/?service='+service_kind+'">출발지·도착지 예상요금 조회</a></p>'
+    body='<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+e(title)+' | 전국대리운전</title><meta name="description" content="'+e(desc,quote=True)+'"><link rel="canonical" href="'+base+page+'"><script type="application/ld+json">'+json.dumps(schema,ensure_ascii=False).replace('<','\\u003c')+'</script></head><body style="max-width:720px;margin:auto;padding:16px;font-family:sans-serif"><h1>'+e(title)+'</h1><video controls playsinline preload="metadata" style="width:100%;max-height:65vh" poster="'+media+'.png" src="'+media+'.mp4"></video><p>'+e(desc)+'</p><p>실제 운행 후기가 아닌 서비스 안내입니다. 예약 시 요금을 확인하세요.</p>'+service_cta+'<p><a href="tel:18114294">예약 상담 1811-4294</a></p><p><a href="/business-clips/">전체 전문 서비스 영상</a> · <a href="/">전국대리운전</a></p></body></html>'
     (out/(key+'.html')).write_text(body,encoding='utf-8')
     u=SubElement(urls,'{'+ns+'}url')
     SubElement(u,'{'+ns+'}loc').text=base+page
