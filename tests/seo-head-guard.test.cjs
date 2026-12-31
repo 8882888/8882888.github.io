@@ -379,7 +379,7 @@ test('priority contextual discovery links only connect existing canonical pages'
  const {enhance,guides,marker}=require('../lib/priority-contextual-search-links-20261231.cjs');
  const owners=require('../data/sitemap-url-owners.json');
  const make=(route,robots='index,follow')=>'<html><head><link rel="canonical" href="https://jeongukdaeri.kr'+route+'"><meta name="robots" content="'+robots+'"><title>기존 제목</title></head><body><main><h1>기존 본문</h1><form id="quote"></form></main></body></html>';
- assert.equal(guides.size,15);
+ assert.equal(guides.size,21);
  let count=0;
  for(const [route,g] of guides){
   assert.ok(owners[route],route);
@@ -395,5 +395,5 @@ test('priority contextual discovery links only connect existing canonical pages'
    assert.ok(out.includes('href="'+href+'">'+label+'</a>'),label);count++;
   }
  }
- assert.equal(count,38);assert.equal(enhance(make('/unrelated/'),'/unrelated/'),make('/unrelated/'));
+ assert.equal(count,56);assert.equal(enhance(make('/unrelated/'),'/unrelated/'),make('/unrelated/'));
 });
