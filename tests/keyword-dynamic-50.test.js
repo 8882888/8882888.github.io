@@ -230,7 +230,29 @@ checks.push(['50','Non-keyword records and ambiguous city stay unmodified',async
   assert.ok(![purpose,heavy].includes(response.headers.get('location')),query+' must not be treated as exact nationwide booking');
  }
 }]);
+async function verifyProvincialFareIntent(){
+ const expected='/fare/?service=daeri';
+ for(const query of ['지방대리운전요금','지방 대리운전 요금','지방대리운전비용조회','지방대리비']){
+  for(const entry of ['/','/keyword-search/','/region/']){
+   const response=await fetch(new URL(entry+'?q='+encodeURIComponent(query),base),{redirect:'manual',signal:AbortSignal.timeout(25000)});
+   assert.equal(response.status,302,query+' '+entry);
+   assert.equal(response.headers.get('location'),expected,query+' '+entry);
+  }
+ }
+ const fare=await get(expected);
+ assert.equal(fare.res.status,200);
+ assert.ok(fare.body.includes('rel="canonical" href="https://jeongukdaeri.kr/fare/"'));
+ assert.ok(fare.body.includes('id="regional-daeri-fare-evidence-20270101"'));
+ for(const id of ['65dc22063e5ec59b','ec74a1e2713859f9','b1fd02ada77c49f1']){
+  const route='/reviews/verified/'+id+'/';
+  assert.ok(fare.body.includes('href="'+route+'"'),id);
+  const record=await get(route);assert.equal(record.res.status,200,id);
+  assert.ok(record.body.includes('rel="canonical" href="https://jeongukdaeri.kr'+route+'"'),id);
+ }
+ console.log('PASS provincial fare queries and three reachable verified case pages');
+}
 async function main(){
+ await verifyProvincialFareIntent();
  assert.equal(checks.length,50,'must have exactly 50 new keyword-specific checks');
  let passed=0;const errors=[];
  for(const [number,label,test] of checks){

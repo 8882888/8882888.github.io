@@ -242,3 +242,13 @@ assert.equal(keywords.resolve('차량 탁송 비용 조회').url,'/fare/?service
 assert.equal(keywords.resolve('대리운전 비용 조회').url,'/fare/?service=daeri');
 assert(fare.includes('장거리 자동차탁송 비용 조회')&&fare.includes('장거리대리운전 비용 조회'));
 console.log('PASS '+priceAliases.length+' additional national price aliases and canonical destinations');
+
+// Source-backed provincial fare query examples: no new indexable doorway or guaranteed price.
+const provincialTerms=["지방대리운전요금","지방대리운전비용","지방대리운전요금조회","지방대리비","지방대리비조회","지방대리운전비용조회"];
+for(const term of provincialTerms){const resolved=keywords.resolve(term);assert.equal(resolved.kind,"daeri");assert.equal(resolved.url,"/fare/?service=daeri");assert(priceCatalog.keywords.some(k=>k.keyword===term));}
+const {loadPublishedCases}=require("../lib/published-case-feed");
+const published=loadPublishedCases(root);const provincialSection=fare.match(/<div id="regional-daeri-fare-evidence-20270101">[\s\S]*?<\/div>/)?.[0]||"";
+for(const [id,date,amount] of [["65dc22063e5ec59b","2026-12-29","20,000원"],["ec74a1e2713859f9","2026-11-19","30,000원"],["b1fd02ada77c49f1","2026-11-18","30,000원"]]){const x=published.find(p=>p.id===id);assert(x&&x.service==="daeri"&&x.rideDate===date&&x.fare===amount,id);assert(provincialSection.includes(x.path)&&provincialSection.includes(date+" 당시 "+amount),id);}
+assert(provincialSection.includes("현재 확정요금")&&provincialSection.includes("동일 금액 배차를 보장하지 않습니다"));
+assert(fare.indexOf('id="quote-form"')<fare.indexOf('id="regional-daeri-fare-evidence-20270101"'));
+console.log("PASS provincial price intent aliases and three published source examples");
