@@ -395,7 +395,22 @@ test('priority contextual discovery links only connect existing canonical pages'
    assert.ok(out.includes('href="'+href+'">'+label+'</a>'),label);count++;
   }
  }
- assert.equal(count,65);assert.equal(enhance(make('/unrelated/'),'/unrelated/'),make('/unrelated/'));
+ // Preserve the 65 original non-calculator destinations and add exactly
+ // one canonical fare calculator link in each of the seven selected contexts.
+ const costContexts=['/service/taksong/','/service/taksong-purpose/','/business/auction/','/business/used-car/','/business/export-port/','/taksong/types/','/blog/guides/service-center-car-transfer/'];
+ assert.equal(count,72);
+ let calculatorCount=0;
+ for(const [route,g] of guides){
+  const directFare=g.items.filter(([href])=>href==='/fare/');
+  if(costContexts.includes(route)){
+   assert.equal(directFare.length,1,route);
+   assert.ok(/비용|요금/.test(directFare[0][1]),route);
+   assert.ok(g.items.some(([href,label])=>href==='/taksong/'&&/예약|상담/.test(label)),route);
+  }else assert.equal(directFare.length,0,route);
+  calculatorCount+=directFare.length;
+ }
+ assert.equal(calculatorCount,7);assert.equal(count-calculatorCount,65);
+ assert.equal(enhance(make('/unrelated/'),'/unrelated/'),make('/unrelated/'));
  for(const [source,target] of [['/service/long-distance-daeri/','/special/24-hour-service/'],['/service/taksong/','/business/export-port/']]){
   assert.ok(guides.get(source).items.some(([href])=>href===target),source+' -> '+target);
   assert.ok(owners[target],target);
