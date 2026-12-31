@@ -46,3 +46,22 @@ for(const [word,expected] of test){
 assert.equal(catalog.total,catalog.keywords.length,'Keyword catalog count must equal entries');
 assert.equal(new Set(catalog.keywords.map(x=>x.keyword)).size,catalog.total,'SEO editorial keyword catalog must not contain duplicated phrases');
 console.log('PASS: nationwide driver and 24-hour taksong metadata, visible copy, keyword routes and no dispatch promises');
+
+// Exact booking wording must route to the appropriate existing national hub; no new doorway.
+const nationalBooking=require('../lib/national-24h-booking-20261216.cjs');
+const serviceEntry=require('../lib/service-keyword-entry');
+const bookings=[["대리운전예약","daeri","/daeri/"],["대리예약","daeri","/daeri/"],["대리운전전화예약","daeri","/daeri/"],["대리운전사전예약","daeri","/daeri/"],["자동차탁송예약","taksong","/taksong/"],["차량탁송예약","taksong","/taksong/"],["탁송예약","taksong","/taksong/"],["탁송전화예약","taksong","/taksong/"],["자동차탁송전화예약","taksong","/taksong/"],["차량탁송전화예약","taksong","/taksong/"],["자동차탁송사전예약","taksong","/taksong/"]];
+for(const [term,kind,url] of bookings){
+ assert.equal(nationalBooking.resolve(term,kind),url,term);
+ assert.equal(nationalBooking.resolve(term,kind==='daeri'?'taksong':'daeri'),null,term);
+ assert.equal(expansion.resolve(term).url,url,term);
+ assert.equal(expansion.resolve(term).kind,kind,term);
+ assert(catalog.keywords.some(k=>k.keyword===term),term);
+}
+assert.equal(nationalBooking.resolve('대리운전 예약','daeri'),'/daeri/');
+assert.equal(nationalBooking.resolve('강릉대리운전예약','daeri'),null);
+const stub='<html><head></head><body><header></header><main></main></body></html>';
+const daeriPage=serviceEntry.enhance(stub,'/daeri/'),taksongPage=serviceEntry.enhance(stub,'/taksong/');
+assert(daeriPage.includes('대리운전 예약: 지금 호출과 사전예약 구분')&&!daeriPage.includes('자동차탁송 예약: 차량 인수와 수령 일정 확인'));
+assert(taksongPage.includes('자동차탁송 예약: 차량 인수와 수령 일정 확인')&&!taksongPage.includes('대리운전 예약: 지금 호출과 사전예약 구분'));
+console.log('PASS exact national booking terms and distinct booking preparation');

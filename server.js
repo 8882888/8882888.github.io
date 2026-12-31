@@ -4886,7 +4886,7 @@ if(searchIntent){
    '탁송비':'/fare/?service=taksong','탁송견적':'/fare/?service=taksong','탁송비견적':'/fare/?service=taksong',
    '골프대리운전':'/service/golf/','골프장대리운전':'/service/golf/',
    '카드대리운전':'/service/card-daeri/','신용카드대리운전':'/service/card-daeri/','체크카드대리운전':'/service/card-daeri/','법인대리운전':'/service/corporate/','법인카드대리운전':'/service/corporate/',
-   '대리운전예약':'/taksongdaeri/','단체대리운전':'/service/corporate/',
+   '대리운전예약':'/daeri/','단체대리운전':'/service/corporate/',
    '장거리대리운전':'/service/long-distance-daeri/','전국장거리대리운전':'/service/long-distance-daeri/','시외대리운전':'/service/long-distance-daeri/','전국시외대리운전':'/service/long-distance-daeri/','장거리대리운전예약':'/service/long-distance-daeri/','장거리대리운전요금':'/service/long-distance-daeri/','심야장거리대리운전':'/service/long-distance-daeri/','지방장거리대리운전':'/service/long-distance-daeri/','장거리대리요금':'/service/long-distance-daeri/','장거리탁송':'/service/long-distance-taksong/',
    '일일기사':'/service/daily-driver/'
   }[normalized])||nationwideExplorer.resolveServiceBooking(searchIntent)||(named&&named.url);
@@ -5122,6 +5122,7 @@ if(pathname==='/api/region-card-preview'){
   if(topic&&!region&&!themedRegion){
    if(['daeri-cost-quote','taksong-cost-quote'].includes(topic.slug))card.displayKeyword=query+' · 예상 참고요금 조회';
    else if(topic.slug==='long-daeri'||topic.slug==='long-taksong')card.displayKeyword=query+' · 요금조회·예약 안내';
+   else if(['general-daeri','general-taksong'].includes(topic.slug)&&/예약$/.test(compact(query)))card.displayKeyword=query+' · 예약 안내';
    else if(!/탁송$/.test(compact(query)))card.displayKeyword=query+' · 코스·차량회수 안내';
   }
   if(region||themedRegion)card.regionName=(region||themedRegion).full_name;

@@ -251,7 +251,25 @@ async function verifyProvincialFareIntent(){
  }
  console.log('PASS provincial fare queries and three reachable verified case pages');
 }
+async function verifyNationalBookingIntent(){
+ for(const [query,kind,target] of [["대리운전예약","daeri","/daeri/"],["대리예약","daeri","/daeri/"],["대리운전전화예약","daeri","/daeri/"],["대리운전사전예약","daeri","/daeri/"],["자동차탁송예약","taksong","/taksong/"],["차량탁송예약","taksong","/taksong/"],["탁송예약","taksong","/taksong/"],["탁송전화예약","taksong","/taksong/"],["자동차탁송전화예약","taksong","/taksong/"],["차량탁송전화예약","taksong","/taksong/"],["자동차탁송사전예약","taksong","/taksong/"]]){
+  for(const entry of ['/','/keyword-search/','/region/']){
+   const response=await fetch(new URL(entry+'?q='+encodeURIComponent(query),base),{redirect:'manual',signal:AbortSignal.timeout(25000)});
+   assert.equal(response.status,302,query+' '+entry);
+   assert.equal(response.headers.get('location'),target,query+' '+entry);
+  }
+  const card=JSON.parse((await get('/api/region-card-preview?q='+encodeURIComponent(query))).body);
+  assert.ok(card.cards.some(c=>c.kind===kind&&c.url===target&&c.displayKeyword===query+' · 예약 안내'),query);
+ }
+ for(const [target,heading] of [['/daeri/','대리운전 예약: 지금 호출과 사전예약 구분'],['/taksong/','자동차탁송 예약: 차량 인수와 수령 일정 확인']]){
+  const p=await get(target);assert.equal(p.res.status,200,target);
+  assert.ok(p.body.includes(heading)&&p.body.includes('href="tel:18114294"'),target);
+  assert.ok(p.body.includes('rel="canonical" href="https://jeongukdaeri.kr'+target+'"'),target);
+ }
+ console.log('PASS national booking query and preview destinations, canonical pages and booking guidance');
+}
 async function main(){
+ await verifyNationalBookingIntent();
  await verifyProvincialFareIntent();
  assert.equal(checks.length,50,'must have exactly 50 new keyword-specific checks');
  let passed=0;const errors=[];
