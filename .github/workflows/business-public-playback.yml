@@ -53,10 +53,10 @@ jobs:
           ns={'s':'http://www.sitemaps.org/schemas/sitemap/0.9','v':'http://www.google.com/schemas/sitemap-video/1.1'}
           root=ET.fromstring(fetch(prefix+'sitemap-video.xml'))
           entries={e.findtext('s:loc',namespaces=ns):e.findtext('v:video/v:content_loc',namespaces=ns) for e in root.findall('s:url',ns)}
-          assert len(entries)==len(clips)
+          assert len(entries)==len(clips), 'business video sitemap inventory mismatch'
           gallery=fetch(base+'/business-clips/')
-          assert prefix+'sitemap-video.xml' in fetch(base+'/robots.txt')
-          assert '/business-clips/' in fetch(base+'/')
+          assert prefix+'sitemap-video.xml' in fetch(base+'/robots.txt'), 'robots video sitemap missing'
+          assert '/business-clips/' in fetch(base+'/'), 'homepage gallery link missing'
           def check(c):
               key=c['id']; page=prefix+key+'.html'
               assert entries.get(page)==prefix+key+'.mp4',page
@@ -64,6 +64,9 @@ jobs:
               html=fetch(page)
               assert page in html and 'VideoObject' in html and key+'.mp4' in html,page
               assert 'noindex' not in html.lower(),page
+              assert prefix+key+'.png' in html, 'VideoObject thumbnail missing: '+page
+              with urllib.request.urlopen(prefix+key+'.png',timeout=20) as r:
+                  assert r.status==200 and r.headers.get_content_type()=='image/png' and r.read(8)==bytes([137,80,78,71,13,10,26,10]), 'invalid thumbnail: '+key
               return key
           with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
               for key in pool.map(check,clips): print('WATCH PAGE PASS',key,flush=True)
