@@ -14,13 +14,13 @@ for(const p of plans)for(const [full,url] of [[p.fromRegion,p.fromPath],[p.toReg
 const esc=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const publicationQueue=read('data/verified-ride-publication-queue.json');
 const options={reviewedRides,publicationQueue,publishedCases,regionByFullName,owners,esc,servicePath:(r,kind)=>servicePaths.get(kind+'|'+r.full_name)};
-test('Sixty-four distinct regional pages connect to thirty-two existing published approved records, with accurate origin and destination roles',()=>{
+test('Seventy-four distinct regional pages connect to thirty-seven existing published approved records, with accurate origin and destination roles',()=>{
  const journeys=createRegionalEvidenceJourneys(options);
- assert.equal(plans.length,32);
- assert.equal(journeys.size,64);
+ assert.equal(plans.length,37);
+ assert.equal(journeys.size,74);
  const notes=new Set();
- assert.equal(new Set(plans.flatMap(p=>[p.service+'|'+p.fromRegion,p.service+'|'+p.toRegion])).size,64);
- assert.equal(new Set(plans.map(identifier)).size,32);
+ assert.equal(new Set(plans.flatMap(p=>[p.service+'|'+p.fromRegion,p.service+'|'+p.toRegion])).size,74);
+ assert.equal(new Set(plans.map(identifier)).size,37);
  for(const p of plans){
   const id=identifier(p);
   assert.ok(publishedCases.some(x=>x.id===id),id);
@@ -44,7 +44,7 @@ test('Sixty-four distinct regional pages connect to thirty-two existing publishe
    notes.add(html.match(/<\/time>[\s\S]*?<\/p><p>(.*?)<\/p>/)?.[1]);
   }
  }
- assert.equal(notes.size,64);
+ assert.equal(notes.size,74);
  assert.equal(journeys.render({full_name:'경기도 용인시 기흥구'},'taksong'),'');
  const incomplete=createRegionalEvidenceJourneys({...options,publishedCases:[]});
  assert.equal(incomplete.size,0);
@@ -55,18 +55,18 @@ test('Missing sitemap ownership, mismatched published facts and unverified sourc
  const r=regionByFullName.get(p.fromRegion);
  const withoutOwner={...owners};delete withoutOwner[recordPath];
  const missing=createRegionalEvidenceJourneys({...options,owners:withoutOwner});
- assert.equal(missing.size,62);assert.equal(missing.render(r,p.service),'');
+ assert.equal(missing.size,72);assert.equal(missing.render(r,p.service),'');
  const changed=createRegionalEvidenceJourneys({...options,publishedCases:publishedCases.map(x=>x.id===id?{...x,fare:'1원'}:x)});
- assert.equal(changed.size,62);assert.equal(changed.render(r,p.service),'');
- const unverified=createRegionalEvidenceJourneys({...options,reviewedRides:reviewedRides.map(x=>identifier(x)===id?{...x,verified:false}:x)});
- assert.equal(unverified.size,62);assert.equal(unverified.render(r,p.service),'');
+ assert.equal(changed.size,72);assert.equal(changed.render(r,p.service),'');
+ const unverified=createRegionalEvidenceJourneys({...options,reviewedRides:reviewedRides.map(x=>identifier(x)===id?{...x,verified:false}:x),publicationQueue:publicationQueue.map(x=>identifier(x)===id?{...x,verified:false}:x)});
+ assert.equal(unverified.size,72);assert.equal(unverified.render(r,p.service),'');
  const bugang=plans.find(x=>x.fromRegion.includes('부강면'));
  assert.ok(!createRegionalEvidenceJourneys(options).render(regionByFullName.get(bugang.fromRegion),bugang.service).includes('(직할)'));
 });
 
 test('Published reviews link back to both verified service regions without broadening source facts',()=>{
  const journeys=createRegionalEvidenceJourneys(options);
- assert.equal(journeys.reviewCount,32);
+ assert.equal(journeys.reviewCount,37);
  for(const p of plans){
   const route='/reviews/verified/'+identifier(p)+'/',html=journeys.renderReviewLinks(route);
   assert.ok(html.includes('id="verified-review-region-links-20261126"'));
@@ -80,9 +80,9 @@ test('Published reviews link back to both verified service regions without broad
  assert.equal(createRegionalEvidenceJourneys({...options,publishedCases:[]}).reviewCount,0);
 });
 
-test('Seventeen mapped queue records are displayed only with a verified original and published canonical',()=>{
+test('Twenty-two mapped queue records are displayed only with a verified original and published canonical',()=>{
  const fromQueue=plans.filter(p=>publicationQueue.some(r=>identifier(r)===identifier(p))&&!reviewedRides.some(r=>identifier(r)===identifier(p)));
- assert.equal(fromQueue.length,17);
+ assert.equal(fromQueue.length,22);
  const withoutQueue=createRegionalEvidenceJourneys({...options,publicationQueue:[]});
  assert.equal(withoutQueue.size,30);
  for(const p of fromQueue){
@@ -90,7 +90,7 @@ test('Seventeen mapped queue records are displayed only with a verified original
   assert.equal(withoutQueue.renderReviewLinks(route),'');
   const invalid=createRegionalEvidenceJourneys({...options,publicationQueue:publicationQueue.map(r=>identifier(r)===id?{...r,verified:false}:r)});
   assert.equal(invalid.renderReviewLinks(route),'');
-  assert.equal(invalid.size,62);
+  assert.equal(invalid.size,72);
   const html=createRegionalEvidenceJourneys(options).render(regionByFullName.get(p.fromRegion),p.service);
   if(publishedCases.find(r=>r.id===id)?.tollIncluded)assert.ok(html.includes('통행료 포함'),id);
  }
@@ -106,4 +106,12 @@ test('Five further published cases retain exact endpoints and owned existing ser
  const legalPaths=new Map(regionsFromLegal(root).map(r=>[r.full_name,r.path]));
  const pairs=[["810847c79f8dcdc3","인천광역시 강화군","서울특별시 서대문구"],["a51fb3ca5137f348","경기도 시흥시 월곶동","경기도 광주시"],["d14496a1b5660342","경기도 김포시 대곶면","인천광역시 강화군 길상면"],["9f6a6fabb533589c","대구광역시 동구","서울특별시 서초구 서초동"],["af480b1c8e27ebfa","강원특별자치도 양구군 양구읍","경기도 화성시 만세구 남양읍"]];const journeys=createRegionalEvidenceJourneys(options);
  for(const [id,from,to] of pairs){const p=plans.find(x=>identifier(x)===id);assert.ok(p,id);assert.equal(p.fromRegion,from);assert.equal(p.toRegion,to);assert.ok(p.departure===from||p.departure.startsWith(from+' '));assert.ok(p.destination===to||p.destination.startsWith(to+' '));assert.equal(p.fromPath,'/'+p.service+'/'+legalPaths.get(from)+'/');assert.equal(p.toPath,'/'+p.service+'/'+legalPaths.get(to)+'/');assert.ok(journeys.renderReviewLinks('/reviews/verified/'+id+'/').includes(p.fromPath));}
+});
+
+test('Five December 26–30 records retain owned canonical endpoints and direction',async()=>{
+ const {regionsFromLegal}=await import('../scripts/dynamic-url-inventory.mjs');
+ const legalPaths=new Map(regionsFromLegal(root).map(r=>[r.full_name,r.path]));
+ const expected=[["e71c3067823ab7ef","경기도 평택시","서울특별시 종로구","/taksong/gyeonggi/pyeongtaek-si/","/taksong/seoul/jongro-gu/"],["5ffa07c3eee58d6d","경기도 김포시 구래동","경기도 김포시 양촌읍","/daeri/gyeonggi/gimpo-si/gurae-dong/","/daeri/gyeonggi/gimpo-si/yangchon-eup/"],["65dc22063e5ec59b","광주광역시 광산구","광주광역시 서구","/daeri/gwangju/gwangsan-gu/","/daeri/gwangju/seo-gu/"],["828ca4c674e7b99f","충청북도 청주시 흥덕구","충청북도 음성군","/taksong/chungbuk/cheongju-si/heungdeok-gu/","/taksong/chungbuk/eumseong-gun/"],["438fe6f52405bca7","서울특별시 서초구","부산광역시 해운대구","/taksong/seoul/seocho-gu/","/taksong/busan/haeundae-gu/"]];
+ const journeys=createRegionalEvidenceJourneys(options);
+ for(const [id,from,to,fromPath,toPath] of expected){const p=plans.find(x=>identifier(x)===id);assert.ok(p,id);assert.equal(p.fromRegion,from);assert.equal(p.toRegion,to);assert.equal(fromPath,'/'+p.service+'/'+legalPaths.get(from)+'/');assert.equal(toPath,'/'+p.service+'/'+legalPaths.get(to)+'/');assert.ok(owners[fromPath]&&owners[toPath]);assert.ok(journeys.renderReviewLinks('/reviews/verified/'+id+'/').includes(fromPath));}
 });
