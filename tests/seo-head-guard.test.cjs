@@ -395,5 +395,10 @@ test('priority contextual discovery links only connect existing canonical pages'
    assert.ok(out.includes('href="'+href+'">'+label+'</a>'),label);count++;
   }
  }
- assert.equal(count,63);assert.equal(enhance(make('/unrelated/'),'/unrelated/'),make('/unrelated/'));
+ assert.equal(count,65);assert.equal(enhance(make('/unrelated/'),'/unrelated/'),make('/unrelated/'));
+ for(const [source,target] of [['/service/long-distance-daeri/','/special/24-hour-service/'],['/service/taksong/','/business/export-port/']]){
+  assert.ok(guides.get(source).items.some(([href])=>href===target),source+' -> '+target);
+  assert.ok(owners[target],target);
+ }
+
 });
