@@ -14,13 +14,13 @@ for(const p of plans)for(const [full,url] of [[p.fromRegion,p.fromPath],[p.toReg
 const esc=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const publicationQueue=read('data/verified-ride-publication-queue.json');
 const options={reviewedRides,publicationQueue,publishedCases,regionByFullName,owners,esc,autoLimit:0,servicePath:(r,kind)=>servicePaths.get(kind+'|'+r.full_name)};
-test('Seventy-four distinct regional pages connect to thirty-seven existing published approved records, with accurate origin and destination roles',()=>{
+test('Seventy-six distinct regional pages connect to thirty-eight existing published approved records, with accurate origin and destination roles',()=>{
  const journeys=createRegionalEvidenceJourneys(options);
- assert.equal(plans.length,37);
- assert.equal(journeys.size,74);
+ assert.equal(plans.length,38);
+ assert.equal(journeys.size,76);
  const notes=new Set();
- assert.equal(new Set(plans.flatMap(p=>[p.service+'|'+p.fromRegion,p.service+'|'+p.toRegion])).size,74);
- assert.equal(new Set(plans.map(identifier)).size,37);
+ assert.equal(new Set(plans.flatMap(p=>[p.service+'|'+p.fromRegion,p.service+'|'+p.toRegion])).size,76);
+ assert.equal(new Set(plans.map(identifier)).size,38);
  for(const p of plans){
   const id=identifier(p);
   assert.ok(publishedCases.some(x=>x.id===id),id);
@@ -44,7 +44,7 @@ test('Seventy-four distinct regional pages connect to thirty-seven existing publ
    notes.add(html.match(/<\/time>[\s\S]*?<\/p><p>(.*?)<\/p>/)?.[1]);
   }
  }
- assert.equal(notes.size,74);
+ assert.equal(notes.size,76);
  assert.equal(journeys.render({full_name:'경기도 용인시 기흥구'},'taksong'),'');
  const incomplete=createRegionalEvidenceJourneys({...options,publishedCases:[]});
  assert.equal(incomplete.size,0);
@@ -55,18 +55,18 @@ test('Missing sitemap ownership, mismatched published facts and unverified sourc
  const r=regionByFullName.get(p.fromRegion);
  const withoutOwner={...owners};delete withoutOwner[recordPath];
  const missing=createRegionalEvidenceJourneys({...options,owners:withoutOwner});
- assert.equal(missing.size,72);assert.equal(missing.render(r,p.service),'');
+ assert.equal(missing.size,74);assert.equal(missing.render(r,p.service),'');
  const changed=createRegionalEvidenceJourneys({...options,publishedCases:publishedCases.map(x=>x.id===id?{...x,fare:'1원'}:x)});
- assert.equal(changed.size,72);assert.equal(changed.render(r,p.service),'');
+ assert.equal(changed.size,74);assert.equal(changed.render(r,p.service),'');
  const unverified=createRegionalEvidenceJourneys({...options,reviewedRides:reviewedRides.map(x=>identifier(x)===id?{...x,verified:false}:x),publicationQueue:publicationQueue.map(x=>identifier(x)===id?{...x,verified:false}:x)});
- assert.equal(unverified.size,72);assert.equal(unverified.render(r,p.service),'');
+ assert.equal(unverified.size,74);assert.equal(unverified.render(r,p.service),'');
  const bugang=plans.find(x=>x.fromRegion.includes('부강면'));
  assert.ok(!createRegionalEvidenceJourneys(options).render(regionByFullName.get(bugang.fromRegion),bugang.service).includes('(직할)'));
 });
 
 test('Published reviews link back to both verified service regions without broadening source facts',()=>{
  const journeys=createRegionalEvidenceJourneys(options);
- assert.equal(journeys.reviewCount,37);
+ assert.equal(journeys.reviewCount,38);
  for(const p of plans){
   const route='/reviews/verified/'+identifier(p)+'/',html=journeys.renderReviewLinks(route);
   assert.ok(html.includes('id="verified-review-region-links-20261126"'));
@@ -80,9 +80,9 @@ test('Published reviews link back to both verified service regions without broad
  assert.equal(createRegionalEvidenceJourneys({...options,publishedCases:[]}).reviewCount,0);
 });
 
-test('Twenty-two mapped queue records are displayed only with a verified original and published canonical',()=>{
+test('Twenty-three mapped queue records are displayed only with a verified original and published canonical',()=>{
  const fromQueue=plans.filter(p=>publicationQueue.some(r=>identifier(r)===identifier(p))&&!reviewedRides.some(r=>identifier(r)===identifier(p)));
- assert.equal(fromQueue.length,22);
+ assert.equal(fromQueue.length,23);
  const withoutQueue=createRegionalEvidenceJourneys({...options,publicationQueue:[]});
  assert.equal(withoutQueue.size,30);
  for(const p of fromQueue){
@@ -90,7 +90,7 @@ test('Twenty-two mapped queue records are displayed only with a verified origina
   assert.equal(withoutQueue.renderReviewLinks(route),'');
   const invalid=createRegionalEvidenceJourneys({...options,publicationQueue:publicationQueue.map(r=>identifier(r)===id?{...r,verified:false}:r)});
   assert.equal(invalid.renderReviewLinks(route),'');
-  assert.equal(invalid.size,72);
+  assert.equal(invalid.size,74);
   const html=createRegionalEvidenceJourneys(options).render(regionByFullName.get(p.fromRegion),p.service);
   if(publishedCases.find(r=>r.id===id)?.tollIncluded)assert.ok(html.includes('통행료 포함'),id);
  }
@@ -127,7 +127,7 @@ test('Automatic evidence journeys use exact owned endpoints and never override r
  const paths=new Map(servicePaths);paths.set('taksong|'+from,fromPath);paths.set('taksong|'+to,toPath);
  const opts={...options,autoLimit:1,regionByFullName:regions,servicePath:(r,kind)=>paths.get(kind+'|'+r.full_name)};
  const result=createRegionalEvidenceJourneys(opts);
- assert.equal(result.autoCount,1);assert.equal(result.size,76);assert.equal(result.reviewCount,38);
+ assert.equal(result.autoCount,1);assert.equal(result.size,78);assert.equal(result.reviewCount,39);
  assert.ok(result.render(regions.get(from),'taksong').includes(route));
  assert.ok(result.render(regions.get(to),'taksong').includes('이 지역 도착 기록'));
  assert.ok(result.renderReviewLinks(route).includes(toPath));
@@ -138,4 +138,13 @@ test('Automatic evidence journeys use exact owned endpoints and never override r
  const partial=new Map(regions);partial.delete(to);
  assert.equal(createRegionalEvidenceJourneys({...opts,regionByFullName:partial}).autoCount,0);
  assert.equal(createRegionalEvidenceJourneys({...opts,autoLimit:0}).autoCount,0);
+});
+
+
+test('Search-visible Sabuk service is connected to the published Sabuk-to-Hoengseong record without implying a casino pickup',()=>{
+ const p=plans.find(x=>identifier(x)==='aaa44e03c3a1a40d');
+ assert.ok(p);assert.equal(p.fromPath,'/daeri/gangwon/jeongseon-gun/sabuk-eup/');assert.equal(p.toPath,'/daeri/gangwon/hoengseong-gun/hoengseong-eup/');
+ const journeys=createRegionalEvidenceJourneys(options),html=journeys.render(regionByFullName.get(p.fromRegion),'daeri');
+ assert.ok(html.includes('2026-11-14')&&html.includes('120,000원')&&html.includes('강원랜드 시설 출발 또는 새벽 운행으로 확인된 것은 아닙니다'));
+ assert.ok(journeys.renderReviewLinks('/reviews/verified/aaa44e03c3a1a40d/').includes(p.fromPath));
 });
