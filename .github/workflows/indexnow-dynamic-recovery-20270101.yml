@@ -1,0 +1,87 @@
+name: Recover eight missed dynamic canonical notifications (2027-01-01)
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/indexnow-dynamic-recovery-20270101.yml'
+permissions:
+  contents: read
+concurrency:
+  group: smart24-indexnow-priority
+  cancel-in-progress: false
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: github.run_attempt == 1
+    env:
+      INDEXNOW_CHANGED_FILES: ''
+      INDEXNOW_URLS: >-
+        https://jeongukdaeri.kr/service/taksong/
+        https://jeongukdaeri.kr/business/auction/
+        https://jeongukdaeri.kr/business/used-car/
+        https://jeongukdaeri.kr/business/export-port/
+        https://jeongukdaeri.kr/taksong/types/
+        https://jeongukdaeri.kr/blog/guides/service-center-car-transfer/
+        https://jeongukdaeri.kr/daeri/gangwon/jeongseon-gun/sabuk-eup/
+        https://jeongukdaeri.kr/reviews/verified/aaa44e03c3a1a40d/
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prove this is the first recovery and the original changes are on main
+        run: |
+          if git cat-file -e HEAD^:.github/workflows/indexnow-dynamic-recovery-20270101.yml 2>/dev/null; then
+            echo 'Recovery already created; refusing a repeat notification'
+            exit 1
+          fi
+          git merge-base --is-ancestor b4b0e4fcc52bbdbdba3c14cb0be7f9d05152117f HEAD
+          git merge-base --is-ancestor a518d1382f74391a2cf114cb04178b092cf0f0f6 HEAD
+          git diff-tree --no-commit-id --name-only -r b4b0e4fcc52bbdbdba3c14cb0be7f9d05152117f | grep -Fx lib/priority-contextual-search-links-20261231.cjs
+          git diff-tree --no-commit-id --name-only -r a518d1382f74391a2cf114cb04178b092cf0f0f6 | grep -Fx lib/regional-evidence-journeys.cjs
+          node tests/indexnow-targeting.test.js
+      - name: Require exact approved live canonical content before any notification
+        run: |
+          node <<'NODE'
+          const assert=require('node:assert/strict');
+          const owners=require('./data/sitemap-url-owners.json');
+          const {guides,marker}=require('./lib/priority-contextual-search-links-20261231.cjs');
+          const {plans}=require('./lib/regional-evidence-journeys.cjs');
+          const {identifier}=require('./lib/published-case-feed');
+          const {changedPaths}=require('./scripts/indexnow-notify');
+          const paths=changedPaths([],process.env.INDEXNOW_URLS);
+          const expected=["/service/taksong/","/business/auction/","/business/used-car/","/business/export-port/","/taksong/types/","/blog/guides/service-center-car-transfer/","/daeri/gangwon/jeongseon-gun/sabuk-eup/","/reviews/verified/aaa44e03c3a1a40d/"];
+          assert.deepEqual(paths,expected);
+          const p=plans.find(x=>identifier(x)==='aaa44e03c3a1a40d');
+          assert(p);
+          const review='/reviews/verified/aaa44e03c3a1a40d/';
+          const base='https://jeongukdaeri.kr';
+          (async()=>{
+            for(const route of paths){
+              assert.equal(owners[route],route===review?'/sitemap-published.xml':'/sitemap-priority.xml',route);
+              const res=await fetch(base+route,{redirect:'manual',signal:AbortSignal.timeout(20000)});
+              assert.equal(res.status,200,route);
+              assert.match(res.headers.get('content-type')||'',/^text\/html/i);
+              assert.doesNotMatch(res.headers.get('x-robots-tag')||'',/\bnoindex\b/i);
+              const html=await res.text();
+              assert(html.includes('rel="canonical" href="'+base+route+'"'),route);
+              if(route===review){
+                assert(html.includes('id="verified-review-region-links-20261126"')&&html.includes('href="'+p.fromPath+'"')&&html.includes('href="'+p.toPath+'"'),route);
+              }else if(route===p.fromPath){
+                assert(html.includes('id="regional-source-directed-journey-20261125"')&&html.includes('href="'+review+'"')&&html.includes('120,000원'),route);
+              }else{
+                const guide=guides.get(route);
+                assert(guide,route);
+                const fare=guide.items.find(([href])=>href==='/fare/');
+                assert(fare,route);
+                assert(html.includes('id="'+marker+'"')&&html.includes('href="/fare/">'+fare[1]+'</a>'),route);
+              }
+              console.log('PASS exact changed live document '+route);
+            }
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          NODE
+      - name: Submit only the eight previously skipped verified documents once
+        run: node scripts/indexnow-notify.js
