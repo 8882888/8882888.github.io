@@ -38,3 +38,32 @@ jobs:
               for key in pool.map(check,clips): print('PASS',key,flush=True)
           print('PUBLIC PLAYBACK PASS',len(clips))
           PY
+      - name: Verify public video watch pages and sitemap
+        run: |
+          python3 - <<'PY'
+          import json, urllib.request, xml.etree.ElementTree as ET, concurrent.futures
+          from html.parser import HTMLParser
+          base='https://jeongukdaeri.kr'
+          prefix=base+'/generated/outdoor-clips/'
+          clips=json.load(open('data/outdoor-clip-production-plan.json'))['clips']
+          def fetch(url):
+              with urllib.request.urlopen(url,timeout=25) as r:
+                  assert r.status==200 and r.geturl()==url,url
+                  return r.read().decode('utf-8')
+          ns={'s':'http://www.sitemaps.org/schemas/sitemap/0.9','v':'http://www.google.com/schemas/sitemap-video/1.1'}
+          root=ET.fromstring(fetch(prefix+'sitemap-video.xml'))
+          entries={e.findtext('s:loc',namespaces=ns):e.findtext('v:video/v:content_loc',namespaces=ns) for e in root.findall('s:url',ns)}
+          assert len(entries)==len(clips)
+          gallery=fetch(base+'/outdoor-clips/')
+          def check(c):
+              key=c['id']; page=prefix+key+'.html'
+              assert entries.get(page)==prefix+key+'.mp4',page
+              assert '/generated/outdoor-clips/'+key+'.html' in gallery,page
+              html=fetch(page)
+              assert page in html and 'VideoObject' in html and key+'.mp4' in html,page
+              assert 'noindex' not in html.lower(),page
+              return key
+          with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
+              for key in pool.map(check,clips): print('WATCH PAGE PASS',key,flush=True)
+          print('VIDEO SEARCH DISCOVERY PASS',len(clips))
+          PY
