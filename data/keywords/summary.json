@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T19:53:15+00:00",
+  "updatedAt": "2026-12-31T20:34:08+00:00",
   "stored": 269172,
   "generated": 267306,
   "collected": 1866,
@@ -9,7 +9,60 @@
   "linkedCollected": 258,
   "review": 736,
   "archived": 872,
-  "observationsThisRun": 95,
+  "reviewQueue": {
+    "service-intent": 0,
+    "destination-intent": 9,
+    "activity-research": 131,
+    "unclassified": 596
+  },
+  "editorialQueryReview": [
+    {
+      "term": "자동차 탁송 비용 조회",
+      "reviewIntent": "service-intent",
+      "reviewPriority": 1
+    },
+    {
+      "term": "차량 탁송 비용 조회",
+      "reviewIntent": "service-intent",
+      "reviewPriority": 1
+    },
+    {
+      "term": "강원랜드대리운전",
+      "reviewIntent": "service-intent",
+      "reviewPriority": 1
+    },
+    {
+      "term": "설악산탁송",
+      "reviewIntent": "service-intent",
+      "reviewPriority": 1
+    },
+    {
+      "term": "장거리 대리",
+      "reviewIntent": "service-intent",
+      "reviewPriority": 1
+    },
+    {
+      "term": "대리운전 비용 조회",
+      "reviewIntent": "service-intent",
+      "reviewPriority": 1
+    },
+    {
+      "term": "대리운전 예약",
+      "reviewIntent": "service-intent",
+      "reviewPriority": 1
+    },
+    {
+      "term": "지방대리운전요금",
+      "reviewIntent": "service-intent",
+      "reviewPriority": 1
+    },
+    {
+      "term": "탁송비용조회",
+      "reviewIntent": "service-intent",
+      "reviewPriority": 1
+    }
+  ],
+  "observationsThisRun": 97,
   "sources": [
     {
       "id": "google-trends-kr",
@@ -17,7 +70,7 @@
       "status": "ok",
       "received": 10,
       "error": null,
-      "checkedAt": "2026-12-31T19:53:15+00:00"
+      "checkedAt": "2026-12-31T20:34:08+00:00"
     },
     {
       "id": "travel-news-keywords",
@@ -25,7 +78,7 @@
       "status": "ok",
       "received": 100,
       "error": null,
-      "checkedAt": "2026-12-31T19:53:15+00:00"
+      "checkedAt": "2026-12-31T20:34:08+00:00"
     },
     {
       "id": "cycling-news-keywords",
@@ -33,7 +86,7 @@
       "status": "ok",
       "received": 100,
       "error": null,
-      "checkedAt": "2026-12-31T19:53:15+00:00"
+      "checkedAt": "2026-12-31T20:34:08+00:00"
     }
   ],
   "scheduledIntervalHours": 6,
