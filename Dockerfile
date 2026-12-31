@@ -7,7 +7,7 @@ RUN python scripts/render_outdoor_clips.py
 
 COPY data/business-clip-production-plan.json data/business-clip-production-plan.json
 COPY scripts/render_business_clips.py scripts/render_business_clips.py
-RUN python scripts/render_business_clips.py
+RUN python scripts/render_business_clips.py && python -c "from pathlib import Path; files=list(Path('generated/business-clips').glob('*.html')); assert len(files)==10 and all('/fare/?service=' in f.read_text() for f in files), 'Missing business video quote links'"
 
 FROM node:22-alpine
 WORKDIR /app
