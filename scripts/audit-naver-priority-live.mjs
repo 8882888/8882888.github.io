@@ -240,7 +240,7 @@ async function checkPage(p){
 }
 await checkRobots();
 if(srcSitemaps.length!==8)result.crawlerFindings.push('source_sitemaps_'+srcSitemaps.length+'_expected_8');
-for(const sitemap of [...srcSitemaps,videoSitemap]){await checkSitemap(sitemap);await sleep(90);}
+for(const sitemap of [...srcSitemaps,videoSitemap,businessVideoSitemap]){await checkSitemap(sitemap);await sleep(90);}
 // Keep load low enough to distinguish server-side availability from auditor overload.
 for(let i=0;i<paths.length;i+=2){
  await Promise.all(paths.slice(i,i+2).map(checkPage));
