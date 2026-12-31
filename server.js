@@ -5783,7 +5783,7 @@ try{
  if(fs.statSync(p).isDirectory())p=path.join(p,'index.html');
  const ext=path.extname(p).toLowerCase();
  const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'application/javascript; charset=utf-8','.json':'application/json; charset=utf-8','.xml':'application/xml; charset=utf-8','.txt':'text/plain; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.avif':'image/avif','.ico':'image/x-icon'};
- if(ext==='.mp4'&&/^\/generated\/outdoor-clips\/(?:mountain|center)-\d+\.mp4$/.test(pathname)){
+ if(ext==='.mp4'&&(/^\/generated\/outdoor-clips\/(?:mountain|center)-\d+\.mp4$/.test(pathname)||/^\/generated\/business-clips\/(?:truck|export|golf)-\d+\.mp4$/.test(pathname))){
  const size=fs.statSync(p).size;
  const headers={'content-type':'video/mp4','accept-ranges':'bytes','cache-control':'public, max-age=3600','x-content-type-options':'nosniff'};
  const range=req.headers.range;
