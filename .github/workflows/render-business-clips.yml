@@ -1,0 +1,29 @@
+name: Render business service guide clips
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'data/business-clip-production-plan.json'
+      - 'scripts/render_business_clips.py'
+      - '.github/workflows/render-business-clips.yml'
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install renderer dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-noto-cjk
+          python -m pip install Pillow
+      - name: Generate and decode all planned clips
+        run: python scripts/render_business_clips.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: business-service-guide-clips
+          path: generated/business-clips/
+          if-no-files-found: error
