@@ -252,3 +252,21 @@ for(const [id,date,amount] of [["65dc22063e5ec59b","2026-12-29","20,000원"],["e
 assert(provincialSection.includes("현재 확정요금")&&provincialSection.includes("동일 금액 배차를 보장하지 않습니다"));
 assert(fare.indexOf('id="quote-form"')<fare.indexOf('id="regional-daeri-fare-evidence-20270101"'));
 console.log("PASS provincial price intent aliases and three published source examples");
+
+
+ // Distinguish price calculation from service booking in contextual discovery links.
+ const contextual=require('../lib/priority-contextual-search-links-20261231.cjs');
+ const costContexts=['/service/taksong/','/service/taksong-purpose/','/business/auction/','/business/used-car/','/business/export-port/','/taksong/types/','/blog/guides/service-center-car-transfer/'];
+ for(const route of costContexts){
+   const guide=contextual.guides.get(route);
+   assert(guide,route);
+   assert.equal(guide.items.filter(([url,label])=>url==='/fare/'&&/요금|비용/.test(label)).length,1,route);
+   assert.equal(guide.items.filter(([url,label])=>url==='/taksong/'&&/예약|상담/.test(label)).length,1,route);
+   assert(!guide.items.some(([url,label])=>url==='/taksong/'&&/비용 조회|비용조회|참고요금 조회/.test(label)),route);
+   const page='<html><head><link rel="canonical" href="https://jeongukdaeri.kr'+route+'"></head><body><main><h1>기존 안내</h1></main></body></html>';
+   const enhanced=contextual.enhance(page,route);
+   assert(enhanced.includes('href="/fare/"')&&enhanced.includes('href="/taksong/"')&&enhanced.includes('<h1>기존 안내</h1>'),route);
+   assert.equal(contextual.enhance(enhanced,route),enhanced,route+' idempotence');
+   assert.equal(contextual.enhance(page.replace('</head>','<meta name="robots" content="noindex"></head>'),route),page.replace('</head>','<meta name="robots" content="noindex"></head>'),route+' noindex protection');
+ }
+ console.log('PASS seven contextual price-vs-booking canonical link checks');
