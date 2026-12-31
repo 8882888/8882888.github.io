@@ -9,6 +9,8 @@ const nicheCommercialIntents=require('../lib/niche-commercial-intents-20261229.c
 const {variants,supplementalVariants}=require('../lib/keyword-canonical-bridge');
 const SUFFIXES = ['대리운전','탁송','자동차탁송','24시대리운전','24시탁송','카드대리운전','화물차탁송'];
 const PRIORITY = ['강원랜드대리운전','전국대리운전','전국자동차탁송','전국화물차탁송','카드대리운전','24시대리운전','자동차탁송 비용 조회','화물차탁송비용'];
+// Exact owner-reported commercial queries, including spacing as reported.
+const OWNER_REPORT_QUERIES=Object.freeze(['자동차 탁송 비용 조회','차량 탁송 비용 조회','강원랜드대리운전','설악산탁송','장거리 대리','대리운전 비용 조회','대리운전 예약','지방대리운전요금','탁송비용조회']);
 const EXTRA = ['자동차 탁송 비용 조회','대리운전 비용 조회','지방대리운전요금','장거리 대리','낙동강 자전거길종주탁송','백두대간 자전거 종주방법','법인카드대리운전','법인대리운전','야간대리운전','새벽대리운전','장거리대리운전','대리운전요금','대리비조회','차량 탁송 비용 조회','자동차탁송비용','장거리탁송','화물차탁송요금','화물차대리운전','장거리화물차탁송','법인화물차탁송','화물차탁송 세금계산서','특수차탁송','대형차탁송','탱크로리탁송','암롯탁송','25톤암롤탁송','25톤카고탁송','25톤탱크로리탁송','5톤탁송','5톤무진동탁송','무진동화물차탁송','군포복합물류센터탁송','군포복합물류센터 5톤탁송','캠핑카탁송','트레일러탁송','자동차검사대행','구조변경검사대행','강원랜드새벽대리운전','정선카지노대리운전','사북대리운전','고한대리운전','하이원대리운전','설악산탁송','지리산탁송','덕유산탁송','낙동강자전거길종주','섬진강자전거길종주','섬진강자전거길 완벽정리','국토종주자전거길 완벽정리','동해안자전거길종주탁송완벽정리','인천공항탁송','수출차량탁송','경매장탁송','폐차장탁송','서비스센터탁송','골프장대리운전','일일기사','프리미엄대리운전','렌터카탁송','사고대차탁송'];
 const COMPETITORS = [...new Set([...COMPARISONS,'kdaeri.co.kr','66mobility.kr','carbd.co.kr','gooddelivery.co.kr'])];
 const CONTACT_FARE_TARGETS=Object.freeze({"부산탁송비용":"/taksong/busan/","부산탁송전화번호":"/taksong/busan/","부산탁송금액":"/taksong/busan/","대구탁송비용":"/taksong/daegu/","대구탁송전화번호":"/taksong/daegu/","대구탁송금액":"/taksong/daegu/","인천탁송비용":"/taksong/incheon/","인천탁송전화번호":"/taksong/incheon/","인천탁송금액":"/taksong/incheon/","서울탁송비용":"/taksong/seoul/","서울탁송전화번호":"/taksong/seoul/","서울탁송금액":"/taksong/seoul/","창원탁송비용":"/taksong/gyeongnam/changwon-si/","창원탁송전화번호":"/taksong/gyeongnam/changwon-si/","창원탁송금액":"/taksong/gyeongnam/changwon-si/","수원탁송비용":"/taksong/gyeonggi/suwon-si/","수원탁송전화번호":"/taksong/gyeonggi/suwon-si/","수원탁송금액":"/taksong/gyeonggi/suwon-si/"});
@@ -51,6 +53,7 @@ const SPECIAL_TARGETS = Object.freeze({
   '24시대리운전':'/special/24-hour-service/','24시탁송':'/special/24-hour-service/',
   '자동차탁송 비용 조회':'/fare/','자동차 탁송 비용 조회':'/fare/','차량 탁송 비용 조회':'/fare/',
   '대리운전 비용 조회':'/fare/','지방대리운전요금':'/fare/','장거리 대리':'/service/long-distance-daeri/',
+  '대리운전 예약':'/daeri/','탁송비용조회':'/fare/',
   '낙동강 자전거길종주탁송':'/route-taksong/courses/nakdonggang/'
 });
 function targetFor(query,truckQueries,regionalTargets=new Map()){
@@ -193,7 +196,7 @@ function inventory(root=ROOT) {
     if(Array.isArray(data.priority))curatedRecords.push(...data.priority);
     if(f==='cycling-search-keywords-20261106.json')for(const group of Object.values(data.groups||{}))if(Array.isArray(group))structuredKeywords.push(...group.filter(t=>typeof t==='string'));
   }
-  const curated=unique([...structuredKeywords,...CONTACT_FARE_FOCUS,...nicheCommercialIntents.queries,...QUERIES,...FOCUS_150,...Object.keys(TARGET_LANDINGS),...PRIORITY,...EXTRA,...types,...truckCombinationQueries,...truckCostQueries,...tons.flatMap(t=>[t+'탁송',t+'화물차탁송']),...destinationTerms]);
+  const curated=unique([...structuredKeywords,...CONTACT_FARE_FOCUS,...nicheCommercialIntents.queries,...QUERIES,...FOCUS_150,...Object.keys(TARGET_LANDINGS),...PRIORITY,...OWNER_REPORT_QUERIES,...EXTRA,...types,...truckCombinationQueries,...truckCostQueries,...tons.flatMap(t=>[t+'탁송',t+'화물차탁송']),...destinationTerms]);
   const exclude=new Set(curated);
   const regional=unique(names.flatMap(n=>SUFFIXES.map(s=>n+s))).filter(q=>!exclude.has(q));
   return {regions, curated, regional, types, tons, truckCombinationQueries, truckCostQueries, curatedRecords};
@@ -208,7 +211,7 @@ function rotation(items, slot, count) {
 // the curated inventory retains its own complete deterministic rotation.
 const FOCUS_GROUPS=Object.freeze({
   kangwon:['강원랜드새벽대리운전','정선카지노대리운전','사북대리운전','고한대리운전','하이원대리운전'],
-  price:['자동차 탁송 비용 조회','차량 탁송 비용 조회','대리운전 비용 조회','지방대리운전요금','장거리 대리'],
+  price:['자동차 탁송 비용 조회','차량 탁송 비용 조회','대리운전 비용 조회','지방대리운전요금','장거리 대리','대리운전 예약','탁송비용조회'],
   cycling:['통일전망대자전거길종주탁송','통일전망대경포대탁송','통일전망대영덕탁송','국토종주자전거길종주탁송','섬진강인증센터탁송','영산강인증센터탁송','동해안인증센터탁송','담양댐영산강하굿둑탁송','임실배알도탁송','낙동강 자전거길종주탁송','백두대간 자전거 종주방법','낙동강자전거길종주','낙동강자전거길종주탁송','낙동강길종주','섬진강자전거길종주','섬진강자전거길종주탁송','섬진강자전거길 완벽정리','섬진강길종주','섬진강자전거길','동해안자전거길종주탁송','동해안자전거길종주탁송완벽정리','동해안길종주','국토종주자전거길','국토종주자전거길탁송','국토종주자전거길 완벽정리','영산강자전거길종주탁송','금강자전거길종주탁송'],
   mountain:['설악산탁송','설악산종주탁송','설악산탁송 요금표','오색소공원탁송','백담사탁송','한계령탁송','지리산탁송','지리산종주탁송','지리산탁송 요금표','성삼재중산리탁송','덕유산탁송'],
   night:['법인카드대리운전','법인대리운전','새벽대리운전','야간대리운전','24시탁송'],
@@ -293,6 +296,8 @@ async function main(){
   selected.coverage.distinctRegionalTargetsInSample=new Set(selected.queries.map(q=>regionalTargets.get(q)).filter(Boolean)).size;
   selected.coverage.distinctAliasTargetsInSample=new Set(selected.queries.map(q=>aliasTargets.get(q)).filter(Boolean)).size;
   selected.coverage.reviewedRouteTargets=routes.size;
+  selected.coverage.ownerReportQueries=OWNER_REPORT_QUERIES.length;
+  selected.coverage.ownerReportQueriesThisRun=selected.queries.filter(q=>OWNER_REPORT_QUERIES.includes(q)).length;
   selected.coverage.regionalTargetMapped=mapCoverage;
   selected.coverage.regionalTargetSitemapOwned=ownedRegional.size;
   const report={...selected,checkedAt:new Date().toISOString(),source:'Naver web-document API top 100, not integrated search or URL indexing',results:[]};
@@ -369,7 +374,8 @@ async function main(){
     const row=byQuery.get(query),targetPath=targetFor(query,truckQueries,regionalTargets);
     return {query,group:PRIORITY.includes(query)?'priority':groupFor.get(query),targetPath,targetSitemapOwner:targetOwnership(owners,targetPath),visibility:!row?'not-attempted':row.error?'query-error':row.visibility,siteBestPosition:row?.siteBestPosition??null,targetBestPosition:row?.targetBestPosition??null,error:row?.error??null};
   });
-  console.log(JSON.stringify({focusResults:report.focusResults}));
+  report.ownerReportFocus=OWNER_REPORT_QUERIES.map(query=>({query,intendedTargetPath:targetFor(query,truckQueries,regionalTargets),observation:report.focusResults.find(r=>r.query===query)??null}));
+  console.log(JSON.stringify({focusResults:report.focusResults,ownerReportFocus:report.ownerReportFocus}));
   console.log(JSON.stringify({discoveredSearchHosts:report.discoveredSearchHosts.slice(0,15),representativeUrlMismatches:report.results.filter(r=>r.visibility==='other-site-page-only'&&r.targetSitemapOwner).slice(0,20).map(r=>({query:r.query,targetPath:r.targetPath,observedPaths:(r.matches||[]).slice(0,3).map(m=>pathOf(m.url))}))}));
   console.log(JSON.stringify({targetReviewQueue:report.targetReviewQueue.slice(0,15),targetEligibilityQueue:report.targetEligibilityQueue.slice(0,10)}));
   save();
@@ -388,4 +394,4 @@ async function main(){
   }
 }
 if(require.main===module)main().catch(e=>{console.error(e.message);process.exitCode=1;});
-module.exports={inventory,plan,rotation,PRIORITY,SUFFIXES,diagnose,targetOwnership,SPECIAL_TARGETS,targetFor,truckTargetQueries,regionalTargetMap,regionalAliasTargets,reviewedRouteTargets,FOCUS_GROUPS,diverseTargetOrder};
+module.exports={inventory,plan,rotation,PRIORITY,SUFFIXES,diagnose,targetOwnership,SPECIAL_TARGETS,targetFor,truckTargetQueries,regionalTargetMap,regionalAliasTargets,reviewedRouteTargets,FOCUS_GROUPS,diverseTargetOrder,OWNER_REPORT_QUERIES};

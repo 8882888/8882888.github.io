@@ -176,3 +176,18 @@ assert.deepEqual([...spreadOrder].sort(),[...spreadKeys].sort());
 assert.equal(new Set(spreadOrder.slice(0,24).map(q=>spread.get(q))).size,3);
 assert.deepEqual(diverseTargetOrder(spreadKeys,spread),spreadOrder);
 assert.deepEqual(diverseTargetOrder([],spread),[]);
+
+// Every exact commercial query in the owner report gets a scheduled observation
+// in any four consecutive hourly slots, without expanding the API budget.
+const {OWNER_REPORT_QUERIES}=require('../scripts/naver-all-keyword-monitor');
+assert.equal(OWNER_REPORT_QUERIES.length,9);
+for(const q of OWNER_REPORT_QUERIES){assert.ok(inv.curated.includes(q),q);assert.ok(targetFor(q,truckTargets),q);}
+assert.equal(targetFor('대리운전 예약',truckTargets),'/daeri/');
+assert.equal(targetFor('탁송비용조회',truckTargets),'/fare/');
+for(let start=0;start<12;start++){
+ const windows=Array.from({length:4},(_,i)=>plan(inv,new Date((start+i)*3600000),owned,aliasKeys,routeKeys));
+ const seen=new Set(windows.flatMap(p=>p.queries));
+ for(const p of windows)assert.equal(p.queries.length,92);
+ for(const q of OWNER_REPORT_QUERIES)assert.ok(seen.has(q),'owner report query missing in four-hour window: '+q);
+}
+console.log('PASS owner-report commercial queries: rolling four-hour coverage within 92-query budget');
