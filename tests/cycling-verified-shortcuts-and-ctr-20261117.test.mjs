@@ -153,9 +153,9 @@ test('Original colorful course design preserves fare data, 56 verified center ca
  assert.equal(total,56);
 });
 
-test('homepage course cards lead directly to existing Seomjin and Nakdong canonical booking guides',()=>{
+test('homepage course cards lead directly to five existing canonical booking guides',()=>{
  const home=read('index.html'),owners=JSON.parse(read('data/sitemap-url-owners.json'));
- for(const [slug,label] of [['seomjin','섬진강자전거길 종주탁송·인증센터 차량회수 안내'],['nakdonggang','낙동강자전거길종주탁송·인증센터 차량회수 안내']]){
+ for(const [slug,label] of [['seomjin','섬진강자전거길 종주탁송·인증센터 차량회수 안내'],['nakdonggang','낙동강자전거길종주탁송·인증센터 차량회수 안내'],['eastcoast','동해안자전거길종주탁송·인증센터 차량회수 안내'],['yeongsan','영산강자전거길종주탁송·인증센터 차량회수 안내'],['geumgang','금강자전거길종주탁송·인증센터 차량회수 안내']]){
   const route='/route-taksong/courses/'+slug+'/',detail=read('route-taksong/courses/'+slug+'/index.html');
   assert.ok(home.includes('href="'+route+'">'+label+'</a>'),slug);
   assert.ok(owners[route],route);
