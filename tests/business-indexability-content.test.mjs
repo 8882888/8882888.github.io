@@ -69,3 +69,18 @@ test('all six business pages use unique concise descriptions, OG parity and fact
   assert.equal(breadcrumb?.itemListElement?.at(-1)?.item,webpage.url,route+' BreadcrumbList canonical');
  }
 });
+
+test('rental car quote and return intents directly discover owned business guide',()=>{
+ const route='/business/rental-car/',detail=read('business/rental-car/index.html');
+ const owners=JSON.parse(read('data/sitemap-url-owners.json'));
+ const purpose=read('service/taksong-purpose/index.html');
+ const card=purpose.match(/<article class="card" id="rental">[\s\S]*?<\/article>/)?.[0]||'';
+ assert.equal(owners[route],'/sitemap-priority.xml');
+ assert.ok(card.includes('href="'+route+'">렌트카탁송·사고대차 반납 상세 안내</a>'));
+ assert.ok(card.includes('href="/fare/?service=taksong"'));
+ assert.ok(read('service/taksong/index.html').includes('href="'+route+'">렌트카탁송·보험대차·장기렌트 반납 안내</a>'));
+ assert.ok(read('lib/homepage-v2.cjs').includes("['"+route+"','렌트카탁송·사고대차 회송']"));
+ assert.ok(detail.includes('rel="canonical" href="https://jeongukdaeri.kr'+route+'"'));
+ assert.ok(detail.includes('tel:18114294'));
+ assert.ok(!/name="robots" content="noindex/i.test(detail.split('</head>')[0]));
+});
