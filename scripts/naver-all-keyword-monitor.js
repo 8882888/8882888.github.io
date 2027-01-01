@@ -15,7 +15,9 @@ const EXTRA = ['자동차 탁송 비용 조회','대리운전 비용 조회','�
 const COMPETITORS = [...new Set([...COMPARISONS,'kdaeri.co.kr','66mobility.kr','carbd.co.kr','gooddelivery.co.kr'])];
 const CONTACT_FARE_TARGETS=Object.freeze({"부산탁송비용":"/taksong/busan/","부산탁송전화번호":"/taksong/busan/","부산탁송금액":"/taksong/busan/","대구탁송비용":"/taksong/daegu/","대구탁송전화번호":"/taksong/daegu/","대구탁송금액":"/taksong/daegu/","인천탁송비용":"/taksong/incheon/","인천탁송전화번호":"/taksong/incheon/","인천탁송금액":"/taksong/incheon/","서울탁송비용":"/taksong/seoul/","서울탁송전화번호":"/taksong/seoul/","서울탁송금액":"/taksong/seoul/","창원탁송비용":"/taksong/gyeongnam/changwon-si/","창원탁송전화번호":"/taksong/gyeongnam/changwon-si/","창원탁송금액":"/taksong/gyeongnam/changwon-si/","수원탁송비용":"/taksong/gyeonggi/suwon-si/","수원탁송전화번호":"/taksong/gyeonggi/suwon-si/","수원탁송금액":"/taksong/gyeonggi/suwon-si/"});
 const CONTACT_FARE_FOCUS=Object.freeze([...Object.keys(CONTACT_FARE_TARGETS),...["장흥유원지대리운전전화번호","장흥유원지대리비","산정호수대리운전전화번호","백운계곡대리비","송도수출단지탁송전화번호","송도수출단지탁송금액"]]);
+const {mountainLocalAliases}=require('../lib/outdoor-course-booking-20261216.cjs');
 const SPECIAL_TARGETS = Object.freeze({
+  ...mountainLocalAliases,
   ...CONTACT_FARE_TARGETS,
   '통일전망대자전거길종주탁송':'/route-taksong/courses/eastcoast/',
   '통일전망대경포대탁송':'/route-taksong/courses/eastcoast/',
@@ -196,7 +198,7 @@ function inventory(root=ROOT) {
     if(Array.isArray(data.priority))curatedRecords.push(...data.priority);
     if(f==='cycling-search-keywords-20261106.json')for(const group of Object.values(data.groups||{}))if(Array.isArray(group))structuredKeywords.push(...group.filter(t=>typeof t==='string'));
   }
-  const curated=unique([...structuredKeywords,...CONTACT_FARE_FOCUS,...nicheCommercialIntents.queries,...QUERIES,...FOCUS_150,...Object.keys(TARGET_LANDINGS),...PRIORITY,...OWNER_REPORT_QUERIES,...EXTRA,...types,...truckCombinationQueries,...truckCostQueries,...tons.flatMap(t=>[t+'탁송',t+'화물차탁송']),...destinationTerms]);
+  const curated=unique([...structuredKeywords,...Object.keys(mountainLocalAliases),...CONTACT_FARE_FOCUS,...nicheCommercialIntents.queries,...QUERIES,...FOCUS_150,...Object.keys(TARGET_LANDINGS),...PRIORITY,...OWNER_REPORT_QUERIES,...EXTRA,...types,...truckCombinationQueries,...truckCostQueries,...tons.flatMap(t=>[t+'탁송',t+'화물차탁송']),...destinationTerms]);
   const exclude=new Set(curated);
   const regional=unique(names.flatMap(n=>SUFFIXES.map(s=>n+s))).filter(q=>!exclude.has(q));
   return {regions, curated, regional, types, tons, truckCombinationQueries, truckCostQueries, curatedRecords};

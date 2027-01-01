@@ -205,3 +205,16 @@ const {fetchSearchItems}=require('../scripts/naver-all-keyword-monitor');
  for(const status of [401,403,429]){m=mock([{ok:false,status}]);await assert.rejects(fetchSearchItems('test',{},m.fetch),new RegExp('HTTP '+status));assert.equal(m.count,1);}
  console.log('Naver API response validation and safe diagnostics passed');
 })().catch(error=>{console.error(error);process.exitCode=1;});
+
+const {mountainLocalAliases,resolve:resolveOutdoorMountain}=require('../lib/outdoor-course-booking-20261216.cjs');
+const mountainOwner=require('../data/sitemap-url-owners.json');
+const mujuTarget='/taksong/jeonbuk/muju-gun/';
+const reviewedMuju=require('../data/priority-regions.json').pages.find(x=>x.kind==='taksong'&&x.region==='전북특별자치도 무주군');
+assert.ok(reviewedMuju?.topic.includes('덕유산')&&mountainOwner[mujuTarget]);
+for(const query of Object.keys(mountainLocalAliases)){
+ assert.ok(inv.curated.includes(query),query);
+ assert.equal(targetFor(query,truckTargets),mujuTarget,query);
+ assert.equal(resolveOutdoorMountain(query,'taksong'),mujuTarget,query);
+ assert.equal(resolveOutdoorMountain(query,'daeri'),null,query);
+}
+for(const query of ['육십령탁송','육십령차량회수','덕유산대리운전','덕유산','덕유산 등산코스'])assert.equal(resolveOutdoorMountain(query),null,query);
