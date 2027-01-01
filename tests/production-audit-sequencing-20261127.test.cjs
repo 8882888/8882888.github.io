@@ -15,11 +15,19 @@ test('release-dependent production hash checks never start from source push or P
  assert.match(a,/schedule:/);
  assert.match(a,/exit "\$code"/,'real stale deployment errors remain hard failures');
 });
-test('exhaustive sitemap audit retains daily/manual scans, strict failures and reduced live load',()=>{
+test('exhaustive sitemap audit retains weekly/manual technical scans, daily metadata audit, strict failures and reduced live load',()=>{
  const b=read('live-sitemap-indexability-audit.yml');
  assert.doesNotMatch(b,/\n  workflow_run:/);
  assert.match(b,/workflow_dispatch:/);
- assert.match(b,/cron: '17 1 \* \* \*'/);
+ assert.match(b,/cron: '45 4 \* \* 3'/);
+ assert.match(b,/group: smart24-production-exhaustive-crawl/);
+ assert.match(b,/cancel-in-progress: false/);
+ const daily=read('production-full-sitemap-after-cloudtype.yml');
+ assert.match(daily,/cron: '30 2 \* \* \*'/);
+ assert.match(daily,/workflow_dispatch:/);
+ assert.doesNotMatch(daily,/\n  workflow_run:/);
+ assert.match(daily,/group: smart24-production-exhaustive-crawl/);
+ assert.match(daily,/cancel-in-progress: false/);
  assert.match(b,/SEO_AUDIT_CONCURRENCY: '1'/);
  assert.match(b,/SEO_AUDIT_PAUSE_MS: '650'/);
  assert.match(b,/steps\.release\.outcome == 'failure' \|\| steps\.audit\.outcome == 'failure'/);
