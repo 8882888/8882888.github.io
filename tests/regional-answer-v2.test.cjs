@@ -92,3 +92,39 @@ test('lake, mountain, coastal and food-specialty district guides remain distinct
  assert.equal(new Set(outputs).size,cases.length);
  assert.equal(guide('미확인 지역','읍'),'');
 });
+
+test('exact service location references fill answer-first gaps nationwide without inventing trips',async()=>{
+ const {bookingPlace,pickupAnswer,localitySearchDescription}=require('../lib/locality-source-evidence.cjs');
+ const refs=require('../data/sitemap-owned-location-references.json');
+ const owners=require('../data/sitemap-url-owners.json');
+ const {regionsFromLegal}=await import('../scripts/dynamic-url-inventory.mjs');
+ const paths=new Map(regionsFromLegal(root).map(r=>[r.full_name,r.path]));
+ const additions=[];
+ for(const [key,item] of Object.entries(refs)){
+  const [kind,region]=key.split('|');
+  if(bookingPlace(region))continue; // existing region source remains authoritative
+  if(!item.name||!/^https:\/\//.test(item.source))continue;
+  assert.ok(paths.has(region)&&owners['/'+kind+'/'+paths.get(region)+'/'],key+' canonical sitemap owner required');
+  assert.equal(bookingPlace(region,kind),item.name,key);
+  assert.equal(pickupAnswer(region,kind,esc),'','legacy inner panel is not duplicated');
+  const h=pickupAnswer(region,kind,esc,{includeOwnedReference:true});
+  assert.ok(h.includes(esc(item.name))&&h.includes(esc(item.source)),key);
+  assert.ok(h.includes('기존 위치 자료의 기준점')&&h.includes('현재 운영·주차·배차 여부를 보장하지 않습니다'),key);
+  if(item.address)assert.ok(h.includes(esc(item.address)),key);
+  if(item.date)assert.ok(h.includes(esc(item.date)),key);
+  assert.match(h,kind==='taksong'?/열쇠 전달자/:/고객이 기다릴 장소/);
+  const desc=localitySearchDescription(region,kind,'1811-4294');
+  if(item.name.length<=32)assert.ok(desc.includes(item.name),key);
+  assert.ok(desc.includes('1811-4294'),key);
+  const level=/리$/.test(region)?'리':/읍$/.test(region)?'읍':/면$/.test(region)?'면':/동$/.test(region)?'동':/군$/.test(region)?'군':/구$/.test(region)?'구':'시';
+  const rendered=render({r:{full_name:region,level,slug:'fixture'},kind,keyword:region+' '+kind,name:region,priorityByKey:new Map(),focus50Info:{bookingBody:{pickup:'기존 예약 안내',topic:'기존 주제'}},localityEvidenceGuide:{plans:new Map()},bookingPlace,pickupAnswer,pickupAnswerId:'locality-pickup-answer',esc,publicEvidence:[],rideFareUrl:()=>'/fare/',regionalPrimaryQuoteForm:()=>''});
+  assert.equal((rendered.match(/id="locality-pickup-answer"/g)||[]).length,1,key);
+  assert.ok(rendered.includes(esc(item.name))&&rendered.includes('기존 예약 안내'),key);
+  additions.push(key);
+ }
+ assert.ok(additions.length>=473,'preserve nationwide supplemental reference coverage');
+ assert.equal(new Set(additions.map(key=>key.split('|')[1].split(' ')[0])).size>=16,true);
+ const single=additions.find(key=>{const [kind,r]=key.split('|');return !refs[(kind==='daeri'?'taksong':'daeri')+'|'+r]});
+ assert.ok(single);const [kind,region]=single.split('|');assert.equal(bookingPlace(region,kind==='daeri'?'taksong':'daeri'),undefined,'no cross-service source assignment');
+ assert.equal(bookingPlace('존재하지 않는 지역','daeri'),undefined);
+});
