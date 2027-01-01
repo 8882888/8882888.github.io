@@ -379,7 +379,7 @@ test('priority contextual discovery links only connect existing canonical pages'
  const {enhance,guides,marker}=require('../lib/priority-contextual-search-links-20261231.cjs');
  const owners=require('../data/sitemap-url-owners.json');
  const make=(route,robots='index,follow')=>'<html><head><link rel="canonical" href="https://jeongukdaeri.kr'+route+'"><meta name="robots" content="'+robots+'"><title>기존 제목</title></head><body><main><h1>기존 본문</h1><form id="quote"></form></main></body></html>';
- assert.equal(guides.size,27);
+ assert.equal(guides.size,28);
  let count=0;
  for(const [route,g] of guides){
   assert.ok(owners[route],route);
@@ -396,9 +396,9 @@ test('priority contextual discovery links only connect existing canonical pages'
   }
  }
  // Preserve the 65 original non-calculator links, seven new Incheon
- // discovery links and one canonical fare calculator link in each of seven contexts.
+ // discovery links, two new truck discovery links and one canonical fare calculator link in each of seven contexts.
  const costContexts=['/service/taksong/','/service/taksong-purpose/','/business/auction/','/business/used-car/','/business/export-port/','/taksong/types/','/blog/guides/service-center-car-transfer/'];
- assert.equal(count,79);
+ assert.equal(count,81);
  let calculatorCount=0;
  for(const [route,g] of guides){
   const directFare=g.items.filter(([href])=>href==='/fare/');
@@ -409,7 +409,7 @@ test('priority contextual discovery links only connect existing canonical pages'
   }else assert.equal(directFare.length,0,route);
   calculatorCount+=directFare.length;
  }
- assert.equal(calculatorCount,7);assert.equal(count-calculatorCount,72);
+ assert.equal(calculatorCount,7);assert.equal(count-calculatorCount,74);
  // New Incheon links must use their own sitemap-owned canonical, not a neighboring dong.
  const gyeongseoDaeri='/daeri/incheon/seohae-gu/gyeongseo-dong/',gyeongseoTaksong='/taksong/incheon/seohae-gu/gyeongseo-dong/';
  const expectedIncheonEdges=[
@@ -424,6 +424,11 @@ test('priority contextual discovery links only connect existing canonical pages'
  for(const [source,target] of expectedIncheonEdges){
   assert.equal(guides.get(source).items.filter(([href])=>href===target).length,1,source+' -> '+target);
   assert.ok(owners[source]&&owners[target],target);
+ }
+ const truckTarget='/service/heavy-truck-taksong/';
+ for(const source of ['/taksong/gyeonggi/gunpo-si/','/service/long-distance-taksong/']){
+  assert.equal(guides.get(source).items.filter(([href,label])=>href===truckTarget&&/비용/.test(label)).length,1,source);
+  assert.ok(owners[source]&&owners[truckTarget],source);
  }
  assert.equal(enhance(make('/unrelated/'),'/unrelated/'),make('/unrelated/'));
  for(const [source,target] of [['/service/long-distance-daeri/','/special/24-hour-service/'],['/service/taksong/','/business/export-port/']]){
