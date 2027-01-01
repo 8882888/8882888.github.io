@@ -18,7 +18,7 @@ const xml='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitem
  routes.map(route=>'<url><loc>'+ORIGIN+route+'</loc></url>').join('')+'</urlset>';
 const descriptionDaeri='대리운전 예약 전 주차장 출차 위치 및 기사 만남 장소 안내';
 const descriptionTaksong='자동차탁송 차량 인수 권한과 도착지 수령 시간 확인 안내';
-const page=(route,sameDescriptions,retiredLink=false)=>{
+const page=(route,sameDescriptions,retiredLink=false,options={})=>{
  const isDaeri=route==='/daeri/';
  const title=isDaeri?'전국대리운전 이용 안내 | 스마트24':'전국 자동차탁송 이용 안내 | 스마트24';
  const description=isDaeri||sameDescriptions?descriptionDaeri:descriptionTaksong;
@@ -26,22 +26,23 @@ const page=(route,sameDescriptions,retiredLink=false)=>{
  return '<!doctype html><html lang="ko"><head><meta charset="utf-8">'+
   '<title>'+title+'</title><meta name="description" content="'+description+'">'+
   '<meta name="robots" content="index,follow"><meta property="og:description" content="'+description+'">'+
-  '<link rel="canonical" href="'+canonical+'"></head><body><h1>'+title+'</h1>'+
+  '<link rel="canonical" href="'+canonical+'">'+(options.multipleCanonical&&isDaeri?'<link rel="canonical" href="'+canonical+'">':'')+'</head><body><h1>'+title+'</h1>'+
   '<p>차량 운행 가능 여부와 출차 주차장, 실제 운전자 인수 위치, 목적지 수령 시각을 상담으로 구분합니다.</p>'+
   (retiredLink&&isDaeri?'<a href="https://8882888.github.io/daeri/">이전 주소</a>':'')+
+  (isDaeri?'<a href="/taksong/">canonical guide</a><a href="/fare/?from=sample">quote</a>':'<a rel="nofollow" href="/daeri/">not a discovery link</a>')+
   '<a href="https://github.com/8882888/8882888.github.io">source</a>'+
   '<script type="application/ld+json">'+JSON.stringify({'@context':'https://schema.org','@type':'WebPage',url:canonical,name:title})+
   '</script></body></html>';
 };
-async function startFixture(sameDescriptions,retiredLink=false){
+async function startFixture(sameDescriptions,retiredLink=false,options={}){
  const server=createServer((req,res)=>{
   if(req.url==='/robots.txt'){
     res.writeHead(200,{'content-type':'text/plain; charset=utf-8'});
-    res.end('User-agent: *\nAllow: /\nSitemap: '+ORIGIN+'/sitemap-all.xml\n');
+    res.end('User-agent: *\nAllow: /\n'+(options.robotsBlock?'User-agent: Yeti\nDisallow: /taksong/\n':'')+'Sitemap: '+ORIGIN+'/sitemap-all.xml\n');
   }else if(sitemapPaths.has(req.url)){
     res.writeHead(200,{'content-type':'application/xml; charset=utf-8'});res.end(xml);
   }else if(routes.includes(req.url)){
-    res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(page(req.url,sameDescriptions,retiredLink));
+    res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(page(req.url,sameDescriptions,retiredLink,options));
   }else{
     res.writeHead(404,{'content-type':'text/plain'});res.end('No fixture for '+req.url);
   }
@@ -67,8 +68,8 @@ async function runAudit(port,dir){
   child.on('close',(code,signal)=>resolve({code,signal,stdout,stderr}));
  });
 }
-async function checkFixture(sameDescriptions,retiredLink=false){
- const {server,port}=await startFixture(sameDescriptions,retiredLink);
+async function checkFixture(sameDescriptions,retiredLink=false,options={}){
+ const {server,port}=await startFixture(sameDescriptions,retiredLink,options);
  const dir=mkdtempSync(join(tmpdir(),'smart24-sitemap-audit-fixture-'));
  try{
   const result=await runAudit(port,dir);
@@ -122,4 +123,21 @@ test('retired Pages links are reported and fail the full sitemap audit; reposito
  assert.equal(data.counts.retiredDomainDistinctTargets,1);
  assert.ok(data.results.find(r=>r.url===ORIGIN+'/daeri/').problems.includes('retired_domain_reference'));
  assert.deepEqual(data.results.find(r=>r.url===ORIGIN+'/taksong/').legacyReferences,[]);
+});
+
+test('full audit fails for URL-specific Yeti blocks and duplicate canonical tags',async()=>{
+ const {result,data}=await checkFixture(false,false,{robotsBlock:true,multipleCanonical:true});
+ assert.equal(result.code,1,'Technical blockers must never produce a green full audit');
+ assert.equal(data.counts.robotsPathBlockedPages,1);assert.equal(data.counts.multipleCanonicalPages,1);
+ assert.ok(data.results.find(r=>r.url===ORIGIN+'/taksong/').problems.includes('robots_path_blocked_yeti'));
+ assert.ok(data.results.find(r=>r.url===ORIGIN+'/daeri/').problems.includes('multiple_canonical'));
+});
+test('full inventory graph counts normal links, ignores nofollow and separates quote parameters',async()=>{
+ const {result,data}=await checkFixture(false);
+ assert.equal(result.code,0);assert.equal(data.counts.graphHomeObserved,false);
+ assert.equal(data.counts.graphReachableFromHome,null,'No root fixture is not a crawlability claim');
+ assert.equal(data.counts.graphNoObservedInbound,1);
+ assert.equal(data.results.find(r=>r.url===ORIGIN+'/taksong/').observedInboundLinks,1);
+ assert.equal(data.results.find(r=>r.url===ORIGIN+'/daeri/').observedInboundLinks,0);
+ assert.equal(data.counts.observedFollowableQueryVariantLinks,1);
 });

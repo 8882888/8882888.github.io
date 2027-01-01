@@ -113,3 +113,30 @@ for(const q of ['호텔대리운전','전국모텔심야대리운전','리조트
  const x=keywordExpansion.resolve(q);assert.ok(x,q);assert.ok(/\/activities\/(stay|golf)\/$/.test(x.url));assert.ok(keywordExpansion.svg(x.slug));
 }
 console.log('PASS 136 province/category/service combinations plus generic accommodation and golf routes');
+
+ // An owned village under an unowned administrative parent must have a direct
+ // crawlable link from its nearest owned ancestor, without dropping customer links.
+{
+ const rows=[
+  {slug:'p',name:'경기도',full_name:'경기도',level:'시도'},
+  {slug:'c',name:'가평군',full_name:'경기도 가평군',parent_slug:'p',level:'군'},
+  {slug:'m',name:'조종면',full_name:'경기도 가평군 조종면',parent_slug:'c',level:'면'},
+  {slug:'v',name:'현리',full_name:'경기도 가평군 조종면 현리',parent_slug:'m',level:'리'},
+  {slug:'w',name:'상리',full_name:'경기도 가평군 조종면 상리',parent_slug:'m',level:'리'}
+ ];
+ const bySlug=new Map(rows.map(r=>[r.slug,r]));
+ const childrenByParent=new Map([['p',[rows[1]]],['c',[rows[2]]],['m',[rows[3],rows[4]]]]);
+ const servicePath=(r,k)=>'/'+k+'/'+r.slug+'/';
+ const nav=createNationwideLocalityExplorer({regions:rows,bySlug,childrenByParent,servicePath});
+ const owners={'/daeri/p/':'/sitemap-daeri.xml','/daeri/c/':'/sitemap-daeri.xml','/daeri/v/':'/sitemap-daeri.xml','/taksong/c/':'/sitemap-taksong.xml'};
+ const county=nav.chooser(rows[1],'daeri',{owners});
+ assert.match(county,/<a href="\/daeri\/v\/" style=/,'Owned village canonical remains a normal link');
+ assert.match(county,/경기도 가평군 조종면 현리대리운전/,'Bridge uses fully qualified label');
+ assert.equal((county.match(/href="\/daeri\/v\/"/g)||[]).length,1);
+ assert.match(county,/<a href="\/daeri\/m\/" style=/,'Customer can still visit the unregistered parent');
+ assert.match(county,/href="\/fare\/\?service=daeri&amp;from=[^"]+" rel="nofollow"/,'Prefilled quote variants remain clickable but are not presented as canonical discovery');
+ assert.doesNotMatch(nav.chooser(rows[1],'taksong',{owners}),/href="\/taksong\/v\/"/,'Never cross service-specific ownership');
+ assert.match(nav.chooser(rows[2],'daeri',{owners}),/href="\/daeri\/w\/"/,'Unregistered locality remains available to a customer');
+ assert.doesNotMatch(nav.chooser(rows[0],'daeri',{owners}),/href="\/daeri\/v\/"/,'Bridge is attached to nearest owned ancestor only');
+}
+console.log('PASS nationwide canonical links bridge missing intermediate sitemap owners and preserve customer quote actions');

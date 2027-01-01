@@ -3,7 +3,7 @@
 // All sitemap URLs are checked, including recursively linked sitemap indexes.
 import {writeFileSync,renameSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {focusLinkObservation,focusLinkCoverage,reviewLinkCoverage,regionalGuideCoverage,hasDirectRideRecordLink,blockedMetaIndexAgents,blockedXRobotsIndexAgents} from './indexability-scope.mjs';
+import {focusLinkObservation,focusLinkCoverage,reviewLinkCoverage,regionalGuideCoverage,hasDirectRideRecordLink,blockedMetaIndexAgents,blockedXRobotsIndexAgents,naverRobotsPathDecision,naverRobotsDisallowAll} from './indexability-scope.mjs';
 import {fetchWithRetry} from './indexability-retry.mjs';
 import {legacyPageReferences} from './audit-domain-migration-20261126.mjs';
 const origin=(process.argv[2]||'https://jeongukdaeri.kr').replace(/\/$/,'');
@@ -36,21 +36,18 @@ async function scanSitemap(url,depth=0){
 }
 // A disallow rule or unavailable robots.txt can suppress crawl even when pages return 200.
 const crawlerDiagnostics=[];
+let robotsBody=null;
 try{
  const {response:robotsResponse}=await fetchWithRetry(origin+'/robots.txt',get);
- const robotsBody=await robotsResponse.text();
+ robotsBody=await robotsResponse.text();
  if(!robotsResponse.ok) crawlerDiagnostics.push('robots_http_'+robotsResponse.status);
  for(const match of robotsBody.matchAll(/^sitemap\s*:\s*(https?:\/\/\S+)/gim))advertisedSitemaps.add(match[1]);
- const lines=robotsBody.split(/\r?\n/).map(x=>x.trim());
- let group='';let relevant=false;
- for(const line of lines){
-  if(/^user-agent\s*:/i.test(line)){group=line.split(':').slice(1).join(':').trim().toLowerCase();relevant=group==='*'||group==='yeti';}
-  if(relevant&&/^disallow\s*:\s*\/\s*(?:#.*)?$/i.test(line))crawlerDiagnostics.push('robots_disallow_all_for_'+group);
- }
+ if(naverRobotsDisallowAll(robotsBody))crawlerDiagnostics.push('robots_disallow_all_for_yeti');
  if(!/sitemap\s*:/i.test(robotsBody))crawlerDiagnostics.push('robots_missing_sitemap_declaration');
 }catch(error){crawlerDiagnostics.push('robots_fetch_error:'+String(error).slice(0,120))}
 for(const url of advertisedSitemaps)await scanSitemap(url);
 const inventory=[...all.values()];
+const inventoryUrls=new Set(inventory.map(x=>x.url));
 const maxSample=Number(process.env.AUDIT_MAX_URLS||0);
 const auditWorkers=Number(process.env.AUDIT_WORKERS||4);
 const auditLiveDelayMs=Number(process.env.AUDIT_LIVE_DELAY_MS||100);
@@ -75,7 +72,8 @@ async function worker(){
  while(true){
   const i=current++;if(i>=list.length)return;
   const item=list[i];let status=0,finalUrl='',canonical='',robots='',title='',bodyHash='',hasRideLink=false,fetchAttempts=0,problem=[],otherBotNoindex=[];
-  let focusObservation={},legacyReferences=[];
+  let focusObservation={},legacyReferences=[],canonicalCount=0,robotsRule=null,discoveryLinks=[],queryVariantLinks=0;
+  if(robotsBody!==null){const decision=naverRobotsPathDecision(robotsBody,item.url);robotsRule=decision.rule;if(!decision.allowed)problem.push('robots_path_blocked_yeti');}
   let metaDescription='',metaLength=0,metaCount=0,ogDescriptionLength=0,jsonldBlocks=0,jsonldTypes=[],metadataWarnings=[];
   try{
    const fetched=await fetchWithRetry(item.url,get);fetchAttempts=fetched.attempts;
@@ -104,6 +102,23 @@ async function worker(){
     });
     const metaTags=[...head.matchAll(/<meta\b[^>]*>/gi)].map(m=>m[0]);
     const metaValues=(key,value)=>metaTags.filter(t=>attr(t,key).toLowerCase()===value).map(t=>entity(attr(t,'content')).trim());
+    // Count normal server-rendered internal links using the same HTML already fetched.
+    // Exclude parameter variants, nofollow and script/template text; no extra network requests.
+    const followBlocked=['robots','yeti'].some(agent=>metaValues('name',agent).some(value=>/(?:^|[\s,;])(?:nofollow|none)(?=$|[\s,;])/i.test(value)));
+    if(!followBlocked){
+     const visibleLinks=html.replace(/<(script|style|template)\b[^>]*>[\s\S]*?<\/\1>/gi,'').replace(/<!--[\s\S]*?-->/g,'');
+     const observed=new Set(),variants=new Set();
+     for(const m of visibleLinks.matchAll(/<a\b[^>]*>/gi)){
+      const tag=m[0];if(attr(tag,'rel').toLowerCase().split(/\s+/).includes('nofollow'))continue;
+      const href=entity(attr(tag,'href')).trim();if(!href||href.startsWith('#'))continue;
+      try{
+       const u=new URL(href,item.url);if(u.origin!==origin)continue;
+       u.hash='';if(u.search){variants.add(u.href);continue}
+       if(u.href!==item.url&&inventoryUrls.has(u.href))observed.add(u.href);
+      }catch{}
+     }
+     discoveryLinks=[...observed];queryVariantLinks=variants.size;
+    }
     const descriptions=metaValues('name','description'),ogDescriptions=metaValues('property','og:description');
     metaDescription=descriptions[0]||'';metaCount=descriptions.length;metaLength=Array.from(metaDescription).length;
     ogDescriptionLength=Array.from(ogDescriptions[0]||'').length;
@@ -138,9 +153,11 @@ async function worker(){
     focusObservation=focusLinkObservation(item.url,html);
     const visible=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,' ').replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi,' ').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
     if(visible.length>150)bodyHash=createHash('sha256').update(visible).digest('hex').slice(0,20);
-    const cm=html.match(/<link\b(?=[^>]*\brel=["']canonical["'])[^>]*\bhref=["']([^"']+)["']/i)
-      ||html.match(/<link\b(?=[^>]*\bhref=["']([^"']+)["'])[^>]*\brel=["']canonical["']/i);
-    canonical=cm?new URL(cm[1],finalUrl).href:'';
+    const canonicalTags=[...head.matchAll(/<link\b[^>]*>/gi)].map(m=>m[0]).filter(tag=>attr(tag,'rel').toLowerCase().split(/\s+/).includes('canonical'));
+    canonicalCount=canonicalTags.length;
+    if(canonicalCount>1)problem.push('multiple_canonical');
+    const canonicalHref=canonicalTags.length?entity(attr(canonicalTags[0],'href')).trim():'';
+    if(canonicalHref){try{canonical=new URL(canonicalHref,finalUrl).href;}catch{problem.push('invalid_canonical');}}
     // Generic/Yeti exclusions block Naver. Other engine-specific directives
     // are recorded for cross-engine SEO without inflating Naver blockers.
     for(const agent of blockedMetaIndexAgents(html)){
@@ -156,7 +173,7 @@ async function worker(){
    }
   }catch(e){fetchAttempts=e?.retryAttempts||fetchAttempts||1;
    problem.push((e?.name==='AbortError'||e?.name==='TimeoutError')?'timeout':'fetch_error:'+String(e).slice(0,100))}
-  results[i]={...item,status,finalUrl,canonical,robots,title,bodyHash,hasRideLink,fetchAttempts,...focusObservation,
+  results[i]={...item,status,finalUrl,canonical,canonicalCount,robots,robotsRule,discoveryLinks,queryVariantLinks,title,bodyHash,hasRideLink,fetchAttempts,...focusObservation,
    description:metaDescription,descriptionLength:metaLength,descriptionTags:metaCount,ogDescriptionLength,
    jsonldBlocks,jsonldTypes,legacyReferences,metadataWarnings:[...new Set(metadataWarnings)],
    otherBotNoindex:[...new Set(otherBotNoindex)],problems:problem};
@@ -181,7 +198,28 @@ const duplicateDescriptionExtraUrls=duplicateDescriptionGroups.reduce((sum,[,gro
 const regionalCoverage=reviewLinkCoverage(results);
 const guideCoverage=regionalGuideCoverage(results);
 const technicallyClean=results.filter(r=>r.status===200&&r.problems.length===0).length;
-const counts={discovered:inventory.length,checked:results.length,scope:transportOrigin===origin?'production-live':'local-source-not-deployed',
+const fullInventoryChecked=inventory.length===results.length&&sitemapErrors.length===0;
+const graphRows=results.filter(r=>r.status===200&&!r.problems.some(p=>['redirect','canonical_mismatch','multiple_canonical','invalid_canonical','missing_canonical','robots_path_blocked_yeti','meta_noindex','meta_yeti_noindex','x_robots_noindex','x_robots_yeti_noindex','not_html'].includes(p)));
+const graphByUrl=new Map(graphRows.map(r=>[r.url,r]));
+const inbound=new Map();
+for(const r of graphRows)for(const target of r.discoveryLinks||[]){if(graphByUrl.has(target))inbound.set(target,(inbound.get(target)||0)+1);}
+const rootUrl=origin+'/',depth=new Map();
+if(graphByUrl.has(rootUrl)){
+ const queue=[rootUrl];depth.set(rootUrl,0);
+ for(let i=0;i<queue.length;i++){const u=queue[i];for(const v of graphByUrl.get(u).discoveryLinks||[]){if(!graphByUrl.has(v)||depth.has(v))continue;depth.set(v,depth.get(u)+1);queue.push(v);}}
+}
+for(const r of results){r.observedInboundLinks=graphByUrl.has(r.url)?inbound.get(r.url)||0:null;r.observedHomeDepth=depth.get(r.url)??null;}
+const graphSummary={graphScope:'server-rendered links within inspected sitemap pages; not a full web-wide orphan test',graphInspectedEligiblePages:graphRows.length,
+ graphHomeObserved:depth.has(rootUrl),graphNoObservedInbound:graphRows.filter(r=>r.url!==rootUrl&&!inbound.has(r.url)).length,
+ graphReachableFromHome:depth.has(rootUrl)?depth.size:null,
+ graphNotReachedWithinObservedSitemap:depth.has(rootUrl)?graphRows.length-depth.size:null,
+ graphDeepBeyondFourClicks:depth.has(rootUrl)?[...depth.values()].filter(d=>d>4).length:null,
+ observedFollowableQueryVariantLinks:results.reduce((sum,r)=>sum+r.queryVariantLinks,0)};
+
+const counts={discovered:inventory.length,checked:results.length,
+ ...graphSummary,
+ robotsPathBlockedPages:results.filter(r=>r.problems.includes('robots_path_blocked_yeti')).length,
+ multipleCanonicalPages:results.filter(r=>r.problems.includes('multiple_canonical')).length,scope:transportOrigin===origin?'production-live':'local-source-not-deployed',
  sitemapOnly: true,
  retiredDomainReferencePages:results.filter(r=>r.legacyReferences.length>0).length,
  retiredDomainDistinctTargets:new Set(results.flatMap(r=>r.legacyReferences)).size,
@@ -210,10 +248,10 @@ const counts={discovered:inventory.length,checked:results.length,scope:transport
  issues:results.filter(r=>r.problems.length>0).length,sitemapErrors,crawlerDiagnostics,
  byType:Object.fromEntries([...new Set(results.flatMap(r=>r.problems))].sort().map(k=>[k,results.filter(r=>r.problems.includes(k)).length]))};
 const csv=s=>'"'+String(s??'').replace(/"/g,'""')+'"';
-writeFileSync('full-meta-jsonld-audit.json',JSON.stringify({generatedAt:new Date().toISOString(),origin,transportOrigin,complete:true,duplicateAnalysisComplete:true,scope:transportOrigin===origin?'production HTTP':'local source responses; not production verification',counts,duplicateDescriptions:duplicateDescriptionGroups.map(([description,group])=>({description,count:group.length,urls:group.map(r=>r.url)})),results},null,2));
-writeFileSync('full-meta-jsonld-audit.csv',['url,status,final_url,canonical,title,description,description_length,og_description_length,description_tag_count,jsonld_blocks,jsonld_types,metadata_warnings,body_hash,has_ride_link,other_bot_noindex,problems,listed_in,retired_domain_references',
- ...results.map(r=>[r.url,r.status,r.finalUrl,r.canonical,r.title,r.description,r.descriptionLength,r.ogDescriptionLength,r.descriptionTags,r.jsonldBlocks,r.jsonldTypes.join(';'),r.metadataWarnings.join(';'),r.bodyHash,r.hasRideLink,r.otherBotNoindex.join(';'),r.problems.join(';'),r.listedIn.join(';'),r.legacyReferences.join(';')].map(csv).join(','))].join('\n'));
-const criticalTypes=new Set(['http_error','x_robots_noindex','meta_noindex','meta_yeti_noindex','x_robots_yeti_noindex','missing_canonical','canonical_mismatch','timeout','not_html']);
+writeFileSync('full-meta-jsonld-audit.json',JSON.stringify({generatedAt:new Date().toISOString(),origin,transportOrigin,complete:fullInventoryChecked,duplicateAnalysisComplete:fullInventoryChecked,scope:transportOrigin===origin?'production HTTP':'local source responses; not production verification',counts,duplicateDescriptions:duplicateDescriptionGroups.map(([description,group])=>({description,count:group.length,urls:group.map(r=>r.url)})),results},null,2));
+writeFileSync('full-meta-jsonld-audit.csv',['url,status,final_url,canonical,canonical_count,robots_rule,observed_inbound_links,observed_home_depth,followable_query_variants,title,description,description_length,og_description_length,description_tag_count,jsonld_blocks,jsonld_types,metadata_warnings,body_hash,has_ride_link,other_bot_noindex,problems,listed_in,retired_domain_references',
+ ...results.map(r=>[r.url,r.status,r.finalUrl,r.canonical,r.canonicalCount,r.robotsRule,r.observedInboundLinks,r.observedHomeDepth,r.queryVariantLinks,r.title,r.description,r.descriptionLength,r.ogDescriptionLength,r.descriptionTags,r.jsonldBlocks,r.jsonldTypes.join(';'),r.metadataWarnings.join(';'),r.bodyHash,r.hasRideLink,r.otherBotNoindex.join(';'),r.problems.join(';'),r.listedIn.join(';'),r.legacyReferences.join(';')].map(csv).join(','))].join('\n'));
+const criticalTypes=new Set(['http_error','x_robots_noindex','meta_noindex','meta_yeti_noindex','x_robots_yeti_noindex','missing_canonical','canonical_mismatch','multiple_canonical','invalid_canonical','robots_path_blocked_yeti','redirect','meta_refresh','timeout','not_html']);
 const critical=results.filter(r=>r.problems.some(p=>criticalTypes.has(p)||p.startsWith('fetch_error')));
 const review=results.filter(r=>(r.problems.length&&!critical.includes(r))||r.metadataWarnings.includes('duplicate_meta_description_across_urls'));
 const lines=[
@@ -224,6 +262,12 @@ const lines=[
  '| 항목 | 발견된 URL |',
  '|---|---:|',
  '| 실제 점검 URL | '+counts.checked+' |',
+ '| Yeti 경로 수집 차단 | '+counts.robotsPathBlockedPages+' |',
+ '| 대표 주소 태그 중복 | '+counts.multipleCanonicalPages+' |',
+ '| 전체 기술 오류 URL | '+critical.length+' |',
+ '| 내부 링크 관찰 없음 (검사 범위 한정) | '+counts.graphNoObservedInbound+' |',
+ '| 홈페이지에서 도달한 검사 URL | '+(counts.graphReachableFromHome??'미확인')+' |',
+ '| 4클릭 초과 검사 URL | '+(counts.graphDeepBeyondFourClicks??'미확인')+' |',
  '| 이전 도메인 참조 페이지 | '+counts.retiredDomainReferencePages+' |',
  '| 이전 도메인 참조 대상 (고유 URL) | '+counts.retiredDomainDistinctTargets+' |',
  '| 동일 제목 페이지 | '+counts.duplicateTitlePages+' |',
@@ -288,4 +332,5 @@ if(counts.descriptionOver80||counts.descriptionMissing||counts.descriptionDuplic
  process.exitCode=1;
 }
 if(counts.retiredDomainReferencePages){console.error('::error::Retired domain references require review: '+counts.retiredDomainReferencePages+' pages');process.exitCode=1;}
+if(critical.length){console.error('::error::Full sitemap technical blockers: '+critical.length+' URLs');process.exitCode=1;}
 if(counts.sitemapErrors.length||counts.crawlerDiagnostics.length||counts.discovered===0||counts.checked!==list.length)process.exitCode=1;
