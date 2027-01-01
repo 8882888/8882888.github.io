@@ -101,3 +101,21 @@ test('used car, auction and export transport quote cards link to owned specialis
   assert.ok(!/name="robots" content="noindex/i.test(detail.split('</head>')[0]),slug);
  }
 });
+
+test('service-center intake checklist, manufacturer guide and booking form are connected',()=>{
+ const owners=JSON.parse(read('data/sitemap-url-owners.json'));
+ const purpose=read('service/taksong-purpose/index.html'),service=read('service/taksong/index.html'),guide=read('blog/guides/service-center-car-transfer/index.html');
+ const card=purpose.match(/<article class="card" id="service-center">[\s\S]*?<\/article>/)?.[0]||'';
+ for(const route of ['/service/taksong/','/taksong/types/']){
+  assert.equal(owners[route],'/sitemap-priority.xml');
+  assert.ok(card.includes('href="'+route+'"'),route);
+  assert.ok(guide.includes('href="'+route+'"'),route);
+ }
+ assert.ok(card.includes('href="/fare/?service=taksong"'));
+ assert.equal(owners['/blog/guides/service-center-car-transfer/'],'/sitemap-priority.xml');
+ assert.ok(service.includes('href="/blog/guides/service-center-car-transfer/"'));
+ assert.ok(guide.includes('rel="canonical" href="https://jeongukdaeri.kr/blog/guides/service-center-car-transfer/"'));
+ assert.ok(guide.includes('tel:18114294'));
+ assert.ok(purpose.includes('id="vehicle-inspection-tuning-20261215"'));
+ assert.ok(purpose.includes('id="service-center-checklist"'));
+});
