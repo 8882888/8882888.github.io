@@ -205,7 +205,7 @@ test('original fallback and compact homepage require an explicit quote service b
  }
 });
 
-test('home directly discovers each existing priority cycling course',()=>{const section=html.match(/<p id="home-cycling-course-links">[\s\S]*?<\/p>/)?.[0];assert.ok(section);for(const route of ['/route-taksong/courses/nakdonggang/','/route-taksong/courses/seomjin/','/route-taksong/courses/eastcoast/','/special/national-cycling-tour/']){assert.ok(owners[route],route);assert.ok(section.includes('href="'+route+'"'),route);}});
+test('home directly discovers each existing priority cycling course',()=>{const section=html.match(/<p id="home-cycling-course-links">[\s\S]*?<\/p>/)?.[0];assert.ok(section);for(const route of ['/route-taksong/courses/nakdonggang/','/route-taksong/courses/seomjin/','/route-taksong/courses/eastcoast/','/route-taksong/courses/yeongsan/','/route-taksong/courses/geumgang/','/route-taksong/courses/ocheon/','/special/national-cycling-tour/']){assert.ok(owners[route],route);assert.ok(section.includes('href="'+route+'"'),route);}});
 
 
 test('root shows daeri call first and Kakao before the fare shortcuts; daeri landing has direct Kakao',()=>{
@@ -245,4 +245,17 @@ test('home and national route hub lead Jirisan booking intent to its owned canon
  assert.ok(detail.includes('tel:18114294'));
  for(const endpoint of ['성중','성대','화중','화대','성삼재','중산리'])assert.ok(detail.includes(endpoint),endpoint);
  for(const sub of ['seongdae-jongju','hwadae-jongju','seongjung-jongju','hwajung-jongju','baekmudong','jungsanri'])assert.ok(original.includes('./special/'+sub+'/'),sub);
+});
+
+test('added river course navigation keeps verified canonical booking destinations',()=>{
+ for(const slug of ['yeongsan','geumgang','ocheon']){
+  const route='/route-taksong/courses/'+slug+'/';
+  const detail=fs.readFileSync(path.join(__dirname,'..'+route+'index.html'),'utf8');
+  assert.equal(owners[route],'/sitemap-priority.xml');
+  assert.ok(original.includes('href="'+route+'"'),route);
+  assert.ok(html.includes('href="'+route+'"'),route);
+  assert.ok(detail.includes('rel="canonical" href="https://jeongukdaeri.kr'+route+'"'),route);
+  assert.match(detail,/<meta name="robots" content="index,follow/);
+  assert.ok(detail.includes('tel:18114294'),route);
+ }
 });
