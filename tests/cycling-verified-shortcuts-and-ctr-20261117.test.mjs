@@ -152,3 +152,19 @@ test('Original colorful course design preserves fare data, 56 verified center ca
  }
  assert.equal(total,56);
 });
+
+test('homepage course cards lead directly to existing Seomjin and Nakdong canonical booking guides',()=>{
+ const home=read('index.html'),owners=JSON.parse(read('data/sitemap-url-owners.json'));
+ for(const [slug,label] of [['seomjin','섬진강자전거길 종주탁송·인증센터 차량회수 안내'],['nakdonggang','낙동강자전거길종주탁송·인증센터 차량회수 안내']]){
+  const route='/route-taksong/courses/'+slug+'/',detail=read('route-taksong/courses/'+slug+'/index.html');
+  assert.ok(home.includes('href="'+route+'">'+label+'</a>'),slug);
+  assert.ok(owners[route],route);
+  assert.ok(detail.includes('rel="canonical" href="https://jeongukdaeri.kr'+route+'"'),route);
+  assert.ok(!/name="robots" content="noindex/i.test(detail.split('</head>')[0]),route);
+  assert.ok(detail.includes('tel:18114294'),route);
+ }
+ assert.ok(home.includes('href="/route-taksong/"'),'preserve national cycling hub');
+ assert.ok(home.includes('href="/route-taksong/centers/"'),'preserve individual certification center navigation');
+ assert.ok(home.includes('href="/route-taksong/#river-cycle-terminal-keywords"'),'preserve terminal route detail');
+ assert.ok(home.includes('href="/route-taksong/#coast-geum-nakdong-terminal-keywords"'),'preserve terminal route detail');
+});
