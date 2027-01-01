@@ -231,3 +231,18 @@ test('customer-first header styling is root scoped and preserves native actions'
  assert.match(css,/body#page-start \.header-kakao-button\{min-height:48px/);
  assert.ok(html.indexOf('class="header-call"')<html.indexOf('id="header-kakao-consult"'));
 });
+
+test('home and national route hub lead Jirisan booking intent to its owned canonical page',()=>{
+ const route='/지리산탁송/';
+ const hub=fs.readFileSync(path.join(__dirname,'../route-taksong/index.html'),'utf8');
+ const detail=fs.readFileSync(path.join(__dirname,'../지리산탁송/index.html'),'utf8');
+ assert.equal(owners[route],'/sitemap-priority.xml');
+ for(const label of ["지리산 종주탁송","지리산탁송: 성중종주·성대종주·화중종주·화대종주 차량회수"])assert.ok(original.includes('href="'+route+'">'+label+'</a>'),label);
+ for(const label of ["지리산종주 완벽정리","지리산 탁송 안내"])assert.ok(hub.includes('href="'+route+'">'+label+'</a>'),label);
+ assert.ok(html.includes('href="'+route+'"'));
+ assert.ok(detail.includes('rel="canonical" href="https://jeongukdaeri.kr'+route+'"'));
+ assert.match(detail,/<meta name="robots" content="index,follow/);
+ assert.ok(detail.includes('tel:18114294'));
+ for(const endpoint of ['성중','성대','화중','화대','성삼재','중산리'])assert.ok(detail.includes(endpoint),endpoint);
+ for(const sub of ['seongdae-jongju','hwadae-jongju','seongjung-jongju','hwajung-jongju','baekmudong','jungsanri'])assert.ok(original.includes('./special/'+sub+'/'),sub);
+});
