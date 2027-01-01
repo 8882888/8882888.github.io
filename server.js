@@ -1359,7 +1359,7 @@ function regionalIntentNav(r,current){
  return '<section aria-label="지역별 요금과 이용 안내"><h2>'+esc(area.full_name)+' 요금·예약 안내</h2><ul>'+entries.map(x=>'<li>'+(x.url===current?'<strong aria-current="page">'+esc(x.title)+'</strong>':'<a href="'+x.url+'">'+esc(x.title)+'</a>')+'</li>').join('')+'</ul><p><a href="'+servicePath(area,'daeri')+'">'+esc(area.name)+' 대리운전</a> · <a href="'+servicePath(area,'taksong')+'">'+esc(area.name)+' 탁송</a></p></section>';
 }
 function regionalQuoteForm(r,kind){return '<form action="/fare/" method="get"><input type="hidden" name="service" value="'+kind+'"><input type="hidden" name="auto" value="1"><label for="guide-from">출발지 주소</label><input id="guide-from" name="from" maxlength="150" required value="'+esc(r.full_name)+'" style="display:block;width:100%;padding:12px;font:inherit"><label for="guide-to">도착지 주소</label><input id="guide-to" name="to" maxlength="150" required placeholder="차량이 도착할 주소 또는 건물명" style="display:block;width:100%;padding:12px;font:inherit"><button type="submit" class="cta" style="border:0;font:inherit;cursor:pointer;margin-top:12px">도로거리·예상요금 조회</button></form>'}
-const regionalEvidenceCache=new Map();
+const regionalEvidenceLookup=require('./lib/regional-evidence-lookup.cjs').createRegionalEvidenceLookup({rides:indexableHistoricalRides,regions,matchingHistoryRegion,maxEntries:4096});
 // Reviewed pickup guide, independent of archived trips. A missing guide keeps the default village policy.
 function reviewedVillagePickup(r,kind){
  const key=kind+'|'+r.full_name;
@@ -1393,15 +1393,7 @@ function hasReviewedVillageServiceGuide(r,kind){
  return ['topic','pickup','handover'].every(field=>typeof body[field]==='string'&&body[field].trim().length>0);
 }
 function regionalServiceEvidence(region,kind){
- const key=kind+'|'+region.full_name;
- if(!regionalEvidenceCache.has(key)){
-  const matches=indexableHistoricalRides.filter(ride=>
-   ride.service===kind&&ride.departure&&ride.destination&&
-   ride.departure!=='지역 비공개'&&ride.destination!=='지역 비공개'&&
-   matchingHistoryRegion(ride,region,regions)).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).filter((ride,i,all)=>all.findIndex(x=>x.date===ride.date&&x.departure===ride.departure&&x.destination===ride.destination&&x.fare===ride.fare)===i).slice(0,6);
-  regionalEvidenceCache.set(key,matches);
- }
- return regionalEvidenceCache.get(key);
+ return regionalEvidenceLookup.get(region,kind);
 }
 function regionalGuideReviewLinks(region,kind){
  const matches=regionalPublicEvidence(region,kind,[],regionalServiceEvidence(region,kind)).slice(0,4);
