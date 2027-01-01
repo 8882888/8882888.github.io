@@ -1,5 +1,6 @@
 'use strict';
 const {chromium}=require('playwright');
+const {lookupWithRetry}=require('./scenic-lookup-retry.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const rows=[...require('../data/regional-scenic-photos-20261128.json'),...(process.env.SMART24_SCENIC_PROVINCES_ONLY==='1'?[]:require('../data/municipal-scenic-photos-20261128.json'))];
 const BASE='https://jeongukdaeri.kr';
@@ -14,7 +15,9 @@ fs.mkdirSync(OUT,{recursive:true});
    const entry={province:row.province,locality:scope,place:row.place,passed:false};
    const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
    try{
-    const lookup=await context.request.get(BASE+'/api/locality-suggest?'+new URLSearchParams({q:scope+'탁송',service:'taksong'}),{timeout:20000});
+    const {response:lookup,attempts}=await lookupWithRetry(context.request,BASE+'/api/locality-suggest?'+new URLSearchParams({q:scope+'탁송',service:'taksong'}));
+    entry.lookupAttempts=attempts;
+    if(attempts>1)console.warn('RETRY RECOVERED '+scope+' locality lookup after '+attempts+' attempts');
     assert.ok(lookup.ok(),'locality lookup HTTP');
     const data=await lookup.json();
     const item=data.items.find(x=>x.full_name===scope);

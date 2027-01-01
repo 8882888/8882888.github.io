@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - 'tools/audit_live_regional_scenic_photos.cjs'
+      - 'tools/scenic-lookup-retry.cjs'
+      - 'tests/scenic-lookup-retry.test.cjs'
       - '.github/workflows/live-regional-scenic-photos.yml'
   workflow_run:
     workflows: ['Deploy to Cloudtype']
@@ -26,6 +28,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Validate bounded scenic lookup retry
+        run: node --test tests/scenic-lookup-retry.test.cjs
       - name: Install isolated Chromium tooling
         run: |
           mkdir -p /tmp/smart24-scenic
@@ -36,7 +40,9 @@ jobs:
       - name: Check published regional photographs and mobile display
         env:
           NODE_PATH: /tmp/smart24-scenic/node_modules
-          SMART24_SCENIC_PROVINCES_ONLY: ${{ github.event_name == 'pull_request' && '1' || '0' }}
+          # 17 provinces on PR/deploy; all 46 photographs on scheduled/manual audits.
+          # Avoid 29 additional browser page loads in the immediate release audit burst.
+          SMART24_SCENIC_PROVINCES_ONLY: ${{ (github.event_name == 'pull_request' || github.event_name == 'workflow_run') && '1' || '0' }}
         run: node tools/audit_live_regional_scenic_photos.cjs
       - uses: actions/upload-artifact@v4
         if: always()
