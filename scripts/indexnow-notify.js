@@ -43,6 +43,8 @@ const changedServiceHtml=Object.freeze({
 // Individually reviewed source-to-canonical mappings outside the priority hub.
  // This is not a general sitemap allowlist. Keep unregistered candidates excluded.
 const reviewedLocalityTargets=Object.freeze([
+  ["daeri|전라남도 강진군 군동면","/daeri/jeonnam/gangjin-gun/gundong-myeon/","data/naver-regional-focus-twenty-first-daeri-100.json",2887,"/sitemap-daeri.xml"],
+  ["daeri|전라남도 강진군 대구면","/daeri/jeonnam/gangjin-gun/daegu-myeon/","data/naver-regional-focus-twenty-first-daeri-100.json",2889,"/sitemap-daeri.xml"],
   ["daeri|전라남도 순천시 가곡동","/daeri/jeonnam/suncheon-si/gagok-dong/","data/naver-regional-focus-fourteenth-daeri-100.json",1479,"/sitemap-locality-evidence.xml"],
   ["daeri|전라남도 순천시 덕월동","/daeri/jeonnam/suncheon-si/deokwol-dong/","data/naver-regional-focus-thirteenth-daeri-100.json",1271,"/sitemap-locality-evidence.xml"],
   ["daeri|전라남도 순천시 용당동","/daeri/jeonnam/suncheon-si/yongdang-dong/","data/naver-regional-focus-twelfth-daeri-100.json",1078,"/sitemap-locality-evidence.xml"],

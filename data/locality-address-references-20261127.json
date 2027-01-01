@@ -188,5 +188,15 @@
     "name": "용당노인복지관",
     "type": "시설",
     "source": "https://www.suncheon.go.kr/silver/welfare/0003/0001/"
+  },
+  "전라남도 강진군 군동면": {
+    "name": "금곡사",
+    "type": "시설",
+    "source": "https://www.heritage.go.kr/heri/cul/culSelectDetail.do?assetnamel=&ccbaAsno=08290000&ccbaCpno=1123608290000&ccbaCtcd=36&ccbaKdcd=12&ccbaLcto=42&culPageNo=1&header=region&pageNo=1_1_2_0&returnUrl=%2Fheri%2Fcul%2FculSelectRegionList.do&s_ctcd=36&s_kdcd="
+  },
+  "전라남도 강진군 대구면": {
+    "name": "고려청자박물관",
+    "type": "시설",
+    "source": "https://access.visitkorea.or.kr/ms/detail.do?cotId=c5f8f7e1-c36b-409a-9b60-b8615572a445"
   }
 }
