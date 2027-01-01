@@ -396,9 +396,9 @@ test('priority contextual discovery links only connect existing canonical pages'
   }
  }
  // Preserve the 65 original non-calculator links, seven new Incheon
- // discovery links, two new truck discovery links and one canonical fare calculator link in each of seven contexts.
+ // discovery links, two new truck discovery links, and one canonical fare link in each of nine contexts.
  const costContexts=['/service/taksong/','/service/taksong-purpose/','/business/auction/','/business/used-car/','/business/export-port/','/taksong/types/','/blog/guides/service-center-car-transfer/'];
- assert.equal(count,81);
+ assert.equal(count,83);
  let calculatorCount=0;
  for(const [route,g] of guides){
   const directFare=g.items.filter(([href])=>href==='/fare/');
@@ -406,10 +406,14 @@ test('priority contextual discovery links only connect existing canonical pages'
    assert.equal(directFare.length,1,route);
    assert.ok(/비용|요금/.test(directFare[0][1]),route);
    assert.ok(g.items.some(([href,label])=>href==='/taksong/'&&/예약|상담/.test(label)),route);
+  }else if(['/daeri/','/taksong/'].includes(route)){
+   assert.equal(directFare.length,1,route);
+   assert.ok(/비용 조회/.test(directFare[0][1]),route);
+   assert.ok(/선택/.test(directFare[0][2]),route);
   }else assert.equal(directFare.length,0,route);
   calculatorCount+=directFare.length;
  }
- assert.equal(calculatorCount,7);assert.equal(count-calculatorCount,74);
+ assert.equal(calculatorCount,9);assert.equal(count-calculatorCount,74);
  // New Incheon links must use their own sitemap-owned canonical, not a neighboring dong.
  const gyeongseoDaeri='/daeri/incheon/seohae-gu/gyeongseo-dong/',gyeongseoTaksong='/taksong/incheon/seohae-gu/gyeongseo-dong/';
  const expectedIncheonEdges=[
