@@ -191,3 +191,17 @@ for(let start=0;start<12;start++){
  for(const q of OWNER_REPORT_QUERIES)assert.ok(seen.has(q),'owner report query missing in four-hour window: '+q);
 }
 console.log('PASS owner-report commercial queries: rolling four-hour coverage within 92-query budget');
+
+// Naver response-shape diagnostics retain real errors; do not confuse them with zero results.
+const {fetchSearchItems}=require('../scripts/naver-all-keyword-monitor');
+(async()=>{
+ const ok=body=>({ok:true,status:200,json:async()=>body});
+ const invalidJson={ok:true,status:200,json:async()=>{throw new SyntaxError('invalid JSON');}};
+ const mock=(responses)=>{let count=0;return {get count(){return count;},fetch:async()=>{assert.ok(count<responses.length,'unexpected retry');return responses[count++];}};};
+ let m=mock([ok({items:[]})]);assert.deepEqual(await fetchSearchItems('test',{},m.fetch),[]);assert.equal(m.count,1);
+ m=mock([invalidJson,ok({items:[{title:'observed'}]})]);assert.deepEqual(await fetchSearchItems('test',{},m.fetch),[{title:'observed'}]);assert.equal(m.count,2);
+ m=mock([ok({errorCode:'SE01'}),ok({error:{code:'SE02'}})]);await assert.rejects(fetchSearchItems('test',{},m.fetch),/api-code:SE01; api-code:SE02/);assert.equal(m.count,2);
+ m=mock([ok({errorCode:'secret body with spaces'}),invalidJson]);await assert.rejects(fetchSearchItems('test',{},m.fetch),/items-missing-or-not-array; invalid-json/);assert.equal(m.count,2);
+ for(const status of [401,403,429]){m=mock([{ok:false,status}]);await assert.rejects(fetchSearchItems('test',{},m.fetch),new RegExp('HTTP '+status));assert.equal(m.count,1);}
+ console.log('Naver API response validation and safe diagnostics passed');
+})().catch(error=>{console.error(error);process.exitCode=1;});

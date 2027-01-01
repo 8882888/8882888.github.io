@@ -278,6 +278,26 @@ function plan(inv, now=new Date(), ownedRegional=null, aliasQueries=[], routeQue
       regionalAliasQueries:aliasQueries.length,regionalAliasPerRun:aliasBudget,regionalAliasCycleHours:aliasBudget?Math.ceil(aliasQueries.length/aliasBudget):0,
       regionalOwnedPerRun:ownedCount,regionalOtherPerRun:otherBudget,regionalOwnedCycleHours:ownedCycleHours,regionalOtherCycleHours:otherCycleHours}};
 }
+// A malformed HTTP 200 response is not a zero-result search. Retry this
+// response shape once and retain only a safe diagnostic code (never body or credentials).
+async function fetchSearchItems(endpoint,headers,fetchImpl=fetch){
+  const safeCode=data=>{
+    const code=data?.errorCode??data?.error?.errorCode??data?.error?.code??data?.code;
+    return typeof code==='string'&&/^[A-Za-z0-9_-]{1,32}$/.test(code)?code:
+      Number.isSafeInteger(code)?String(code):null;
+  };
+  const problems=[];
+  for(let attempt=0;attempt<2;attempt++){
+    const res=await fetchImpl(endpoint,{headers,signal:AbortSignal.timeout(12000)});
+    if(!res.ok)throw Error('HTTP '+res.status);
+    let data;
+    try{data=await res.json();}catch{problems.push('invalid-json');continue;}
+    if(Array.isArray(data?.items))return data.items;
+    const code=safeCode(data);
+    problems.push(code?'api-code:'+code:'items-missing-or-not-array');
+  }
+  throw Error('Invalid response after one retry ('+problems.join('; ')+')');
+}
 async function main(){
   const inv=inventory(), truckQueries=truckTargetQueries(inv);
   const {regionsFromLegal}=await import('./dynamic-url-inventory.mjs');
@@ -310,18 +330,9 @@ async function main(){
     try{
       const endpoint=new URL('https://naverapihub.apigw.ntruss.com/search/v1/webkr');
       endpoint.search=new URLSearchParams({query,display:'100',start:'1'}).toString();
-      const res=await fetch(endpoint,{headers:{'X-NCP-APIGW-API-KEY-ID':id,'X-NCP-APIGW-API-KEY':secret},signal:AbortSignal.timeout(12000)});
-      if(!res.ok)throw Error('HTTP '+res.status);
-      let data=await res.json();
-      // Retry a malformed successful response once; never retry authorization or quota errors.
-      if(!Array.isArray(data?.items)){
-        const retry=await fetch(endpoint,{headers:{'X-NCP-APIGW-API-KEY-ID':id,'X-NCP-APIGW-API-KEY':secret},signal:AbortSignal.timeout(12000)});
-        if(!retry.ok)throw Error('HTTP '+retry.status);
-        data=await retry.json();
-        if(!Array.isArray(data?.items))throw Error('Invalid response after one retry');
-      }
+      const items=await fetchSearchItems(endpoint,{'X-NCP-APIGW-API-KEY-ID':id,'X-NCP-APIGW-API-KEY':secret});
       const targetPath=targetFor(query,truckQueries,regionalTargets);
-      report.results.push(diagnose({query,inspected:data.items.length,discoveredSearchHosts:discoverSearchHosts(data.items),matches:inspect(data.items),comparisons:Object.fromEntries(COMPETITORS.map(d=>[d,inspect(data.items,d)])),targetPath,targetSitemapOwner:targetOwnership(owners,targetPath)}));
+      report.results.push(diagnose({query,inspected:items.length,discoveredSearchHosts:discoverSearchHosts(items),matches:inspect(items),comparisons:Object.fromEntries(COMPETITORS.map(d=>[d,inspect(items,d)])),targetPath,targetSitemapOwner:targetOwnership(owners,targetPath)}));
     }catch(e){failures++;report.failureDetails.push({query,error:e.message});report.results.push({query,error:e.message});if(/HTTP (401|403|429)/.test(e.message)||failures>=5)break;}
   }
   report.unattempted=selected.queries.length-report.results.length;
@@ -394,4 +405,4 @@ async function main(){
   }
 }
 if(require.main===module)main().catch(e=>{console.error(e.message);process.exitCode=1;});
-module.exports={inventory,plan,rotation,PRIORITY,SUFFIXES,diagnose,targetOwnership,SPECIAL_TARGETS,targetFor,truckTargetQueries,regionalTargetMap,regionalAliasTargets,reviewedRouteTargets,FOCUS_GROUPS,diverseTargetOrder,OWNER_REPORT_QUERIES};
+module.exports={fetchSearchItems,inventory,plan,rotation,PRIORITY,SUFFIXES,diagnose,targetOwnership,SPECIAL_TARGETS,targetFor,truckTargetQueries,regionalTargetMap,regionalAliasTargets,reviewedRouteTargets,FOCUS_GROUPS,diverseTargetOrder,OWNER_REPORT_QUERIES};
