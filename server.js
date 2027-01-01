@@ -405,7 +405,7 @@ function gangwonInlandNavigation(r, kind) {
  const other = isDaeri ? 'taksong' : 'daeri';
  const [places, driverNote, transferNote] = guide;
  const labels = places.map(place => esc(place + label));
- return '<section><h2>' + labels.join(' · ') + '</h2><p>' + esc(isDaeri ? driverNote : transferNote) + '</p><p><a href="' + esc(servicePath(r,other)) + '">' + esc(places[0]) + (isDaeri ? '탁송 차량 인계 안내' : '대리운전 귀가 안내') + '</a></p>' + (isDaeri && r.name==='정선군' ? '<p><a href="/daeri/gangwon/jeongseon-gun/sabuk-eup/">강원랜드 사북읍 대리운전 예약</a> · <a href="/daeri/#gangwonland-daeri">강원랜드·하이원 심야 귀가 안내</a> · <a href="/fare/?service=daeri">장거리 대리운전 예상요금 조회</a></p>' : '') + '</section>';
+ return '<section><h2>' + labels.join(' · ') + '</h2><p>' + esc(isDaeri ? driverNote : transferNote) + '</p><p><a href="' + esc(servicePath(r,other)) + '">' + esc(places[0]) + (isDaeri ? '탁송 차량 인계 안내' : '대리운전 귀가 안내') + '</a></p>' + (isDaeri && r.name==='정선군' ? '<p><a href="/daeri/gangwon/jeongseon-gun/sabuk-eup/">강원랜드 사북읍 대리운전 예약</a> · ' + (regionByFullName.get('강원특별자치도 정선군 고한읍') ? '<a href="'+esc(servicePath(regionByFullName.get('강원특별자치도 정선군 고한읍'),'daeri'))+'">고한읍 숙소·식당 대리운전</a> · ' : '') + '<a href="/daeri/#gangwonland-daeri">강원랜드·하이원 심야 귀가 안내</a> · <a href="/fare/?service=daeri">장거리 대리운전 예상요금 조회</a></p>' : '') + '</section>';
 }
 
 const jeonnamPickup = new Map([
