@@ -226,8 +226,18 @@ test('priority taksong locality discovery uses real legal regions before broad e
 
 
 test('local service-center taksong discovery links to the purpose-specific handover guide',()=>{
- assert.ok(server.includes("['정비·서비스센터 차량 인계','/service/taksong-purpose/']"),
-  'regional service-center links must not point only to the generic taksong landing page');
+ const {relatedLinks,renderRelatedLinks}=require('../lib/regional-related-navigation.cjs');
+ assert.ok(server.includes("require('./lib/regional-related-navigation.cjs').renderRelatedLinks(info,kind,esc)"),
+  'real regional renderer must use the tested shared navigation');
+ assert.ok(server.includes('relatedNavigation+'),'rendered navigation must be included in the actual regional HTML');
+ const purpose='/service/taksong-purpose/';
+ for(const info of [undefined,{kind:'taksong',related:'/service/taksong/'},{kind:'taksong',related:purpose},{kind:'taksong',related:'/business/export-port/'}]){
+  const links=relatedLinks(info,'taksong');
+  assert.equal(links.filter(([url])=>url===purpose).length,1,'purpose-specific handover destination must remain directly linked once');
+  const html=renderRelatedLinks(info,'taksong',String);
+  assert.match(html,/<a href="\/service\/taksong-purpose\/">[^<]+<\/a>/);
+  if(info?.related===purpose)assert.equal(links[0][0],purpose,'editorially selected purpose must remain first');
+ }
 });
 
 test('vehicle guide navigation does not promise removed promotional images',()=>{
