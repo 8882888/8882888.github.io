@@ -84,3 +84,20 @@ test('rental car quote and return intents directly discover owned business guide
  assert.ok(detail.includes('tel:18114294'));
  assert.ok(!/name="robots" content="noindex/i.test(detail.split('</head>')[0]));
 });
+
+test('used car, auction and export transport quote cards link to owned specialist pages',()=>{
+ const owners=JSON.parse(read('data/sitemap-url-owners.json'));
+ const purpose=read('service/taksong-purpose/index.html'),service=read('service/taksong/index.html'),compact=read('lib/homepage-v2.cjs');
+ for(const [slug,label,cardId] of [['used-car','중고차탁송·매매단지 인수 안내','used-car'],['auction','경매장탁송·차량 반출 안내','auction'],['export-port','수출차량탁송·항만 인계 안내','auction']]){
+  const route='/business/'+slug+'/',detail=read('business/'+slug+'/index.html');
+  const card=purpose.match(new RegExp('<article class="card" id="'+cardId+'">[\\s\\S]*?</article>'))?.[0]||'';
+  assert.equal(owners[route],'/sitemap-priority.xml');
+  assert.ok(card.includes('href="'+route+'">'+label+'</a>'),slug);
+  assert.ok(card.includes('href="/fare/?service=taksong"'),slug);
+  assert.ok(service.includes('href="'+route+'">'+label+'</a>'),slug);
+  assert.ok(compact.includes("['"+route+"',"),slug);
+  assert.ok(detail.includes('rel="canonical" href="https://jeongukdaeri.kr'+route+'"'),slug);
+  assert.ok(detail.includes('tel:18114294'),slug);
+  assert.ok(!/name="robots" content="noindex/i.test(detail.split('</head>')[0]),slug);
+ }
+});
