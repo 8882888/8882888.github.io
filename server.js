@@ -249,9 +249,7 @@ const sitemapBookingPlaces=load('data/sitemap-owned-location-references.json');
 function naverFocus50Guide(r,kind){
  const info=focus50ByKey.get(kind+'|'+r.full_name);
  if(!info)return '';
- const related=kind==='taksong'
-  ?[['장거리 차량탁송','/service/long-distance-taksong/'],['중고차·매매차량 인수','/business/used-car/'],['정비·서비스센터 차량 인계','/service/taksong-purpose/']]
-  :[['골프장 대리운전','/service/golf/'],['법인카드·법인 대리운전','/service/corporate/'],['일일기사·왕복 대기','/service/daily-driver/']];
+ const relatedNavigation=require('./lib/regional-related-navigation.cjs').renderRelatedLinks(info,kind,esc);
  const name=r.full_name,kindLabel=kind==='taksong'?'차량탁송':'대리운전';
  // Preserve original editorial data on disk; do not publish repeated source-copy paragraphs in the duplicate cohort.
  const body=info.bookingBody || info;
@@ -282,8 +280,7 @@ function naverFocus50Guide(r,kind){
   '<a href="/reviews/history/?kind='+kind+'&amp;region='+encodeURIComponent(r.slug)+'">이 행정구역의 실제 운행기록 검색</a> · '+
   '<a href="tel:18114294">상담 1811-4294</a></p>'+
   '<nav aria-label="'+esc(info.keyword)+' 관련 이용 방식"><p>'+
-   related.map(([title,url])=>'<a href="'+url+'">'+esc(title)+'</a>').join(' · ')+
-   (info.related?' · <a href="'+info.related+'">'+esc(kindLabel)+' 관련 서비스 상세 안내</a>':'')+
+   relatedNavigation+
    ' · <a href="/recruit/'+kind+'/">'+(kind==='taksong'?'탁송기사모집':'대리기사모집')+' 지원 안내</a>'+
    '</p></nav></section>';
 }

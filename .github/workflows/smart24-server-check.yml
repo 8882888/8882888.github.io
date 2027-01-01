@@ -64,6 +64,8 @@ jobs:
           node --check scripts/audit-live-priority-ctr-evidence.cjs
           python3 -m py_compile tools/audit_live_seo.py
           node tests/cycling-centers.test.js
+      - name: Verify all 2900 regional source navigation labels and remove duplicate destinations
+        run: node --test tests/regional-related-navigation.test.cjs
       - name: Validate Naver Yeti noindex interpretation and sitemap audit classifications
         run: node --test tests/indexability-scope.test.mjs tests/yeti-priority-indexability.test.cjs
       - name: Install production dependencies
