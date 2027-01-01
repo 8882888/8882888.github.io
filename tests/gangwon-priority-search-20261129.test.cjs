@@ -62,3 +62,11 @@ test('nine named accommodation locations connect both services, without new faci
 test('Gangwon Land card searches retain existing locality',()=>{for(const q of ['강원랜드카드대리운전','강원랜드심야신용카드대리운전','강원랜드새벽체크카드대리운전','강원랜드장거리카드결제대리운전','강원랜드법인카드대리운전'])assert.equal(resolve(q,regions,path)?.region.full_name,'강원특별자치도 정선군 사북읍',q);assert.equal(resolve('강원랜드카드탁송',regions,path),null);});
 
 test('Gangwon Land exact commercial intent leads to the existing Sabuk landing',()=>{const m=require('../lib/gangwon-priority-search-20261129.cjs');const full='강원특별자치도 정선군 사북읍';const html=m.section({full_name:full,slug:'test'},'daeri',String);assert.ok(html.includes('<h2>강원랜드대리운전·정선카지노대리운전'));for(const city of ['횡성','부산','대구','광주'])assert.ok(html.includes(city),city);assert.ok(m.national('daeri').includes('href="/daeri/gangwon/jeongseon-gun/sabuk-eup/">강원랜드대리운전'));});
+
+test('exact Gangwon phone and quote queries preserve service and real region',()=>{
+ const variants=[['대리운전전화번호','daeri'],['대리운전비용조회','daeri'],['대리운전요금','daeri'],['대리운전금액','daeri'],['대리비','daeri'],['대리비조회','daeri'],['탁송전화번호','taksong'],['자동차탁송비용','taksong'],['탁송비견적','taksong'],['차량탁송금액','taksong']];
+ for(const [alias,fullName] of Object.entries(aliases))for(const [suffix,kind] of variants){
+  const result=resolve(alias+suffix,regions,path);assert.equal(result?.region.full_name,fullName,alias+suffix);assert.equal(result.kind,kind);assert.equal(result.url,result.canonical);
+ }
+ for(const q of ['강원랜드전화번호','강원랜드요금','강원랜드호텔예약','정선카지노입장료','춘천사북면대리운전전화번호','강원랜드대리운전기사모집','광주탁송비'])assert.equal(resolve(q,regions,path),null,q);
+});
