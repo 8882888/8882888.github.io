@@ -4,6 +4,9 @@ on:
     branches: [main]
     paths:
       - 'scripts/audit-all-meta-jsonld.mjs'
+      - 'scripts/regional-source-coverage-audit.mjs'
+      - 'data/sitemap-owned-location-references.json'
+      - 'lib/locality-source-evidence.cjs'
       - 'tests/full-sitemap-report-summary-fixture-20261121.test.mjs'
       - '.github/workflows/production-full-sitemap-after-cloudtype.yml'
       - '.github/workflows/full-sitemap-report-fixture.yml'
@@ -11,6 +14,9 @@ on:
     branches: [main]
     paths:
       - 'scripts/audit-all-meta-jsonld.mjs'
+      - 'scripts/regional-source-coverage-audit.mjs'
+      - 'data/sitemap-owned-location-references.json'
+      - 'lib/locality-source-evidence.cjs'
       - 'tests/full-sitemap-report-summary-fixture-20261121.test.mjs'
       - '.github/workflows/production-full-sitemap-after-cloudtype.yml'
       - '.github/workflows/full-sitemap-report-fixture.yml'
@@ -20,7 +26,7 @@ permissions:
   contents: read
 jobs:
   fixture:
-    name: Complete two-page HTTP fixture without live-crawl traffic
+    name: Complete HTTP and nationwide locality evidence fixtures without live-crawl traffic
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
@@ -29,6 +35,8 @@ jobs:
         with:
           node-version: '22'
       - name: Check full-site auditor JavaScript syntax
-        run: node --check scripts/audit-all-meta-jsonld.mjs
-      - name: Validate full report and duplicate-description counters
+        run: |
+          node --check scripts/audit-all-meta-jsonld.mjs
+          node --check scripts/regional-source-coverage-audit.mjs
+      - name: Validate full report, duplicate descriptions and locality source coverage
         run: node --test tests/full-sitemap-report-summary-fixture-20261121.test.mjs

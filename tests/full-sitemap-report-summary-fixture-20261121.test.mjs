@@ -5,10 +5,16 @@ import {spawn} from 'node:child_process';
 import {mkdtempSync,readFileSync,existsSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
+import {createRequire} from 'node:module';
+import {sourceCoverageTargets,observeSourceCoverage,summarizeSourceCoverage} from '../scripts/regional-source-coverage-audit.mjs';
+const require=createRequire(import.meta.url);
+const {pickupAnswer}=require('../lib/locality-source-evidence.cjs');
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 const ORIGIN='https://jeongukdaeri.kr';
 const SCRIPT=resolve('scripts/audit-all-meta-jsonld.mjs');
 const routes=['/daeri/','/taksong/'];
+const [coverageRoute,coverageRef]=sourceCoverageTargets().entries().next().value;
 const sitemapPaths=new Set([
  '/sitemap-all.xml','/sitemap-history.xml','/sitemap.xml','/sitemap-priority.xml',
  '/sitemap-reviewed-routes.xml','/sitemap-published.xml',
@@ -35,13 +41,20 @@ const page=(route,sameDescriptions,retiredLink=false,options={})=>{
   '</script></body></html>';
 };
 async function startFixture(sameDescriptions,retiredLink=false,options={}){
+ const activeRoutes=options.sourceCoverage?[...routes,coverageRoute]:routes;
+ const activeXml=options.sourceCoverage?xml.replace('</urlset>','<url><loc>'+ORIGIN+coverageRoute+'</loc></url></urlset>'):xml;
  const server=createServer((req,res)=>{
   if(req.url==='/robots.txt'){
     res.writeHead(200,{'content-type':'text/plain; charset=utf-8'});
     res.end('User-agent: *\nAllow: /\n'+(options.robotsBlock?'User-agent: Yeti\nDisallow: /taksong/\n':'')+'Sitemap: '+ORIGIN+'/sitemap-all.xml\n');
   }else if(sitemapPaths.has(req.url)){
-    res.writeHead(200,{'content-type':'application/xml; charset=utf-8'});res.end(xml);
-  }else if(routes.includes(req.url)){
+    res.writeHead(200,{'content-type':'application/xml; charset=utf-8'});res.end(activeXml);
+  }else if(options.sourceCoverage&&req.url===coverageRoute){
+    const canonical=ORIGIN+coverageRoute;
+    const panel=options.sourceCoverage==='missing'?'':pickupAnswer(coverageRef.region,coverageRef.kind,esc,{includeOwnedReference:true});
+    res.writeHead(200,{'content-type':'text/html; charset=utf-8'});
+    res.end('<html><head><title>검증 대상 지역 차량 예약</title><meta name="description" content="검증 대상 지역의 차량 인수 위치와 출발지 상담 안내"><link rel="canonical" href="'+canonical+'"></head><body>'+panel+'</body></html>');
+  }else if(activeRoutes.includes(req.url)){
     res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(page(req.url,sameDescriptions,retiredLink,options));
   }else{
     res.writeHead(404,{'content-type':'text/plain'});res.end('No fixture for '+req.url);
@@ -79,8 +92,8 @@ async function checkFixture(sameDescriptions,retiredLink=false,options={}){
   const data=JSON.parse(readFileSync(file,'utf8'));
   assert.equal(data.complete,true,'Must finish duplicate summary after scanning');
   assert.equal(data.duplicateAnalysisComplete,true);
-  assert.equal(data.counts.discovered,2);
-  assert.equal(data.counts.checked,2);
+  assert.equal(data.counts.discovered,options.sourceCoverage?3:2);
+  assert.equal(data.counts.checked,options.sourceCoverage?3:2);
   assert.equal(data.counts.sitemapErrors.length,0);
   assert.equal(data.counts.jsonldInvalid,0);
   assert.equal(data.counts.descriptionMissing,0);
@@ -140,4 +153,49 @@ test('full inventory graph counts normal links, ignores nofollow and separates q
  assert.equal(data.results.find(r=>r.url===ORIGIN+'/taksong/').observedInboundLinks,1);
  assert.equal(data.results.find(r=>r.url===ORIGIN+'/daeri/').observedInboundLinks,0);
  assert.equal(data.counts.observedFollowableQueryVariantLinks,1);
+});
+
+test('all exact service-specific supplemental locality answers pass HTML evidence coverage checks',()=>{
+ const targets=sourceCoverageTargets();
+ assert.ok(targets.size>=473);
+ const results=[];
+ for(const [route,ref] of targets){
+  const html=pickupAnswer(ref.region,ref.kind,esc,{includeOwnedReference:true});
+  const observation=observeSourceCoverage(html,ref);
+  assert.equal(observation.state,'visible',route+' '+JSON.stringify(observation));
+  results.push({url:ORIGIN+route,locationSourceCoverage:observation});
+ }
+ const inventory=new Set(results.map(x=>x.url));
+ const report=summarizeSourceCoverage(targets,inventory,results,ORIGIN);
+ assert.equal(report.states.visible,targets.size);
+ assert.equal(report.issues.length,0);
+ assert.equal(report.missingFromSitemap.length,0);
+ const [route,ref]=targets.entries().next().value;
+ const html=pickupAnswer(ref.region,ref.kind,esc,{includeOwnedReference:true});
+ assert.equal(observeSourceCoverage('<script>'+html+'</script>',ref).state,'missing_answer');
+ assert.equal(observeSourceCoverage(html+html,ref).state,'duplicate_answer');
+ assert.equal(observeSourceCoverage(html.replace(esc(ref.source),'https://example.invalid/'),ref).state,'mismatch');
+ assert.equal(observeSourceCoverage(html.replace('현재 운영·주차·배차 여부를 보장하지 않습니다',''),ref).state,'mismatch');
+ const partial=summarizeSourceCoverage(targets,inventory,[],ORIGIN);
+ assert.equal(partial.states.not_checked,targets.size);
+ assert.equal(partial.issues.length,0);
+ const noInventory=summarizeSourceCoverage(targets,new Set(),[],ORIGIN);
+ assert.equal(noInventory.missingFromSitemap.length,targets.size);
+ const failed=summarizeSourceCoverage(targets,inventory,[{url:ORIGIN+route}],ORIGIN);
+ assert.equal(failed.states.unreadable,1);
+ assert.equal(failed.states.not_checked,targets.size-1);
+});
+
+test('the existing HTTP census records the exact stored reference without extra requests and fails if a listed answer is missing',async()=>{
+ const ok=await checkFixture(false,false,{sourceCoverage:'visible'});
+ assert.equal(ok.result.code,0,ok.result.stderr);
+ assert.equal(ok.data.counts.locationSourceListed,1);
+ assert.equal(ok.data.counts.locationSourceVisible,1);
+ assert.equal(ok.data.counts.locationSourceIssues,0);
+ const missing=await checkFixture(false,false,{sourceCoverage:'missing'});
+ assert.equal(missing.result.code,1);
+ assert.equal(missing.data.counts.locationSourceVisible,0);
+ assert.equal(missing.data.counts.locationSourceIssues,1);
+ assert.equal(missing.data.locationCoverage.issues[0].route,coverageRoute);
+ assert.equal(missing.data.locationCoverage.issues[0].state,'missing_answer');
 });

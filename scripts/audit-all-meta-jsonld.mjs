@@ -6,6 +6,7 @@ import {createHash} from 'node:crypto';
 import {focusLinkObservation,focusLinkCoverage,reviewLinkCoverage,regionalGuideCoverage,hasDirectRideRecordLink,blockedMetaIndexAgents,blockedXRobotsIndexAgents,naverRobotsPathDecision,naverRobotsDisallowAll} from './indexability-scope.mjs';
 import {fetchWithRetry} from './indexability-retry.mjs';
 import {legacyPageReferences} from './audit-domain-migration-20261126.mjs';
+import {sourceCoverageTargets,observeSourceCoverage,summarizeSourceCoverage} from './regional-source-coverage-audit.mjs';
 const origin=(process.argv[2]||'https://jeongukdaeri.kr').replace(/\/$/,'');
 const transportOrigin=process.env.AUDIT_TRANSPORT_ORIGIN||origin;
 const sitemapPaths=['/sitemap-all.xml','/sitemap-history.xml','/sitemap.xml','/sitemap-priority.xml','/sitemap-reviewed-routes.xml','/sitemap-published.xml','/sitemap-taksong.xml','/sitemap-daeri.xml'];
@@ -48,6 +49,7 @@ try{
 for(const url of advertisedSitemaps)await scanSitemap(url);
 const inventory=[...all.values()];
 const inventoryUrls=new Set(inventory.map(x=>x.url));
+const locationTargets=sourceCoverageTargets();
 const maxSample=Number(process.env.AUDIT_MAX_URLS||0);
 const auditWorkers=Number(process.env.AUDIT_WORKERS||4);
 const auditLiveDelayMs=Number(process.env.AUDIT_LIVE_DELAY_MS||100);
@@ -72,7 +74,7 @@ async function worker(){
  while(true){
   const i=current++;if(i>=list.length)return;
   const item=list[i];let status=0,finalUrl='',canonical='',robots='',title='',bodyHash='',hasRideLink=false,fetchAttempts=0,problem=[],otherBotNoindex=[];
-  let focusObservation={},legacyReferences=[],canonicalCount=0,robotsRule=null,discoveryLinks=[],queryVariantLinks=0;
+  let locationSourceCoverage=null,focusObservation={},legacyReferences=[],canonicalCount=0,robotsRule=null,discoveryLinks=[],queryVariantLinks=0;
   if(robotsBody!==null){const decision=naverRobotsPathDecision(robotsBody,item.url);robotsRule=decision.rule;if(!decision.allowed)problem.push('robots_path_blocked_yeti');}
   let metaDescription='',metaLength=0,metaCount=0,ogDescriptionLength=0,jsonldBlocks=0,jsonldTypes=[],metadataWarnings=[];
   try{
@@ -91,6 +93,8 @@ async function worker(){
    if(/text\/html/i.test(type)){
     const html=await r.text();
     legacyReferences=legacyPageReferences(html,item.url);
+    const inspectedUrl=new URL(item.url);
+    locationSourceCoverage=observeSourceCoverage(html,inspectedUrl.search?null:locationTargets.get(inspectedUrl.pathname));
     if(legacyReferences.length)problem.push('retired_domain_reference');
     // Inspect the FINAL HTML, including JSON-LD embedded in body as well as head.
     // Count Unicode code points after decoding HTML entities, not HTML source bytes.
@@ -173,7 +177,7 @@ async function worker(){
    }
   }catch(e){fetchAttempts=e?.retryAttempts||fetchAttempts||1;
    problem.push((e?.name==='AbortError'||e?.name==='TimeoutError')?'timeout':'fetch_error:'+String(e).slice(0,100))}
-  results[i]={...item,status,finalUrl,canonical,canonicalCount,robots,robotsRule,discoveryLinks,queryVariantLinks,title,bodyHash,hasRideLink,fetchAttempts,...focusObservation,
+  results[i]={...item,status,finalUrl,canonical,canonicalCount,robots,robotsRule,discoveryLinks,queryVariantLinks,title,bodyHash,hasRideLink,fetchAttempts,locationSourceCoverage,...focusObservation,
    description:metaDescription,descriptionLength:metaLength,descriptionTags:metaCount,ogDescriptionLength,
    jsonldBlocks,jsonldTypes,legacyReferences,metadataWarnings:[...new Set(metadataWarnings)],
    otherBotNoindex:[...new Set(otherBotNoindex)],problems:problem};
@@ -216,7 +220,9 @@ const graphSummary={graphScope:'server-rendered links within inspected sitemap p
  graphDeepBeyondFourClicks:depth.has(rootUrl)?[...depth.values()].filter(d=>d>4).length:null,
  observedFollowableQueryVariantLinks:results.reduce((sum,r)=>sum+r.queryVariantLinks,0)};
 
+const locationCoverage=summarizeSourceCoverage(locationTargets,inventoryUrls,results,origin);
 const counts={discovered:inventory.length,checked:results.length,
+ locationSourceExpected:locationCoverage.expected,locationSourceListed:locationCoverage.listed,locationSourceVisible:locationCoverage.states.visible,locationSourceMissingFromSitemap:locationCoverage.missingFromSitemap.length,locationSourceNotChecked:locationCoverage.states.not_checked,locationSourceIssues:locationCoverage.issues.length,
  ...graphSummary,
  robotsPathBlockedPages:results.filter(r=>r.problems.includes('robots_path_blocked_yeti')).length,
  multipleCanonicalPages:results.filter(r=>r.problems.includes('multiple_canonical')).length,scope:transportOrigin===origin?'production-live':'local-source-not-deployed',
@@ -248,9 +254,9 @@ const counts={discovered:inventory.length,checked:results.length,
  issues:results.filter(r=>r.problems.length>0).length,sitemapErrors,crawlerDiagnostics,
  byType:Object.fromEntries([...new Set(results.flatMap(r=>r.problems))].sort().map(k=>[k,results.filter(r=>r.problems.includes(k)).length]))};
 const csv=s=>'"'+String(s??'').replace(/"/g,'""')+'"';
-writeFileSync('full-meta-jsonld-audit.json',JSON.stringify({generatedAt:new Date().toISOString(),origin,transportOrigin,complete:fullInventoryChecked,duplicateAnalysisComplete:fullInventoryChecked,scope:transportOrigin===origin?'production HTTP':'local source responses; not production verification',counts,duplicateDescriptions:duplicateDescriptionGroups.map(([description,group])=>({description,count:group.length,urls:group.map(r=>r.url)})),results},null,2));
-writeFileSync('full-meta-jsonld-audit.csv',['url,status,final_url,canonical,canonical_count,robots_rule,observed_inbound_links,observed_home_depth,followable_query_variants,title,description,description_length,og_description_length,description_tag_count,jsonld_blocks,jsonld_types,metadata_warnings,body_hash,has_ride_link,other_bot_noindex,problems,listed_in,retired_domain_references',
- ...results.map(r=>[r.url,r.status,r.finalUrl,r.canonical,r.canonicalCount,r.robotsRule,r.observedInboundLinks,r.observedHomeDepth,r.queryVariantLinks,r.title,r.description,r.descriptionLength,r.ogDescriptionLength,r.descriptionTags,r.jsonldBlocks,r.jsonldTypes.join(';'),r.metadataWarnings.join(';'),r.bodyHash,r.hasRideLink,r.otherBotNoindex.join(';'),r.problems.join(';'),r.listedIn.join(';'),r.legacyReferences.join(';')].map(csv).join(','))].join('\n'));
+writeFileSync('full-meta-jsonld-audit.json',JSON.stringify({generatedAt:new Date().toISOString(),origin,transportOrigin,complete:fullInventoryChecked,duplicateAnalysisComplete:fullInventoryChecked,scope:transportOrigin===origin?'production HTTP':'local source responses; not production verification',counts,locationCoverage,duplicateDescriptions:duplicateDescriptionGroups.map(([description,group])=>({description,count:group.length,urls:group.map(r=>r.url)})),results},null,2));
+writeFileSync('full-meta-jsonld-audit.csv',['url,status,final_url,canonical,canonical_count,robots_rule,observed_inbound_links,observed_home_depth,followable_query_variants,title,description,description_length,og_description_length,description_tag_count,jsonld_blocks,jsonld_types,metadata_warnings,body_hash,has_ride_link,other_bot_noindex,problems,listed_in,retired_domain_references,location_source_coverage',
+ ...results.map(r=>[r.url,r.status,r.finalUrl,r.canonical,r.canonicalCount,r.robotsRule,r.observedInboundLinks,r.observedHomeDepth,r.queryVariantLinks,r.title,r.description,r.descriptionLength,r.ogDescriptionLength,r.descriptionTags,r.jsonldBlocks,r.jsonldTypes.join(';'),r.metadataWarnings.join(';'),r.bodyHash,r.hasRideLink,r.otherBotNoindex.join(';'),r.problems.join(';'),r.listedIn.join(';'),r.legacyReferences.join(';'),r.locationSourceCoverage?.state||''].map(csv).join(','))].join('\n'));
 const criticalTypes=new Set(['http_error','x_robots_noindex','meta_noindex','meta_yeti_noindex','x_robots_yeti_noindex','missing_canonical','canonical_mismatch','multiple_canonical','invalid_canonical','robots_path_blocked_yeti','redirect','meta_refresh','timeout','not_html']);
 const critical=results.filter(r=>r.problems.some(p=>criticalTypes.has(p)||p.startsWith('fetch_error')));
 const review=results.filter(r=>(r.problems.length&&!critical.includes(r))||r.metadataWarnings.includes('duplicate_meta_description_across_urls'));
@@ -265,6 +271,11 @@ const lines=[
  '| Yeti 경로 수집 차단 | '+counts.robotsPathBlockedPages+' |',
  '| 대표 주소 태그 중복 | '+counts.multipleCanonicalPages+' |',
  '| 전체 기술 오류 URL | '+critical.length+' |',
+ '| 기존 위치 자료 검증 대상 | '+counts.locationSourceExpected+' |',
+ '| 사이트맵에 발견된 위치 자료 검증 대상 | '+counts.locationSourceListed+' |',
+ '| 실제 HTML에서 정확한 위치 자료 확인 | '+counts.locationSourceVisible+' |',
+ '| 위치 자료 누락·불일치·읽기 오류 | '+counts.locationSourceIssues+' |',
+ '| 등록 대상 중 사이트맵에 미발견 | '+counts.locationSourceMissingFromSitemap+' |',
  '| 내부 링크 관찰 없음 (검사 범위 한정) | '+counts.graphNoObservedInbound+' |',
  '| 홈페이지에서 도달한 검사 URL | '+(counts.graphReachableFromHome??'미확인')+' |',
  '| 4클릭 초과 검사 URL | '+(counts.graphDeepBeyondFourClicks??'미확인')+' |',
@@ -332,5 +343,6 @@ if(counts.descriptionOver80||counts.descriptionMissing||counts.descriptionDuplic
  process.exitCode=1;
 }
 if(counts.retiredDomainReferencePages){console.error('::error::Retired domain references require review: '+counts.retiredDomainReferencePages+' pages');process.exitCode=1;}
+if(locationCoverage.issues.length||(transportOrigin===origin&&fullInventoryChecked&&locationCoverage.missingFromSitemap.length)){console.error('::error::Stored locality evidence coverage requires review: '+locationCoverage.issues.length+' inspected issues; '+locationCoverage.missingFromSitemap.length+' expected routes missing from sitemap');process.exitCode=1;}
 if(critical.length){console.error('::error::Full sitemap technical blockers: '+critical.length+' URLs');process.exitCode=1;}
 if(counts.sitemapErrors.length||counts.crawlerDiagnostics.length||counts.discovered===0||counts.checked!==list.length)process.exitCode=1;
