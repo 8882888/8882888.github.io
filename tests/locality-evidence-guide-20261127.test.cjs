@@ -1395,3 +1395,21 @@ test('three Dec 9 existing owned localities retain identity and grounded distinc
   assert(!reviewTargets(currentRows).has(rowKey(current)),rowKey(current)+' source quality');
  }
 });
+
+test('three Suncheon near-duplicate candidates retain owned URLs and distinct public-address guidance',()=>{
+ const refs=require('../data/locality-address-references-20261127.json'),owners=require('../data/sitemap-url-owners.json');
+ const entries=[["data/naver-regional-focus-fourteenth-daeri-100.json",1479,"전라남도 순천시 가곡동","/daeri/jeonnam/suncheon-si/gagok-dong/","중앙로","https://www.suncheon.go.kr/stay/0004/0002/?stayInfoIdx=A0040"],["data/naver-regional-focus-thirteenth-daeri-100.json",1271,"전라남도 순천시 덕월동","/daeri/jeonnam/suncheon-si/deokwol-dong/","도사동 행정복지센터","https://m.suncheon.go.kr/town/center/0004/0022/"],["data/naver-regional-focus-twelfth-daeri-100.json",1078,"전라남도 순천시 용당동","/daeri/jeonnam/suncheon-si/yongdang-dong/","용당노인복지관","https://www.suncheon.go.kr/silver/welfare/0003/0001/"]];
+ const bodies=[];
+ for(const [file,id,region,route,name,source] of entries){
+  const row=require('../'+file).priority.find(x=>x.id===id);
+  assert.equal(row.kind,'daeri');assert.equal(row.region,region);
+  assert.equal(owners[route],'/sitemap-locality-evidence.xml');
+  assert.deepEqual([refs[region].name,refs[region].source],[name,source]);
+  assert.ok(row.pickup.includes(name));
+  assert.equal(row.bookingBody.pickup,row.pickup);assert.equal(row.bookingBody.handover,row.handover);
+  assert.equal(row.bookingBody.topic,region+' 대리운전 | '+row.topic);
+  assert.ok(row.pickup.length>100&&row.handover.length>85);
+  bodies.push(row.pickup+' '+row.handover);
+ }
+ assert.equal(new Set(bodies).size,3);
+});

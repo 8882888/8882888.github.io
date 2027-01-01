@@ -173,5 +173,20 @@
     "name": "에덴동산 기독교 묘원",
     "type": "시설",
     "source": "https://ydbb.yd21.go.kr/mayor/html/sub02/0208.html?file_id=153576&mode=D&no=821219f4f24f341f475cfec28ab3d617"
+  },
+  "전라남도 순천시 가곡동": {
+    "name": "중앙로",
+    "type": "도로",
+    "source": "https://www.suncheon.go.kr/stay/0004/0002/?stayInfoIdx=A0040"
+  },
+  "전라남도 순천시 덕월동": {
+    "name": "도사동 행정복지센터",
+    "type": "시설",
+    "source": "https://m.suncheon.go.kr/town/center/0004/0022/"
+  },
+  "전라남도 순천시 용당동": {
+    "name": "용당노인복지관",
+    "type": "시설",
+    "source": "https://www.suncheon.go.kr/silver/welfare/0003/0001/"
   }
 }
