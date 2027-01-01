@@ -2,21 +2,17 @@ name: Live sitemap technical indexability audit
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/live-sitemap-indexability-audit.yml'
   # Full production crawl is expensive on the existing 512 MB server.
-  # Daily/manual runs retain exhaustive checks without concurrent release fan-out.
+  # Weekly Wednesday 13:45 KST/manual runs retain exhaustive checks without concurrent release fan-out.
   # The existing post-deploy priority crawl and release verification stay enabled.
   schedule:
-    - cron: '17 1 * * *'
+    - cron: '45 4 * * 3'
 
 permissions:
   contents: read
 
 concurrency:
-  group: live-sitemap-indexability
+  group: smart24-production-exhaustive-crawl
   cancel-in-progress: false
 
 jobs:

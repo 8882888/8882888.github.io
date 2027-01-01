@@ -2,10 +2,9 @@ name: Bounded production sitemap crawl audit
 on:
   workflow_dispatch:
   schedule:
-    - cron: '5,25,45 * * * *'
-  push:
-    paths:
-      - '.github/workflows/bounded-sitemap-crawl.yml'
+    # Once per hour outside the daily/weekly exhaustive audit window.
+    # 19 runs/day still refresh the 6,500-URL rotating inventory in ~28 hours.
+    - cron: '5 0-1,7-23 * * *'
 permissions:
   contents: read
 concurrency:

@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: smart24-production-full-sitemap-http
+  group: smart24-production-exhaustive-crawl
   cancel-in-progress: false
 jobs:
   live-all-sitemap-html:

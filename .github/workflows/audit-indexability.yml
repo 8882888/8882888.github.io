@@ -7,17 +7,17 @@ on:
       - 'scripts/audit-indexability.mjs'
       - 'scripts/indexability-scope.mjs'
       - 'tests/indexability-scope.test.mjs'
-      - '.github/workflows/audit-indexability.yml'
   # Full HTTP scans are expensive. Do not enqueue a 120-minute scan on every
   # frequent deployment-parity check (including failed releases): those runs
   # create a backlog and prevent one complete diagnostic from finishing.
   # Hourly Yeti/priority sitemap monitoring remains in its separate workflow.
+  # Weekly Sunday 13:45 KST, separate from daily metadata census.
   schedule:
-    - cron: '30 2 * * *'
+    - cron: '45 4 * * 0'
 permissions:
   contents: read
 concurrency:
-  group: smart24-indexability-audit
+  group: smart24-production-exhaustive-crawl
   cancel-in-progress: false
 jobs:
   audit:
