@@ -1587,3 +1587,24 @@ for(const [route,feed] of [[deferredRoutes[0],'/sitemap-taksong.xml'],[deferredR
  assert.throws(()=>manualReviewedRecoveryUrls(Array(11).fill(route),owners,feed,xml),/Only ten/);
 }
 console.log('PASS: two exact manual recovery owners, no blanket permission and strict live sitemap verification');
+
+{
+ const {matchesPublishedCanonical,manualReviewedRecoveryUrls}=require('../scripts/indexnow-notify');
+ const owners=require('../data/sitemap-url-owners.json');
+ const routes=["/route-taksong/","/지리산탁송/","/route-taksong/courses/eastcoast/","/route-taksong/courses/seomjin/","/route-taksong/courses/geumgang/","/route-taksong/courses/yeongsan/","/route-taksong/courses/ocheon/","/business/rental-car/","/business/used-car/","/business/auction/","/business/export-port/","/blog/guides/service-center-car-transfer/","/service/taksong-purpose/"];
+ for(const route of routes){
+  assert.equal(owners[route],route==='/service/taksong-purpose/'?'/sitemap-taksong.xml':'/sitemap-priority.xml');
+  assert.deepEqual(changedPaths([route.slice(1)+'index.html']),[route]);
+ }
+ assert.deepEqual(changedPaths(['service/taksong-purpose/index.html','service/taksong/index.html','blog/guides/service-center-car-transfer/index.html']).sort(),['/service/taksong-purpose/','/service/taksong/','/blog/guides/service-center-car-transfer/'].sort());
+ assert.deepEqual(changedPaths(['business/unreviewed/index.html','route-taksong/courses/unknown/index.html']),[]);
+ assert.throws(()=>changedPaths(routes.map(p=>p.slice(1)+'index.html')),/More than ten genuine changed URLs/);
+ const unicode='https://jeongukdaeri.kr/지리산탁송/',encoded=new URL(unicode).href;
+ assert.ok(matchesPublishedCanonical('<link rel="canonical" href="'+unicode+'">',encoded));
+ assert.ok(matchesPublishedCanonical('<link rel="canonical" href="'+encoded+'">',unicode));
+ assert.ok(!matchesPublishedCanonical('<link rel="canonical" href="'+unicode+'?q=1">',encoded));
+ assert.ok(!matchesPublishedCanonical('<link rel="canonical" href="/지리산탁송/">',encoded));
+ assert.ok(!matchesPublishedCanonical('<link rel="canonical" href="'+unicode+'"><link rel="canonical" href="'+encoded+'">',encoded));
+ const purpose='/service/taksong-purpose/',feed='/sitemap-taksong.xml',url='https://jeongukdaeri.kr'+purpose;
+ assert.deepEqual(manualReviewedRecoveryUrls([purpose],owners,feed,'<urlset><url><loc>'+url+'</loc></url></urlset>'),[url]);
+}

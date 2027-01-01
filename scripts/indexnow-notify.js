@@ -16,6 +16,19 @@ const base=new URL(dryRun?(process.argv[process.argv.indexOf('--dry-run')+1]||'h
 if(fs.readFileSync(path.join(root,key+'.txt'),'utf8').trim()!==key)throw Error('Invalid local IndexNow key file');
 // These service pages have a curated canonical and deliberate sitemap owner.
 const changedServiceHtml=Object.freeze({
+ 'route-taksong/index.html':'/route-taksong/',
+ '지리산탁송/index.html':'/지리산탁송/',
+ 'route-taksong/courses/eastcoast/index.html':'/route-taksong/courses/eastcoast/',
+ 'route-taksong/courses/seomjin/index.html':'/route-taksong/courses/seomjin/',
+ 'route-taksong/courses/geumgang/index.html':'/route-taksong/courses/geumgang/',
+ 'route-taksong/courses/yeongsan/index.html':'/route-taksong/courses/yeongsan/',
+ 'route-taksong/courses/ocheon/index.html':'/route-taksong/courses/ocheon/',
+ 'business/rental-car/index.html':'/business/rental-car/',
+ 'business/used-car/index.html':'/business/used-car/',
+ 'business/auction/index.html':'/business/auction/',
+ 'business/export-port/index.html':'/business/export-port/',
+ 'blog/guides/service-center-car-transfer/index.html':'/blog/guides/service-center-car-transfer/',
+ 'service/taksong-purpose/index.html':'/service/taksong-purpose/',
  'route-taksong/courses/nakdonggang/index.html':'/route-taksong/courses/nakdonggang/',
  'special/cycling-trail-transport/index.html':'/special/cycling-trail-transport/',
  'special/national-cycling-tour/index.html':'/special/national-cycling-tour/',
@@ -1620,6 +1633,14 @@ function manualReviewedRecoveryUrls(targets,owners,feed,xml){
  if(!selected.length)return [];
  return reviewedLocalityFeedUrls(selected,owners,feed,xml,selected);
 }
+// Internationalized paths can appear as Unicode in HTML and percent-encoded in URLs.
+function matchesPublishedCanonical(html,url){
+ const tags=[...html.matchAll(/<link\b[^>]*\brel=["']canonical["'][^>]*>/gi)].map(x=>x[0]);
+ if(tags.length!==1)return false;
+ const href=tags[0].match(/\bhref=["']([^"']+)["']/i)?.[1];
+ if(!href)return false;
+ try{return new URL(href).href===new URL(url).href}catch{return false}
+}
 async function main(){
  // Dry-run is a read-only sitemap/key health test. It must not require HEAD^:
  // scheduled workflow checkouts and pull request merges may be shallow.
@@ -1671,6 +1692,14 @@ async function main(){
    if(response.status!==200)throw Error('Locality evidence sitemap HTTP '+response.status);
    for(const url of manualEvidenceUrls(targets,owners,await response.text()))accepted.add(url);
   }
+ }
+ // The purpose guide already has an explicitly reviewed non-priority owner.
+ // Auto-notify it only when its own HTML changed and the live owner agrees.
+ if(!manual.trim()&&files.includes('service/taksong-purpose/index.html')&&targets.includes('/service/taksong-purpose/')){
+  const feed='/sitemap-taksong.xml',owners=require('../data/sitemap-url-owners.json');
+  const response=await get(feed);
+  if(response.status!==200)throw Error('Changed service purpose sitemap HTTP '+response.status);
+  for(const url of manualReviewedRecoveryUrls(['/service/taksong-purpose/'],owners,feed,await response.text()))accepted.add(url);
  }
  if(!manual.trim()){
   const owners=require('../data/sitemap-url-owners.json');
@@ -1730,8 +1759,7 @@ async function main(){
    const revision=process.env.INDEXNOW_DEPLOY_SHA;
    return revision?JSON.parse(execFileSync('git',['show',revision+':'+file],{cwd:root,encoding:'utf8',timeout:10000})):require(path.join(root,file));
   });
-  const canonicals=[...html.matchAll(/<link\b[^>]*\brel=["']canonical["'][^>]*>/gi)].map(x=>x[0]);
-  if(canonicals.length!==1||!canonicals[0].includes('href="'+url+'"')||
+  if(!matchesPublishedCanonical(html,url)||
     /<meta\b[^>]*\bname=["']robots["'][^>]*\bcontent=["'][^"']*\bnoindex\b/i.test(html))
    throw Error('Published page canonical or robots mismatch: '+url);
  }
@@ -1757,4 +1785,4 @@ async function main(){
  console.log('Submission acknowledgement only; '+urls.length+' URLs sent in '+batches.length+' batches. Real crawler requests, URL indexing and ranking are unconfirmed.');
 }
 if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1});
-module.exports={dec10CompletedTargets,assertDec10CompletedBody,cardDaeriTargets,assertCardDaeriBody,assertNationalDaeriBookingBody,seasonalBookingTargets,assertSeasonalBookingBody,activityReleaseTargets,editorialRecoveryTargets,locationReferenceTargets,assertLocationReferenceBody,priorityPaths,blogHashtagPaths,changedPaths,filesInRevision,verify,batchUrls,notificationRequest,manualEvidenceUrls,manualReviewedRecoveryUrls,reviewedLocalityTargets,extendReviewedLocalities,reviewedLocalityFeedUrls,assertReviewedLocalityBody,sitemapWindow:{focusCount,sparseVillageAllowance,minimumCount,maximumCount,requiredPaths}};
+module.exports={matchesPublishedCanonical,dec10CompletedTargets,assertDec10CompletedBody,cardDaeriTargets,assertCardDaeriBody,assertNationalDaeriBookingBody,seasonalBookingTargets,assertSeasonalBookingBody,activityReleaseTargets,editorialRecoveryTargets,locationReferenceTargets,assertLocationReferenceBody,priorityPaths,blogHashtagPaths,changedPaths,filesInRevision,verify,batchUrls,notificationRequest,manualEvidenceUrls,manualReviewedRecoveryUrls,reviewedLocalityTargets,extendReviewedLocalities,reviewedLocalityFeedUrls,assertReviewedLocalityBody,sitemapWindow:{focusCount,sparseVillageAllowance,minimumCount,maximumCount,requiredPaths}};
