@@ -379,7 +379,7 @@ test('priority contextual discovery links only connect existing canonical pages'
  const {enhance,guides,marker}=require('../lib/priority-contextual-search-links-20261231.cjs');
  const owners=require('../data/sitemap-url-owners.json');
  const make=(route,robots='index,follow')=>'<html><head><link rel="canonical" href="https://jeongukdaeri.kr'+route+'"><meta name="robots" content="'+robots+'"><title>기존 제목</title></head><body><main><h1>기존 본문</h1><form id="quote"></form></main></body></html>';
- assert.equal(guides.size,24);
+ assert.equal(guides.size,27);
  let count=0;
  for(const [route,g] of guides){
   assert.ok(owners[route],route);
@@ -395,10 +395,10 @@ test('priority contextual discovery links only connect existing canonical pages'
    assert.ok(out.includes('href="'+href+'">'+label+'</a>'),label);count++;
   }
  }
- // Preserve the 65 original non-calculator destinations and add exactly
- // one canonical fare calculator link in each of the seven selected contexts.
+ // Preserve the 65 original non-calculator links, seven new Incheon
+ // discovery links and one canonical fare calculator link in each of seven contexts.
  const costContexts=['/service/taksong/','/service/taksong-purpose/','/business/auction/','/business/used-car/','/business/export-port/','/taksong/types/','/blog/guides/service-center-car-transfer/'];
- assert.equal(count,72);
+ assert.equal(count,79);
  let calculatorCount=0;
  for(const [route,g] of guides){
   const directFare=g.items.filter(([href])=>href==='/fare/');
@@ -409,7 +409,22 @@ test('priority contextual discovery links only connect existing canonical pages'
   }else assert.equal(directFare.length,0,route);
   calculatorCount+=directFare.length;
  }
- assert.equal(calculatorCount,7);assert.equal(count-calculatorCount,65);
+ assert.equal(calculatorCount,7);assert.equal(count-calculatorCount,72);
+ // New Incheon links must use their own sitemap-owned canonical, not a neighboring dong.
+ const gyeongseoDaeri='/daeri/incheon/seohae-gu/gyeongseo-dong/',gyeongseoTaksong='/taksong/incheon/seohae-gu/gyeongseo-dong/';
+ const expectedIncheonEdges=[
+  ['/daeri/incheon/',gyeongseoDaeri],
+  ['/service/corporate/',gyeongseoDaeri],
+  ['/daeri/incheon/seohae-gu/',gyeongseoDaeri],
+  ['/daeri/incheon/seohae-gu/','/daeri/incheon/seohae-gu/wonchang-dong/'],
+  ['/taksong/incheon/',gyeongseoTaksong],
+  ['/taksong/incheon/seohae-gu/',gyeongseoTaksong],
+  ['/taksong/incheon/seohae-gu/','/taksong/incheon/seohae-gu/wonchang-dong/']
+ ];
+ for(const [source,target] of expectedIncheonEdges){
+  assert.equal(guides.get(source).items.filter(([href])=>href===target).length,1,source+' -> '+target);
+  assert.ok(owners[source]&&owners[target],target);
+ }
  assert.equal(enhance(make('/unrelated/'),'/unrelated/'),make('/unrelated/'));
  for(const [source,target] of [['/service/long-distance-daeri/','/special/24-hour-service/'],['/service/taksong/','/business/export-port/']]){
   assert.ok(guides.get(source).items.some(([href])=>href===target),source+' -> '+target);
