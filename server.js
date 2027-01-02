@@ -4280,7 +4280,7 @@ const millionServiceFinder=require('./lib/service-finder-million').create(region
 // These two national service hubs depend only on boot-time source data.
  // Build their crawler-facing HTML once to avoid re-rendering all nationwide
  // region links on every Yeti/user request to a 512MB Cloudtype instance.
-const regionalPageCache=require('./lib/regional-html-cache.cjs').createRegionalHtmlCache({maxEntries:96,ttlMs:120000});
+const regionalPageCache=require('./lib/regional-html-cache.cjs').createRegionalHtmlCache({maxEntries:128,ttlMs:120000,maxEstimatedPayloadBytes:16*1024*1024});
 const exactCardPreviewKeywords=new Set(require('./data/exact-image-priority-20.json'));
 const cachedNationalServiceHubHtml=new Map([
  ['taksong',applySeo(serviceHub('taksong'),'/taksong/')],

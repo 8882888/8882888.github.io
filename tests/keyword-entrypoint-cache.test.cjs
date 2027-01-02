@@ -44,6 +44,26 @@ test('cache diagnostics separate in-flight hits, retained HTML estimate and expi
  await assert.rejects(cache.get('failure',()=>{throw Error('transient')}));
  d=cache.diagnostics();assert.equal(d.pendingEntries,0);assert.equal(d.estimatedHtmlPayloadBytes,2);
 });
+test('payload cap preserves recent HTML, skips oversize pages and keeps pending work coalesced',async()=>{
+ assert.throws(()=>createRegionalHtmlCache({maxEstimatedPayloadBytes:0}),/invalid cache policy/);
+ const cache=createRegionalHtmlCache({maxEntries:8,maxEstimatedPayloadBytes:12});
+ let finish;
+ const pending=cache.get('pending',()=>new Promise(resolve=>{finish=resolve}));
+ await Promise.resolve();
+ await cache.get('a',()=>'aaaa');
+ await cache.get('b',()=>'bbb');
+ let d=cache.diagnostics();
+ assert.equal(d.maxEstimatedPayloadBytes,12);assert.equal(d.estimatedHtmlPayloadBytes,6);
+ assert.equal(d.payloadEvictions,1);assert.equal(d.pendingEntries,1);
+ const hit=cache.get('pending',()=>{throw Error('duplicate pending render')});
+ finish('cc');assert.equal(await pending,'cc');assert.equal(await hit,'cc');
+ d=cache.diagnostics();assert.equal(d.estimatedHtmlPayloadBytes,10);assert.equal(d.pendingHits,1);
+ assert.equal(await cache.get('large',()=>'1234567'),'1234567');
+ d=cache.diagnostics();assert.equal(d.oversizeBypasses,1);assert.equal(d.estimatedHtmlPayloadBytes,10);
+ assert.equal(await cache.get('b',()=>{throw Error('oversize page evicted a valid page')}),'bbb');
+ assert.equal((await cache.get('large',()=>Buffer.from('z'))).toString(),'z');
+ assert.ok(cache.diagnostics().estimatedHtmlPayloadBytes<=12);
+});
 test('regional search, homepage search and keyword-search map equivalent vehicle terms to one canonical page',async()=>{
  const root=path.resolve(__dirname,'..'),port=39863,origin='http://127.0.0.1:'+port;
  const cp=spawn(process.execPath,['server.js'],{cwd:root,env:{...process.env,PORT:String(port),PUBLIC_HOST:'jeongukdaeri.kr'},stdio:'ignore'});
@@ -79,6 +99,9 @@ test('regional search, homepage search and keyword-search map equivalent vehicle
   assert.equal(a,b,'SEO HTML response is stable across cached requests');
   assert.ok(a.includes('rel="canonical" href="https://jeongukdaeri.kr/taksong/sejong/"'));
   assert.ok(!/name="robots" content="noindex/.test(a));
+  const diagnostics=(await (await fetch(origin+'/api/site-quality')).json()).regionalRenderCache;
+  assert.equal(diagnostics.maxEntries,128);assert.equal(diagnostics.maxEstimatedPayloadBytes,16*1024*1024);
+  assert.ok(diagnostics.estimatedHtmlPayloadBytes<=diagnostics.maxEstimatedPayloadBytes);
   const village=await fetch(origin+'/taksong/sejong/yeongi-myeon/'); // May not exist depending on administrative hierarchy.
   assert.ok([200,404].includes(village.status));
  }finally{cp.kill();}
