@@ -100,6 +100,30 @@
     "/taksong/": {
       "date": "2026-12-17",
       "sourcePr": 1205
+    },
+    "/route-taksong/courses/yeongsan/": {
+      "date": "2027-01-02",
+      "sourceCommit": "b7013918baa683b579378794906d8fc3341635f0"
+    },
+    "/route-taksong/courses/seomjin/": {
+      "date": "2027-01-02",
+      "sourceCommit": "f0a76b36c7704056fc2cc8c4fa58beee752998e9"
+    },
+    "/route-taksong/courses/nakdonggang/": {
+      "date": "2027-01-02",
+      "sourceCommit": "ac734d8fd70eb3a936732882fd0ac859082ddef0"
+    },
+    "/route-taksong/courses/eastcoast/": {
+      "date": "2027-01-02",
+      "sourceCommit": "2cf5689a9d2b61e587bf8e19161b17fd8a809219"
+    },
+    "/설악산탁송/": {
+      "date": "2027-01-02",
+      "sourceCommit": "edb8ea0ac12255c952afbe3daac2c61c4e6d916a"
+    },
+    "/지리산탁송/": {
+      "date": "2027-01-02",
+      "sourceCommit": "0ec0b13c88edff5a8e6f75fdffd9b5bbd3a31bad"
     }
   }
 }
