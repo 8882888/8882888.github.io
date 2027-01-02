@@ -1386,6 +1386,8 @@ function reviewedVillagePickup(r,kind){
 function hasReviewedVillageServiceGuide(r,kind){
  if(!r||r.level!=='리'||!['daeri','taksong'].includes(kind))return false;
  if(reviewedVillagePickup(r,kind))return true;
+ // Three Ganghwa villages have independent official location sources and a service-specific guide.
+ if(sitemapOwnerByPath[servicePath(r,kind)]==='/sitemap-priority.xml'&&require('./lib/ganghwa-local-intent-20261129.cjs').isReviewedVillage(r,kind))return true;
  const key=kind+'|'+r.full_name,row=focus50ByKey.get(key);
  if(!row||row.localEvidenceReviewed!==true||!sitemapOwnerByPath[servicePath(r,kind)]
    ||localityEvidenceGuide.suppressed.has(key)||localityEvidenceGuide.duplicates.has(key))return false;
@@ -5573,6 +5575,7 @@ if(pathname==='/sitemap-priority.xml'){
   '/daeri/gangwon/gangreung-si/jumunjin-eup/',
   '/taksong/gangwon/gangreung-si/jumunjin-eup/',
   '/daeri/incheon/ganghwa-gun/yangdo-myeon/',
+  ...require('./lib/ganghwa-local-intent-20261129.cjs').reviewedVillageNames.flatMap(full=>{const r=regionByFullName.get(full);return r?['daeri','taksong'].map(kind=>servicePath(r,kind)):[]}),
   '/daeri/gyeonggi/gapyeong-gun/gapyeong-eup/',
   '/daeri/seoul/gangnam-gu/yeoksam-dong/',
   '/taksong/incheon/ganghwa-gun/yangdo-myeon/',
