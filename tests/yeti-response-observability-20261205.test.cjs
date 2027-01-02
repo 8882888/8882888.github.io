@@ -2,7 +2,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const {EventEmitter}=require('node:events');
-const {observeCrawlerRequest}=require('../lib/crawler-observability');
+const {observeCrawlerRequest,captureCrawlerHtmlPolicy}=require('../lib/crawler-observability');
 function response(headers={}){const r=new EventEmitter();r.statusCode=200;r.getHeader=k=>headers[k];return r;}
 test('non-monitor Yeti candidate logs status and response timing, not verified identity or request secrets',()=>{
  const r=response({'content-type':'text/html; charset=utf-8','content-encoding':'gzip','content-length':'12345'});
@@ -64,4 +64,12 @@ test('Yeti close with writableFinished true records a completed response',()=>{
  observeCrawlerRequest({headers:{'user-agent':'Yeti/1.1'},method:'HEAD',url:'/sitemap.xml'},r,x=>logs.push(x));
  r.emit('close');
  assert.equal(JSON.parse(logs[0].slice('SEO_YETI_UA '.length)).completion,'finished');
+});
+
+test('capture final robots meta only for Yeti candidates and never log body content',()=>{
+ const r=response({'content-type':'text/html'});let row;
+ observeCrawlerRequest({method:'GET',url:'/daeri/',headers:{'user-agent':'Yeti/1.1'}},r,x=>row=JSON.parse(x.slice('SEO_YETI_UA '.length)));
+ captureCrawlerHtmlPolicy(r,'<head><meta content="noindex,follow" name="robots"></head><body>private-body</body>');r.emit('finish');
+ assert.equal(row.robotsMetaPolicy,'contains-noindex');assert.doesNotMatch(JSON.stringify(row),/private-body/);
+ const ordinary=response();captureCrawlerHtmlPolicy(ordinary,'<head><meta name="robots" content="noindex"></head>');assert.equal(ordinary._crawlerMetaPolicy,undefined);
 });
