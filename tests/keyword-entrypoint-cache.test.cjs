@@ -23,6 +23,27 @@ test('bounded SEO HTML cache coalesces concurrent requests without leaking rejec
  assert.equal(await cache.get('fail',async()=>{attempts++;return 'ok'}),'ok');
  assert.equal(attempts,2,'failed render is not cached');
 });
+test('cache diagnostics separate in-flight hits, retained HTML estimate and expired entries',async()=>{
+ let now=0,finish;
+ const cache=createRegionalHtmlCache({maxEntries:2,ttlMs:100,clock:()=>now});
+ const p=cache.get('a',()=>new Promise(resolve=>{finish=resolve}));
+ const same=cache.get('a',()=>{throw Error('unexpected second render')});
+ await Promise.resolve();
+ let d=cache.diagnostics();
+ assert.equal(d.pendingEntries,1);assert.equal(d.pendingHits,1);assert.equal(d.estimatedHtmlPayloadBytes,0);
+ finish('한글ABC');await Promise.all([p,same]);
+ assert.equal(await cache.get('a',()=>{throw Error('unexpected cache miss')}),'한글ABC');
+ d=cache.diagnostics();
+ assert.equal(d.readyHits,1);assert.equal(d.pendingEntries,0);assert.equal(d.estimatedHtmlPayloadBytes,10);
+ await cache.get('b',()=>Buffer.from('bb'));await cache.get('c',()=>'cccc');
+ d=cache.diagnostics();assert.equal(d.evictions,1);assert.equal(d.estimatedHtmlPayloadBytes,10);
+ now=101;d=cache.diagnostics();
+ assert.equal(d.expiredEntries,2);assert.equal(d.expiredEstimatedHtmlPayloadBytes,10);
+ await cache.get('b',()=>'x');
+ d=cache.diagnostics();assert.equal(d.expiredEntries,1);assert.equal(d.estimatedHtmlPayloadBytes,10);
+ await assert.rejects(cache.get('failure',()=>{throw Error('transient')}));
+ d=cache.diagnostics();assert.equal(d.pendingEntries,0);assert.equal(d.estimatedHtmlPayloadBytes,2);
+});
 test('regional search, homepage search and keyword-search map equivalent vehicle terms to one canonical page',async()=>{
  const root=path.resolve(__dirname,'..'),port=39863,origin='http://127.0.0.1:'+port;
  const cp=spawn(process.execPath,['server.js'],{cwd:root,env:{...process.env,PORT:String(port),PUBLIC_HOST:'jeongukdaeri.kr'},stdio:'ignore'});
