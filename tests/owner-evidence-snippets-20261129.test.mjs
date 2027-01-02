@@ -36,6 +36,10 @@ test('All 335 exact endpoint candidates generate distinct concise source-backed 
   const newest=exact.map(x=>x.date).sort().at(-1);
   assert.ok(newest&&meta.description.includes(newest),p+' latest exact endpoint date');
   assert.ok(exact.some(x=>meta.description.includes(x.date)&&meta.description.includes('당시 '+x.fare)),p);
+  const isJejuTransport=k==='taksong'&&p.startsWith('/taksong/jeju/');
+  const snippetPhone=meta.description.match(/\b(?:1811-4294|1877-5245)\b/)?.[0];
+  if(snippetPhone)assert.equal(snippetPhone,isJejuTransport?'1877-5245':'1811-4294',p+' region-specific consultation number');
+  if(p==='/taksong/jeju/jeju-si/hwabuki-dong/')assert.equal(snippetPhone,'1877-5245',p+' exact Jeju transport number');
  }
  const paltan=byFull.get('경기도 화성시 만세구 팔탄면');
  const newMeta=guide.searchMeta(paltan,'taksong');
