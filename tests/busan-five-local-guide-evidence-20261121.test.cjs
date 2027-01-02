@@ -498,6 +498,11 @@ test('all 2900 source guides render exact administrative region searches and cor
  const newlyReviewedHistoricalKeys=newLocationKeys.filter(key=>localityEvidenceGuide.evidenceKeys.has(key)&&!preservedOriginals.some(row=>row.kind+'|'+row.region===key));
  assert.equal(localityEvidenceGuide.suppressed.size,858-preservedOriginals.length-newlyReviewedHistoricalKeys.length);
  for(const key of newlyReviewedHistoricalKeys)assert.ok(!localityEvidenceGuide.suppressed.has(key),key+' reviewed guide must not be suppressed');
+ const exactSourceNotes=new Map([
+  ['taksong|인천광역시 제물포구 사동','신포역·인천세관역사공원'],
+  ['taksong|경기도 화성시 효행구 정남면','계양리(마을회관)'],
+  ['taksong|제주특별자치도 제주시 회천동','회천동 3262-3']
+ ]);
  const particle=/(절차|게이트|출입구|위치|장소|방법|여부|시간|구역|담당자|권한|조건|주소|승인|상태|차종|구분|출구|입구|층|차고지|주차장|수령인|일정|서류|등록|방식|정산|계획|연락처|인계자|인수자|차량|목적지|출발지|인수지|보관지|제약|요건|동선|경로|차선|운행|인수|인계)(을|를)(?=\s|[,.])/g;
  for(const [i,row] of rows.entries()){
   for(const field of ['topic','pickup','handover']){
@@ -508,6 +513,15 @@ test('all 2900 source guides render exact administrative region searches and cor
   }
   const slug='test-region-'+i;
   const html=render({full_name:row.region,slug},row.kind);
+  const sourceNote=exactSourceNotes.get(row.kind+'|'+row.region);
+  const sourceSections=html.match(/<aside class="unassigned-source-booking-note"[\s\S]*?<\/aside>/g)||[];
+  assert.equal(sourceSections.length,sourceNote?1:0,row.keyword+' source note exact scope');
+  if(sourceNote){
+   assert.ok(sourceSections[0].includes(sourceNote),row.keyword+' source location');
+   assert.match(sourceSections[0],/href="https:\/\//);
+   assert.doesNotMatch(sourceSections[0],/운행완료|배차완료|실제 후기/);
+   if(row.region.startsWith('제주'))assert.ok(sourceSections[0].includes('1877-5245'));
+  }
   const place=sitemapBookingPlaces[row.kind+'|'+row.region];
   if(place){
    assert.ok(html.includes('class="booking-location-reference"'),row.keyword+' source location');
