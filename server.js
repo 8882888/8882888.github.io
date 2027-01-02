@@ -17,7 +17,7 @@ const localServiceEvidenceForPath=createLocalServiceEnhancer(path.join(ROOT,'dat
 const {stripPersonVehicleImages,isSafeVisual}=require('./lib/visual-policy');
 const regionalScenicPhotos=require('./lib/regional-scenic-photos.cjs');
 const {removeRetiredHomepageCopy}=require('./lib/homepage-copy');
-const {observeCrawlerRequest}=require('./lib/crawler-observability');
+const {observeCrawlerRequest,captureCrawlerHtmlPolicy}=require('./lib/crawler-observability');
 const {handlePublicImage}=require('./lib/public-image-assets.cjs');
 const {canonicalHostDecision}=require('./lib/canonical-host.cjs');
 const serviceKeywordEntry=require('./lib/service-keyword-entry');
@@ -3957,6 +3957,7 @@ function respond(res,status,body,type='text/html; charset=utf-8'){
   const snippetPath=res._smartPath==='/index.html'?'/':res._smartPath;
   if(reviewedSearchSnippetPaths.has(snippetPath))body=applyReviewedSearchSnippet(body,seoRules.get(snippetPath));
  }
+ if(isHtml&&res._observeYetiUa)captureCrawlerHtmlPolicy(res,String(body));
  if(regionalFinalizeStart!==null)observeRegionalPreparation(res._regionalCacheWaitMs,Number(process.hrtime.bigint()-regionalFinalizeStart)/1e6);
  const headers={'content-type':type,'x-content-type-options':'nosniff'};
  if(res._smartPath==='/'){headers['cache-control']='no-store, max-age=0, must-revalidate';headers['surrogate-control']='no-store';headers['x-smart24-primary-nav']='four-services-sticky-20261106';}
