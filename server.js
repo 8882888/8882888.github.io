@@ -4475,6 +4475,25 @@ if(pathname==='/health/locality-sitemaps.json'){
  res.setHeader('X-Robots-Tag','noindex');
  return respond(res,200,JSON.stringify(counts),'application/json; charset=utf-8');
 }
+// Read only deployed public-source markers; these are not crawler/index statistics.
+function prioritySeoDeploymentChecks(){
+ const markers=[
+  ['영산강자전거길 종주탁송','route-taksong/courses/yeongsan/index.html','contactless-car-handover-20270102'],
+  ['섬진강자전거길 종주탁송','route-taksong/courses/seomjin/index.html','contactless-car-handover-20270102'],
+  ['낙동강자전거길 종주탁송','route-taksong/courses/nakdonggang/index.html','contactless-car-handover-20270102'],
+  ['동해안자전거길 종주탁송','route-taksong/courses/eastcoast/index.html','contactless-car-handover-20270102'],
+  ['설악산탁송','설악산탁송/index.html','nonface-mountain-handover-20270102'],
+  ['지리산탁송','지리산탁송/index.html','nonface-mountain-handover-20270102'],
+  ['강화 법정리 안내','lib/ganghwa-local-intent-20261129.cjs','ganghwa-reviewed-village-20270102'],
+  ['강원랜드 실제 운행기록 연결','lib/gangwon-priority-search-20261129.cjs','gangwonland-verified-intercity-20270102']
+ ];
+ const results=markers.map(([name,file,marker])=>{
+  try{const bytes=fs.readFileSync(path.join(ROOT,file));return {name,file,marker,present:bytes.toString('utf8').includes(marker),sha256:require('node:crypto').createHash('sha256').update(bytes).digest('hex')};}
+  catch{return {name,file,marker,present:false};}
+ });
+ const villagePaths=['bureun-myeon/samdongam-ri','gilsang-myeon/onsu-ri','seonwon-myeon/naengjeong-ri'].flatMap(p=>['daeri','taksong'].map(k=>'/'+k+'/incheon/ganghwa-gun/'+p+'/'));
+ return {scope:'deployed sources and registry only, not rendered page status or Naver indexing',markers:results,ganghwa_priority_owner_count:villagePaths.filter(p=>sitemapOwnerByPath[p]==='/sitemap-priority.xml').length,ganghwa_priority_owner_expected:villagePaths.length};
+}
 if(pathname==='/health/seo.json'){
  res.setHeader('cache-control','no-store, max-age=0, must-revalidate');
  res.setHeader('surrogate-control','no-store');
@@ -4493,7 +4512,7 @@ if(pathname==='/health/seo.json'){
   }catch{pages[key]={error:'source unavailable'}}
  }
  res.setHeader('x-robots-tag','noindex, nofollow');
- return respond(res,200,JSON.stringify({scope:'deployed file content, not search-engine index',pages,seo_meta:{home:seoRules.get('/'),taksong:seoRules.get('/taksong/'),daeri:seoRules.get('/daeri/'),region:seoRules.get('/region/')},blog_source_count:publishedBlogPosts.length,priority_region_count:priorityRegionalPages.length,naver_focus_region_count:naverFocus2900.length,curated_region_file_count:CURATED_REGION_FINGERPRINT.count,curated_source_groups:priorityBlogLinksByKey.size,curated_source_links:[...priorityBlogLinksByKey.values()].reduce((n,e)=>n+e.ids.length,0),deployment_hashes:Object.fromEntries(['server.js','index.html','business/index.html',"route-taksong/index.html","설악산탁송/index.html","지리산탁송/index.html","special/24-hour-service/index.html","special/cycling-trail-transport/index.html","special/national-cycling-tour/index.html",'data/seo-pages.json','data/priority-blog-links.json','lib/regional-history-evidence.js','data/priority-regions.json','data/region-journey-links.json','data/naver-regional-focus-twelfth-taksong-100.json','lib/service-keyword-entry.js','lib/locality-source-evidence.cjs','data/locality-source-evidence-20261127.json'].map(file=>[file,require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(ROOT,file))).digest('hex')]).concat([['data/naver-regional-focus-*.json',CURATED_REGION_FINGERPRINT.sha256]]))}),'application/json; charset=utf-8');
+ return respond(res,200,JSON.stringify({scope:'deployed file content, not search-engine index',priority_release:prioritySeoDeploymentChecks(),pages,seo_meta:{home:seoRules.get('/'),taksong:seoRules.get('/taksong/'),daeri:seoRules.get('/daeri/'),region:seoRules.get('/region/')},blog_source_count:publishedBlogPosts.length,priority_region_count:priorityRegionalPages.length,naver_focus_region_count:naverFocus2900.length,curated_region_file_count:CURATED_REGION_FINGERPRINT.count,curated_source_groups:priorityBlogLinksByKey.size,curated_source_links:[...priorityBlogLinksByKey.values()].reduce((n,e)=>n+e.ids.length,0),deployment_hashes:Object.fromEntries(['server.js','index.html','business/index.html',"route-taksong/index.html","설악산탁송/index.html","지리산탁송/index.html","special/24-hour-service/index.html","special/cycling-trail-transport/index.html","special/national-cycling-tour/index.html",'data/seo-pages.json','data/priority-blog-links.json','lib/regional-history-evidence.js','data/priority-regions.json','data/region-journey-links.json','data/naver-regional-focus-twelfth-taksong-100.json','lib/service-keyword-entry.js','lib/locality-source-evidence.cjs','data/locality-source-evidence-20261127.json'].map(file=>[file,require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(ROOT,file))).digest('hex')]).concat([['data/naver-regional-focus-*.json',CURATED_REGION_FINGERPRINT.sha256]]))}),'application/json; charset=utf-8');
 }
 // Human-readable Cloudtype deployment proof. This page is deliberately not indexable.
 if(pathname==='/health/seo-report/'||pathname==='/health/seo-report'){
@@ -4506,7 +4525,9 @@ if(pathname==='/health/seo-report/'||pathname==='/health/seo-report'){
   const p=seoRules.get(route)||{};
   return '<tr><td><a href="'+route+'">'+esc(route)+'</a></td><td>'+esc(p.title||'SEO override missing')+'</td></tr>';
  }).join('');
- const diagnostic='<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><title>스마트24 운영 서버 SEO 배포 상태</title><style>body{font:16px/1.75 system-ui,Malgun Gothic,sans-serif;color:#17233d;max-width:930px;margin:24px auto;padding:16px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #cbd5e1;padding:10px;text-align:left;overflow-wrap:anywhere}code{padding:2px 4px;background:#f1f5f9}</style></head><body><h1>운영 서버 SEO 배포 상태</h1><p><strong>현재 Node 서버가 읽는 SEO 설정</strong>을 보여줍니다. 이 주소가 404로 나오거나 아래 숫자가 630·20·40과 다르면 최신 GitHub 수정본이 실제 배포되지 않았을 가능성이 있습니다.</p><p>네이버 색인 및 검색 순위, 실제 전화 문의 실적은 이 화면으로 확인할 수 없습니다.</p><p><strong>네이버 원문 자료:</strong> '+publishedBlogPosts.length+'편 · <strong>우선 SEO 지역 설정:</strong> '+priorityRegionalPages.length+'개 · <strong>원문 연결 지역:</strong> '+priorityBlogLinksByKey.size+'곳 · <strong>지역별 원문 링크:</strong> '+sourceLinks+'개</p><p><strong>서버 파일 지문:</strong> <code>'+fingerprint+'</code> (현재 배포 소스 식별용, 검색 색인 정보가 아님)</p><h2>대표 페이지 검색 제목</h2><table><thead><tr><th>운영 URL</th><th>현재 설정된 SEO 제목</th></tr></thead><tbody>'+coreRows+'</tbody></table><p><a href="/health/seo.json">상태 JSON</a> · <a href="/taksong/">전국자동차탁송</a> · <a href="/daeri/">전국대리운전</a></p></body></html>';
+ const priorityChecks=prioritySeoDeploymentChecks();
+ const priorityRows=priorityChecks.markers.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(x.present?'원본 변경 확인':'원본 변경 미확인')+'</td></tr>').join('');
+ const diagnostic='<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><title>스마트24 운영 서버 SEO 배포 상태</title><style>body{font:16px/1.75 system-ui,Malgun Gothic,sans-serif;color:#17233d;max-width:930px;margin:24px auto;padding:16px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #cbd5e1;padding:10px;text-align:left;overflow-wrap:anywhere}code{padding:2px 4px;background:#f1f5f9}</style></head><body><h1>운영 서버 SEO 배포 상태</h1><p><strong>현재 Node 서버가 읽는 SEO 설정</strong>을 보여줍니다. 아래 변경 표식을 기준으로 현재 운영 서버의 원본을 확인합니다. 저장소 수정만으로는 실제 배포 완료를 의미하지 않습니다.</p><p>네이버 색인 및 검색 순위, 실제 전화 문의 실적은 이 화면으로 확인할 수 없습니다.</p><p><strong>네이버 원문 자료:</strong> '+publishedBlogPosts.length+'편 · <strong>우선 SEO 지역 설정:</strong> '+priorityRegionalPages.length+'개 · <strong>원문 연결 지역:</strong> '+priorityBlogLinksByKey.size+'곳 · <strong>지역별 원문 링크:</strong> '+sourceLinks+'개</p><p><strong>서버 파일 지문:</strong> <code>'+fingerprint+'</code> (현재 배포 소스 식별용, 검색 색인 정보가 아님)</p><h2>대표 페이지 검색 제목</h2><table><thead><tr><th>운영 URL</th><th>현재 설정된 SEO 제목</th></tr></thead><tbody>'+coreRows+'</tbody></table><h2>2027년 1월 주요 SEO 변경 원본 확인</h2><table><thead><tr><th>페이지 또는 기능</th><th>현재 운영 원본</th></tr></thead><tbody>'+priorityRows+'</tbody></table><p>강화 법정리 우선 사이트맵 등록 원본: '+priorityChecks.ganghwa_priority_owner_count+'/'+priorityChecks.ganghwa_priority_owner_expected+'개. 이 숫자는 실제 수집·색인이나 응답 상태가 아닙니다.</p><p><a href="/health/seo.json">상태 JSON</a> · <a href="/taksong/">전국자동차탁송</a> · <a href="/daeri/">전국대리운전</a></p></body></html>';
  res.setHeader('X-Robots-Tag','noindex, nofollow');
  return respond(res,200,diagnostic);
 }
