@@ -475,7 +475,12 @@ test('all 2900 source guides render exact administrative region searches and cor
   assert.match(place.source,/^https:\/\//,key+' source URL');
  }
  for(const key of Object.keys(sitemapBookingPlaces))assert.ok(keys.has(key),'Unknown location reference: '+key);
- const render=vm.runInNewContext(server.slice(start,end)+';naverFocus50Guide',{focus50ByKey:keys,esc,servicePath,localityEvidenceGuide,sitemapBookingPlaces});
+ const relatedNavigationModule=require('../lib/regional-related-navigation.cjs');
+ const requireFromRenderer=specifier=>{
+  assert.equal(specifier,'./lib/regional-related-navigation.cjs','renderer module must be an explicitly permitted local dependency');
+  return relatedNavigationModule;
+ };
+ const render=vm.runInNewContext(server.slice(start,end)+';naverFocus50Guide',{focus50ByKey:keys,esc,servicePath,localityEvidenceGuide,sitemapBookingPlaces,require:requireFromRenderer});
  const preservedOriginals=require('../data/locality-remediation-originals-20261128.json');
  assert.equal(preservedOriginals.length,237);
  assert.equal(new Set(preservedOriginals.map(row=>row.kind+'|'+row.region)).size,preservedOriginals.length);
