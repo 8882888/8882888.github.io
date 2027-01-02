@@ -10,6 +10,7 @@ const robotsKinds=new Set(['contains-noindex','present-without-noindex','absent'
 function summarize(lines){
  const out={scope:'Yeti User-Agent candidates only; not verified crawler visits or official Naver indexing',records:0,invalidRecords:0,firstAt:null,lastAt:null,status:{},completion:{finished:0,'closed-before-finish':0,unknown:0},robotsHeader:{'contains-noindex':0,'present-without-noindex':0,absent:0,unknown:0},finished2xxWithoutHeaderNoindex:0,finished2xxUnknownHeader:0,latencyMs:{count:0,mean:null,max:null},families:{}};
  const finishedHtmlMs=[],finishedHtmlBytes=[];
+ const indexability=out.finishedHtmlIndexability={noindexEither:0,noindexHeaderOnly:0,noindexMetaOnly:0,noindexBoth:0,noNoindexObserved:0,unknown:0,metaPolicy:{'contains-noindex':0,'present-without-noindex':0,absent:0,unknown:0},scope:'Completed HTML GET 200 observations; noindex absence is not indexing approval or Naver collection.'};
  const downloads=out.finishedHtmlDownloads={records:0,declaredSizeUnknown:0,latencyUnknown:0,gzip:0,identityOrOther:0,latencyMs:null,declaredBytes:null};
  let sum=0;
  for(const line of lines){
@@ -37,6 +38,15 @@ function summarize(lines){
   // must not distort the page-download diagnostic.
   if(completion==='finished'&&row.method==='GET'&&row.status===200&&row.responseType==='text/html'){
    downloads.records++;
+   const meta=robotsKinds.has(row.robotsMetaPolicy)?row.robotsMetaPolicy:'unknown';
+   indexability.metaPolicy[meta]++;
+   if(robots==='contains-noindex'||meta==='contains-noindex'){
+    indexability.noindexEither++;
+    if(robots==='contains-noindex'&&meta==='contains-noindex')indexability.noindexBoth++;
+    else if(robots==='contains-noindex')indexability.noindexHeaderOnly++;
+    else indexability.noindexMetaOnly++;
+   }else if(robots==='unknown'||meta==='unknown')indexability.unknown++;
+   else indexability.noNoindexObserved++;
    if(row.encoding==='gzip')downloads.gzip++;else downloads.identityOrOther++;
    if(typeof row.responseMs==='number'&&Number.isFinite(row.responseMs)&&row.responseMs>=0)finishedHtmlMs.push(row.responseMs);else downloads.latencyUnknown++;
    if(Number.isSafeInteger(row.declaredBytes)&&row.declaredBytes>=0)finishedHtmlBytes.push(row.declaredBytes);else downloads.declaredSizeUnknown++;
