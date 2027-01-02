@@ -2197,7 +2197,8 @@ function cachedRegionalRideLookups(r,kind){
 async function servicePage(r,kind){
  const service=kind==='taksong'?'탁송':'대리운전',name=r.full_name||r.name,host=process.env.PUBLIC_HOST||'jeongukdaeri.kr';
  const jejuSearchPage=kind==='taksong'&&r.name==='제주특별자치도';
- const regionalService=regionalServiceSchema(r,kind,host,jejuSearchPage?'1877-5245':PHONE);
+ const jejuRegionalTaksong=kind==='taksong'&&String(r.full_name||r.name||'').startsWith('제주특별자치도');
+ const regionalService=regionalServiceSchema(r,kind,host,jejuRegionalTaksong?'1877-5245':PHONE);
  // Avoid constructing the repeated, very long provider/keyword editorial for
  // source-empty village pages. Keep the canonical village address, navigation
  // and customer quote/call accessible, but do not index a templated no-evidence page.
@@ -2218,7 +2219,7 @@ async function servicePage(r,kind){
     '<button type="submit" style="min-height:48px;padding:12px;background:#0754a0;color:white;border:0;border-radius:9px;font-weight:900">출발·도착 예상요금 조회</button></form>'+
     '<script>(function(){var f=document.getElementById("village-direct-quote-20261107");if(f)f.addEventListener("submit",function(){try{sessionStorage.setItem("smart24_explicit_quote_submit",String(Date.now()))}catch(_){}})})();</script>'+
     '<p><small>행정구역명은 실제 주소가 아닐 수 있습니다. 정확한 주차장·도로명주소로 수정해 조회하세요. 현재 요금·배차 가능 여부는 상담 후 확정합니다.</small></p>'+
-    '<p>'+parentLink+'<a href="/reviews/history/?kind='+kind+'">실제 운행기록 확인</a> · <a href="tel:18114294">☎ 상담 1811-4294</a></p></div></section>';
+    '<p>'+parentLink+'<a href="/reviews/history/?kind='+kind+'">실제 운행기록 확인</a> · <a href="tel:'+(jejuRegionalTaksong?'18775245':'18114294')+'">☎ 상담 '+(jejuRegionalTaksong?'1877-5245':PHONE)+'</a></p></div></section>';
    const serviceMarkup=JSON.stringify({'@context':'https://schema.org',...regionalService,url:canonicalUrl}).replace(/</g,'\\u003c');
    return layout(label+service+' 출발·예약 안내',r.full_name+' '+service+' 출발 위치·요금조회·상위 지역 안내. 공개된 현지 운행기록이 없으므로 완료 후기를 표시하지 않습니다.',quick+nationwideExplorer.localServiceMenu(r,kind)+'<script type="application/ld+json">'+serviceMarkup+'</script>',canonicalUrl,undefined,regionalFooterIdentity(r,kind))
     .replace('<meta name="robots" content="index,follow,max-image-preview:large">','<meta name="robots" content="noindex,follow">');
@@ -2554,7 +2555,7 @@ async function servicePage(r,kind){
  const pickupGuide=hasReviewedVillageServiceGuide(r,kind);
  const sparseVillage=r.level==='리'&&!priorityMeta&&!historicalMatches.length&&!matches.length;
  const crawlerReady=sparseVillage&&!pickupGuide?paintOptimized.replace('<meta name="robots" content="index,follow,max-image-preview:large">','<meta name="robots" content="noindex,follow">'):paintOptimized;
- return jejuSearchPage?crawlerReady.replaceAll('1811-4294','1877-5245').replaceAll('18114294','18775245'):crawlerReady;
+ return jejuRegionalTaksong?crawlerReady.replaceAll('1811-4294','1877-5245').replaceAll('18114294','18775245'):crawlerReady;
 }
 function remoteRegionGuidance(r){
  const full=r.full_name||'',names=[
@@ -3925,8 +3926,11 @@ function respond(res,status,body,type='text/html; charset=utf-8'){
   html=stripPersonVehicleImages(keywordExpansion.enhance(html,res._smartPath||''));
   // Final commercial metadata takes precedence over generic keyword-card defaults.
   if(['/daeri/seoul/gangnam-gu/','/service/long-distance-daeri/','/service/long-distance-taksong/'].includes(res._smartPath||''))html=applySeo(html,res._smartPath);
+  const preferredSnippet=priorityFocus?(seoRules.get(res._smartPath)?.description||priorityMetaDescription):priorityMetaDescription;
+  const jejuSnippetPath=/^\/taksong\/jeju\/(?:[a-z0-9-]+\/)*$/.test(res._smartPath||'');
+  if(jejuSnippetPath)html=html.replace(/<meta\b[^>]*>/gi,tag=>/\b(?:name|property)=["'](?:description|og:description)["']/i.test(tag)?tag.replaceAll('1811-4294','1877-5245'):tag);
   body=normalizeSeoHead(html,
-    {xRobotsTag:res.getHeader('x-robots-tag'),preferredDescription:priorityFocus?(seoRules.get(res._smartPath)?.description||priorityMetaDescription):priorityMetaDescription,
+    {xRobotsTag:res.getHeader('x-robots-tag'),preferredDescription:jejuSnippetPath?preferredSnippet.replaceAll('1811-4294','1877-5245'):preferredSnippet,
      allowVerifiedRoute:verifiedRoutePagePaths.has(res._smartPath||''),
      // Factual page-level JSON-LD on all valid canonical HTML, including noindex.
      // This does NOT change noindex, sitemaps, or claim verified completed trips.
