@@ -3815,10 +3815,27 @@ function overnightDiscovery(html,route){
  return html.includes('</main>')?html.replace('</main>',section+'</main>'):html.replace('</body>',section+'</body>');
 }
 let homepageGzip;
+// Anonymous, per-process timings for canonical administrative HTML only.
+// HTML preparation is measured before compression or network transfer.
+const regionalPreparationTiming={samples:0,renderWaitTotalMs:0,finalizeTotalMs:0,maxPreparationMs:0,over1500Ms:0};
+function observeRegionalPreparation(renderWaitMs,finalizeMs){
+ const total=renderWaitMs+finalizeMs;
+ regionalPreparationTiming.samples++;
+ regionalPreparationTiming.renderWaitTotalMs+=renderWaitMs;
+ regionalPreparationTiming.finalizeTotalMs+=finalizeMs;
+ regionalPreparationTiming.maxPreparationMs=Math.max(regionalPreparationTiming.maxPreparationMs,total);
+ if(total>=1500)regionalPreparationTiming.over1500Ms++;
+}
+function regionalPreparationDiagnostics(){
+ const m=regionalPreparationTiming,n=m.samples;
+ const round=x=>Math.round(x*100)/100;
+ return {samples:n,averageCacheWaitMs:n?round(m.renderWaitTotalMs/n):null,averageFinalizeMs:n?round(m.finalizeTotalMs/n):null,maxPreparationMs:n?round(m.maxPreparationMs):null,over1500Ms:m.over1500Ms,scope:'Pre-compression server-side HTML preparation only. No URL, IP, user agent, customer details or network time. Resets on process restart.'};
+}
 function respond(res,status,body,type='text/html; charset=utf-8'){
  // Public conversion tracking works on every Cloudtype HTML route, not just
  // the homepage. Force HTML revalidation when the production version changes.
  const isHtml=status===200&&type.startsWith('text/html;');
+ const regionalFinalizeStart=isHtml&&typeof res._regionalCacheWaitMs==='number'?process.hrtime.bigint():null;
  if(isHtml){
   let html=Buffer.isBuffer(body)?body.toString('utf8'):String(body);
   // Archived blog titles can be regenerated; never expose obsolete contact suffixes in homepage links.
@@ -3938,6 +3955,7 @@ function respond(res,status,body,type='text/html; charset=utf-8'){
   const snippetPath=res._smartPath==='/index.html'?'/':res._smartPath;
   if(reviewedSearchSnippetPaths.has(snippetPath))body=applyReviewedSearchSnippet(body,seoRules.get(snippetPath));
  }
+ if(regionalFinalizeStart!==null)observeRegionalPreparation(res._regionalCacheWaitMs,Number(process.hrtime.bigint()-regionalFinalizeStart)/1e6);
  const headers={'content-type':type,'x-content-type-options':'nosniff'};
  if(res._smartPath==='/'){headers['cache-control']='no-store, max-age=0, must-revalidate';headers['surrogate-control']='no-store';headers['x-smart24-primary-nav']='four-services-sticky-20261106';}
  // Explicit no-store on deployment diagnostics must survive the common HTML response writer.
@@ -4330,6 +4348,8 @@ function publicSiteQuality(){
    historicalRideRecords:historicalRides.length
   },
   priorityRegionDiscovery:priorityRegionDiscoveryAudit(focused,regionByFullName,servicePath,sitemapOwnerByPath),
+  regionalPreparation:regionalPreparationDiagnostics(),
+  regionalRenderCache:(()=>{const stats=regionalPageCache.diagnostics();const requests=stats.hits+stats.misses;return {...stats,hitRatePercent:requests?Math.round(stats.hits/requests*1000)/10:null,scope:'Process-local aggregate of regional HTML cache and render time; resets at restart. Not complete HTTP response time, crawler-specific traffic, or search indexing.'};})(),
   scope:'Repository-level structural checks only; no claim about live uptime, page speed, search ranking, bookings, or revenue.'
  };
 }
@@ -5753,7 +5773,8 @@ if(pathname==='/region-live/'||pathname==='/region-live'){return (async()=>{
 const sejongInternalGroup=pathname.match(/^\/(daeri|taksong)\/sejong\/jikhal\/?$/);
 if(sejongInternalGroup){res.writeHead(301,{location:'/'+sejongInternalGroup[1]+'/sejong/'+u.search});return res.end()}
 const hierarchicalMatch=pathname.match(/^\/(daeri|taksong)\/([a-z0-9-]+(?:\/[a-z0-9-]+)*)\/?$/);
-if(hierarchicalMatch){const r=byPath.get(hierarchicalMatch[2]);if(!r)return respond(res,404,'지역 정보를 찾을 수 없습니다.');const target=servicePath(r,hierarchicalMatch[1]);if(pathname!==target){res.writeHead(301,{location:target+u.search});return res.end()}return regionalPageCache.get(hierarchicalMatch[1]+'|'+r.slug,()=>servicePage(r,hierarchicalMatch[1])).then(html=>{
+if(hierarchicalMatch){const r=byPath.get(hierarchicalMatch[2]);if(!r)return respond(res,404,'지역 정보를 찾을 수 없습니다.');const target=servicePath(r,hierarchicalMatch[1]);if(pathname!==target){res.writeHead(301,{location:target+u.search});return res.end()}const regionalCacheStart=process.hrtime.bigint();return regionalPageCache.get(hierarchicalMatch[1]+'|'+r.slug,()=>servicePage(r,hierarchicalMatch[1])).then(html=>{
+ res._regionalCacheWaitMs=Number(process.hrtime.bigint()-regionalCacheStart)/1e6;
  // Add the original-source, direction-labelled v2 evidence on two canonical pages only.
  // Existing article title, canonical, fare engine, reviews and regional navigation stay unchanged.
  if(target==='/daeri/sejong/'||target==='/taksong/busan/'){
