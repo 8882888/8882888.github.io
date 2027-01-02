@@ -3762,7 +3762,7 @@ function recruitmentPage(kind,region){
 // Central SEO overrides: edit data/seo-pages.json; changes apply on next deployment.
 const seoRules=new Map(load('data/seo-pages.json').pages.map(p=>[p.path,p]));
 // The ten most exposed report URLs already own priority sitemap entries.
-const reviewedSearchSnippetPaths=new Set(["/","/daeri/","/taksong/","/service/long-distance-daeri/","/service/taksong/","/route-taksong/","/service/long-distance-taksong/","/daeri/gangwon/gangreung-si/","/service/corporate/","/taksong/gangwon/gangreung-si/"]);
+const reviewedSearchSnippetPaths=new Set(["/","/daeri/","/taksong/","/service/long-distance-daeri/","/service/taksong/","/route-taksong/","/service/long-distance-taksong/","/daeri/gangwon/gangreung-si/","/service/corporate/","/taksong/gangwon/gangreung-si/","/daeri/seoul/","/daeri/seoul/gangseo-gu/","/taksong/gyeonggi/","/taksong/gyeonggi/goyang-si/"]);
 function applySeo(html,route){
  const rule=seoRules.get(route);
  if(!rule||typeof html!=='string')return html;
