@@ -82,8 +82,8 @@
       "sourcePr": 913
     },
     "/daeri/": {
-      "date": "2026-12-17",
-      "sourcePr": 1205
+      "date": "2027-01-02",
+      "sourceCommit": "7f9b50048520ed5477aebac7375153ce8d09ef03"
     },
     "/daeri/seoul/gangnam-gu/": {
       "date": "2026-12-09",
@@ -98,8 +98,8 @@
       "sourcePr": 1206
     },
     "/taksong/": {
-      "date": "2026-12-17",
-      "sourcePr": 1205
+      "date": "2027-01-02",
+      "sourceCommit": "7f9b50048520ed5477aebac7375153ce8d09ef03"
     },
     "/route-taksong/courses/yeongsan/": {
       "date": "2027-01-02",
@@ -124,6 +124,30 @@
     "/지리산탁송/": {
       "date": "2027-01-02",
       "sourceCommit": "0ec0b13c88edff5a8e6f75fdffd9b5bbd3a31bad"
+    },
+    "/daeri/incheon/ganghwa-gun/bureun-myeon/samdongam-ri/": {
+      "date": "2027-01-02",
+      "sourceCommit": "bce3ca9442f3a652224581e79a988eed91d58127"
+    },
+    "/taksong/incheon/ganghwa-gun/bureun-myeon/samdongam-ri/": {
+      "date": "2027-01-02",
+      "sourceCommit": "bce3ca9442f3a652224581e79a988eed91d58127"
+    },
+    "/daeri/incheon/ganghwa-gun/gilsang-myeon/onsu-ri/": {
+      "date": "2027-01-02",
+      "sourceCommit": "bce3ca9442f3a652224581e79a988eed91d58127"
+    },
+    "/taksong/incheon/ganghwa-gun/gilsang-myeon/onsu-ri/": {
+      "date": "2027-01-02",
+      "sourceCommit": "bce3ca9442f3a652224581e79a988eed91d58127"
+    },
+    "/daeri/incheon/ganghwa-gun/seonwon-myeon/naengjeong-ri/": {
+      "date": "2027-01-02",
+      "sourceCommit": "bce3ca9442f3a652224581e79a988eed91d58127"
+    },
+    "/taksong/incheon/ganghwa-gun/seonwon-myeon/naengjeong-ri/": {
+      "date": "2027-01-02",
+      "sourceCommit": "bce3ca9442f3a652224581e79a988eed91d58127"
     }
   }
 }
