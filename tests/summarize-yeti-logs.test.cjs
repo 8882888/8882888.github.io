@@ -42,3 +42,12 @@ test('No completed HTML GET data stays unknown',()=>{
  const d=summarize([event({method:'HEAD',responseType:'text/html'})]).finishedHtmlDownloads;
  assert.equal(d.records,0);assert.equal(d.declaredBytes,null);assert.equal(d.latencyMs,null);
 });
+
+test('distinguish HTML meta and headers, keep legacy observations unknown',()=>{
+ const base={method:'GET',responseType:'text/html',status:200,completion:'finished'};
+ const e=extra=>event({...base,...extra});
+ const x=summarize([e({robotsMetaPolicy:'contains-noindex'}),e({robotsHeaderPolicy:'contains-noindex',robotsMetaPolicy:'absent'}),e({robotsHeaderPolicy:'contains-noindex',robotsMetaPolicy:'contains-noindex'}),e({robotsMetaPolicy:'present-without-noindex'}),e({}),e({robotsMetaPolicy:'contains-noindex',status:503}),e({robotsMetaPolicy:'contains-noindex',method:'HEAD'}),e({robotsMetaPolicy:'contains-noindex',completion:'closed-before-finish'})]);
+ const a=x.finishedHtmlIndexability;
+ assert.equal(a.noindexEither,3);assert.equal(a.noindexMetaOnly,1);assert.equal(a.noindexHeaderOnly,1);assert.equal(a.noindexBoth,1);assert.equal(a.noNoindexObserved,1);assert.equal(a.unknown,1);
+ assert.equal(a.metaPolicy['contains-noindex'],2);assert.equal(x.finishedHtmlDownloads.records,5);
+});
