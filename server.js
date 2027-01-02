@@ -3808,10 +3808,19 @@ function applySeo(html,route){
 const overnightProvinceNames={"seoul":"서울","busan":"부산","daegu":"대구","incheon":"인천","gwangju":"광주","daejeon":"대전","ulsan":"울산","sejong":"세종","gyeonggi":"경기","gangwon":"강원","chungbuk":"충북","chungnam":"충남","jeonbuk":"전북","jeonnam":"전남","gyeongbuk":"경북","gyeongnam":"경남","jeju":"제주"};
 function overnightDiscovery(html,route){
  const m=String(route).match(/^\/(daeri|taksong)\/([^/]+)\/$/);
- if(route!=='/'&&(!m||!overnightProvinceNames[m[2]]))return html;
+ if(route!=='/'&&route!=='/daeri/'&&(!m||!overnightProvinceNames[m[2]]))return html;
  if(html.includes('id="overnight-service-discovery-20261129"'))return html;
  const region=m?overnightProvinceNames[m[2]]:'전국';
  const lead=m&&m[1]==='taksong'?'새벽 차량 인수·인계는 주차장 출입과 차키 전달 권한, 도착지 수령 시간을 확인합니다.':'새벽 장거리 이동은 실제 탑승 위치와 목적지, 기사 접근 및 복귀 교통편을 확인합니다.';
+ // For the daeri-only hub and its 17 provincial pages, prioritize the customer
+ // journey without sending a nighttime rider to a vehicle-only transport page.
+ // The same useful links are rendered for users and crawlers at all hours.
+ if(route==='/daeri/'||(m&&m[1]==='daeri')){
+  const fareLink='/fare/?service=daeri'+(m?'&amp;from='+encodeURIComponent(region):'');
+  const heading=esc(region)+' 야간·심야·새벽 대리운전 예약';
+  const night='<section id="overnight-service-discovery-20261129" aria-label="'+heading+'"><h2>'+heading+'</h2><p>회식·맛집·숙박시설에서 늦게 출발할 때는 실제 차량 주차 위치, 목적지, 희망 출발 시각과 경유 여부를 알려주세요. 자정 이후 출발은 다음 날짜를 확인합니다. 예상요금·카드결제 가능 여부와 기사 배정은 상담 후 안내합니다.</p><p><a class="cta" href="tel:18114294">야간 대리운전 전화예약 1811-4294</a> · <a href="'+fareLink+'">'+esc(region)+' 대리운전 예상요금 조회</a> · <a href="/service/card-daeri/#card-night-booking-20261216">심야·새벽 카드대리운전</a> · <a href="/service/long-distance-daeri/">새벽 장거리대리운전</a></p><p><a href="/service/corporate/">회식·법인카드 대리운전</a> · <a href="/daeri/activities/stay/">호텔·모텔·펜션 출발 대리운전</a> · <a href="/daeri/tourist-spots/">관광지·시장 귀가 대리운전</a></p></section>';
+  return html.includes('</main>')?html.replace('</main>',night+'</main>'):html.replace('</body>',night+'</body>');
+ }
  const longTaksong='<a href="/service/long-distance-taksong/">'+esc(region)+' 출발 장거리자동차탁송 비용·예약 안내</a>';
  const section='<section id="overnight-service-discovery-20261129"><h2>'+esc(region)+' 새벽·심야 장거리 이동 예약</h2><p>'+lead+' 상담 접수와 기사 배정은 다르며 즉시 배차를 보장하지 않습니다.</p><p>'+(m&&m[1]==='taksong'?longTaksong+' · ':'')+'<a href="/daeri/">24시간대리운전·24시대리 안내</a> · <a href="/service/long-distance-daeri/">새벽 장거리대리운전</a> · <a href="/special/24-hour-service/">24시탁송·새벽 차량탁송</a>'+(route==='/'?' · '+longTaksong:'')+'</p></section>';
  return html.includes('</main>')?html.replace('</main>',section+'</main>'):html.replace('</body>',section+'</body>');
